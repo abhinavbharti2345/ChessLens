@@ -309,50 +309,83 @@ export function PlayPage() {
                   {/* Time Control: Segmented Category + Sub-options */}
                   <div className="space-y-2">
                     <div className="text-xs font-semibold text-textSecondary">Time Control</div>
-                    <div className="grid grid-cols-4 rounded-lg bg-[#181715] p-1">
-                      {timeGroups.map(({ id, label, icon: Icon, color }) => {
-                        const selected = activeTc.category === id;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => {
-                              const first = BOT_TIME_CONTROLS.find((t) => t.category === id);
-                              if (first) setTimeControl(first.id);
+                    {(() => {
+                      const activeGroupIdx = Math.max(
+                        0,
+                        timeGroups.findIndex((g) => g.id === activeTc.category)
+                      );
+                      return (
+                        <div className="relative grid grid-cols-4 rounded-lg bg-[#181715] p-1">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-md bg-[#302e2b] shadow-sm transition-transform duration-200 ease-out"
+                            style={{
+                              width: 'calc((100% - 0.5rem) / 4)',
+                              transform: `translateX(${activeGroupIdx * 100}%)`,
                             }}
-                            className={cn(
-                              'flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-colors',
-                              selected
-                                ? 'bg-[#302e2b] text-white shadow-sm'
-                                : 'text-textSecondary hover:text-white'
-                            )}
-                          >
-                            <Icon className={cn('h-3.5 w-3.5', selected ? color : 'text-textSecondary')} />
-                            <span>{label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                          />
+                          {timeGroups.map(({ id, label, icon: Icon, color }) => {
+                            const selected = activeTc.category === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={() => {
+                                  const first = BOT_TIME_CONTROLS.find((t) => t.category === id);
+                                  if (first) setTimeControl(first.id);
+                                }}
+                                className={cn(
+                                  'relative z-10 flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-colors',
+                                  selected ? 'text-white' : 'text-textSecondary hover:text-white'
+                                )}
+                              >
+                                <Icon className={cn('h-3.5 w-3.5', selected ? color : 'text-textSecondary')} />
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
 
-                    {categoryControls.length > 1 && (
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {categoryControls.map((tc) => (
-                          <button
-                            key={tc.id}
-                            type="button"
-                            onClick={() => setTimeControl(tc.id)}
-                            className={cn(
-                              'rounded-md py-1.5 font-mono text-xs font-semibold transition-colors',
-                              timeControlId === tc.id
-                                ? 'bg-[#81b64c]/20 text-[#81b64c]'
-                                : 'bg-[#181715] text-textSecondary hover:bg-[#2a2926] hover:text-white'
-                            )}
-                          >
-                            {tc.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    {categoryControls.length > 1 && (() => {
+                      const activeSubIdx = Math.max(
+                        0,
+                        categoryControls.findIndex((tc) => tc.id === timeControlId)
+                      );
+                      return (
+                        <div
+                          className="relative grid rounded-lg bg-[#181715] p-1"
+                          style={{
+                            gridTemplateColumns: `repeat(${categoryControls.length}, minmax(0, 1fr))`,
+                          }}
+                        >
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-md bg-[#302e2b] ring-1 ring-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-transform duration-200 ease-out"
+                            style={{
+                              width: `calc((100% - 0.5rem) / ${categoryControls.length})`,
+                              transform: `translateX(${activeSubIdx * 100}%)`,
+                            }}
+                          />
+                          {categoryControls.map((tc) => (
+                            <button
+                              key={tc.id}
+                              type="button"
+                              onClick={() => setTimeControl(tc.id)}
+                              className={cn(
+                                'relative z-10 rounded-md py-1.5 font-mono text-xs font-semibold transition-colors',
+                                timeControlId === tc.id
+                                  ? 'text-white'
+                                  : 'text-textSecondary hover:text-white'
+                              )}
+                            >
+                              {tc.label}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Personality & Thinking Speed */}
@@ -405,34 +438,49 @@ export function PlayPage() {
                   {/* Side Selector: Clean Segmented Pill */}
                   <div className="space-y-2">
                     <div className="text-xs font-semibold text-textSecondary">I Play As</div>
-                    <div className="grid grid-cols-3 rounded-lg bg-[#181715] p-1">
-                      {(
-                        [
-                          { id: 'w', label: 'White', swatch: 'bg-[#f4f3ef]' },
-                          { id: 'random', label: 'Random', swatch: null },
-                          { id: 'b', label: 'Black', swatch: 'bg-[#403d39] border border-[#57544f]' },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setSideChoice(opt.id)}
-                          className={cn(
-                            'flex items-center justify-center gap-2 rounded-md py-2 text-xs font-semibold transition-colors',
-                            sideChoice === opt.id
-                              ? 'bg-[#302e2b] text-white shadow-sm'
-                              : 'text-textSecondary hover:text-white'
-                          )}
-                        >
-                          {opt.swatch ? (
-                            <span className={cn('h-3.5 w-3.5 rounded-[3px]', opt.swatch)} />
-                          ) : (
-                            <Shuffle className="h-3.5 w-3.5" />
-                          )}
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {(() => {
+                      const sideOptions = [
+                        { id: 'w', label: 'White', swatch: 'bg-[#f4f3ef]' },
+                        { id: 'random', label: 'Random', swatch: null },
+                        { id: 'b', label: 'Black', swatch: 'bg-[#403d39] border border-[#57544f]' },
+                      ] as const;
+                      const activeSideIdx = Math.max(
+                        0,
+                        sideOptions.findIndex((o) => o.id === sideChoice)
+                      );
+                      return (
+                        <div className="relative grid grid-cols-3 rounded-lg bg-[#181715] p-1">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-md bg-[#302e2b] shadow-sm transition-transform duration-200 ease-out"
+                            style={{
+                              width: 'calc((100% - 0.5rem) / 3)',
+                              transform: `translateX(${activeSideIdx * 100}%)`,
+                            }}
+                          />
+                          {sideOptions.map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setSideChoice(opt.id)}
+                              className={cn(
+                                'relative z-10 flex items-center justify-center gap-2 rounded-md py-2 text-xs font-semibold transition-colors',
+                                sideChoice === opt.id
+                                  ? 'text-white'
+                                  : 'text-textSecondary hover:text-white'
+                              )}
+                            >
+                              {opt.swatch ? (
+                                <span className={cn('h-3.5 w-3.5 rounded-[3px]', opt.swatch)} />
+                              ) : (
+                                <Shuffle className="h-3.5 w-3.5" />
+                              )}
+                              <span>{opt.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
