@@ -26,7 +26,7 @@ const evalBefore: EvalResult = {
   bestMoveUci: 'e7e5',
   bestMoveSan: 'e5',
   timestamp: Date.now(),
-  source: 'wasm',
+  source: 'wasm-mt',
   lines: [
     {
       multipv: 1,
@@ -47,7 +47,7 @@ const evalAfter: EvalResult = {
   bestMoveUci: 'd2d4',
   bestMoveSan: 'd4',
   timestamp: Date.now(),
-  source: 'wasm',
+  source: 'wasm-mt',
   lines: [
     {
       multipv: 1,

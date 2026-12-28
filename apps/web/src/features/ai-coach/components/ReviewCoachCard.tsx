@@ -170,7 +170,7 @@ export function ReviewCoachCard({
               bestMoveUci: variationAnchorPly.bestMoveUci,
               bestMoveSan: variationAnchorPly.bestMoveSan,
               timestamp: Date.now(),
-              source: 'cache',
+              source: 'wasm-mt',
             }
           : {
               fen: variationMove.fenBefore,
@@ -190,7 +190,7 @@ export function ReviewCoachCard({
               bestMoveUci: '',
               bestMoveSan: '',
               timestamp: Date.now(),
-              source: 'cache',
+              source: 'wasm-mt',
             });
 
       void explainWhatIfMove({
