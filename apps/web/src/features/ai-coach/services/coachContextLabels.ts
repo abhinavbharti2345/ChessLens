@@ -6,6 +6,11 @@ import type { CoachMoveContext, EngineScore, Side } from '@chesslens/shared-type
  */
 export function formatCoachEvalText(score: EngineScore): string {
   if (score.type === 'mate') {
+    if (score.isCheckmate) {
+      if (score.value > 0) return 'White has delivered checkmate (1-0)';
+      if (score.value < 0) return 'Black has delivered checkmate (0-1)';
+      return 'Checkmate';
+    }
     const abs = Math.abs(score.value);
     if (score.value > 0) return `White has a forced mate in ${abs}`;
     if (score.value < 0) return `Black has a forced mate in ${abs}`;

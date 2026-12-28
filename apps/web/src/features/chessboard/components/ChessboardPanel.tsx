@@ -22,6 +22,7 @@ import { NEO_PIECES } from './NeoPieces';
 interface ChessboardPanelProps {
   boardWidth?: number;
   showControlsBar?: boolean;
+  hintOriginSquare?: string | null;
   squareBadge?: {
     square: string;
     badge: ReactNode;
@@ -134,6 +135,7 @@ export function BoardPlaybackControls() {
 export function ChessboardPanel({
   boardWidth: explicitWidth,
   showControlsBar = true,
+  hintOriginSquare = null,
   squareBadge = null,
   onMoveAttempt,
 }: ChessboardPanelProps) {
@@ -237,6 +239,14 @@ export function ChessboardPanel({
       styles[lastMoveSquares.to] = { backgroundColor: 'rgba(186, 202, 43, 0.55)' };
     }
 
+    if (hintOriginSquare) {
+      styles[hintOriginSquare] = {
+        ...styles[hintOriginSquare],
+        backgroundColor: 'rgba(251, 191, 36, 0.3)',
+        boxShadow: 'inset 0 0 0 3px rgba(251, 191, 36, 0.95)',
+      };
+    }
+
     if (checkSquare) {
       styles[checkSquare] = {
         background: 'radial-gradient(circle, rgba(202,52,49,0.85) 0%, rgba(202,52,49,0) 75%)',
@@ -257,7 +267,7 @@ export function ChessboardPanel({
     }
 
     return styles;
-  }, [lastMoveSquares, checkSquare, selectedSquare, currentFen]);
+  }, [lastMoveSquares, hintOriginSquare, checkSquare, selectedSquare, currentFen]);
 
 function squareToCenter(square: Square, orientation: 'white' | 'black'): { x: number; y: number } {
   const fileIdx = square.charCodeAt(0) - 97; // a=0 .. h=7

@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { cn } from '@/utils/cn';
 import { useEngineStore } from '../store/useEngineStore';
 
-export function EngineLinesPanel() {
+export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean }) {
   const { status, capabilities, liveLines, currentEval, error, autoAnalyze, setAutoAnalyze } =
     useEngineStore();
   const { depth: targetDepth } = useSettingsStore();
@@ -43,7 +43,11 @@ export function EngineLinesPanel() {
 
       {error && <p className="text-xs text-classification-blunder">{error}</p>}
 
-      {liveLines.length === 0 ? (
+      {hideLines ? (
+        <p className="text-xs italic text-textSecondary">
+          Engine lines hidden during Hint Mode (advance to Reveal to view).
+        </p>
+      ) : liveLines.length === 0 ? (
         <p className="text-xs text-textSecondary">
           {status === 'initializing'
             ? 'Loading Stockfish 19 WASM...'

@@ -121,3 +121,15 @@ LLMs can occasionally hallucinate illegal chess moves (e.g., moving a pinned pie
 | **Cancellation** | Every request binds an `AbortController`. Navigating to a different move or clicking "Stop" aborts the HTTP stream immediately. |
 | **IndexedDB Caching** | Keyed by `(gameId, ply, skillLevel, promptVersion)`. Re-visiting a previously explained move loads instantaneously from Dexie.js. |
 | **Graceful Fallback** | If Ollama is offline, times out (>10s to first token), or `qwen3:8b` is missing, ChessLens automatically switches to `DeterministicFallbackProvider`, generating a clear structured summary directly from Stockfish's `bestMoveSan`, `centipawnLoss`, `principalVariations`, and `tacticalPatterns`. |
+
+---
+
+## 7. What-If Mode, Progressive Hint Mode & Prompt Grounding
+
+- **Single-Source Prompts (`packages/shared-config/src/coachPrompts.json`):** Shared between TypeScript (`@chesslens/shared-config`) and Python (`apps/api/app/prompts/coach_prompts.py`), with `temperature: 0.15`, `num_ctx: 4096`, `think: false`, and automatic `conversation_history` trimming (`<= 6000` chars).
+- **Word-Labeled Context:** `serializeMoveContextForLlm` strips raw numeric scores and sends explicit `movingSide`, `opponentSide`, `evalBeforeText`, `evalAfterText`, `winChanceSummary`, `playedMoveSummary` (capture/check), `bestLineNumbered`, and `continuationType` (`forced mate` vs `one possible continuation, not forced`).
+- **What-If Mode (`mode: "what_if"`):** Triggered when playing a legal alternative move on the Game Review board. Stockfish evaluates the resulting position first, then Qwen3 explains the continuation/refutation alongside clickable PV pills, discarding stale responses if the user steps away.
+- **Progressive Hint Mode (`packages/analysis-core/src/hints.ts`):**
+  - **Level 1 (Theme):** Deterministic strategic/tactical clue without naming the piece, origin square, destination, or move.
+  - **Level 2 (Piece):** Deterministic piece name + amber origin-square highlight on `ChessboardPanel`, hiding destination, board arrows, and `EngineLinesPanel`.
+  - **Level 3 (Reveal):** Reveals the best move, destination square, green board arrow, engine PV, and streams Qwen3's explanation. Hint state resets automatically when navigating to another position.

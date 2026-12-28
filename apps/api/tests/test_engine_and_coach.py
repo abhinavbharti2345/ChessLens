@@ -133,3 +133,37 @@ def test_coach_stream_rejects_system_role_and_oversized_history() -> None:
         },
     )
     assert resp_len.status_code == 422
+
+
+def test_coach_stream_trims_long_conversation_history(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    async def fake_stream_chat(self, system_prompt, user_prompt, conversation_history=None):
+        captured["conversation_history"] = conversation_history
+        yield "Ok"
+
+    monkeypatch.setattr(
+        "app.providers.ai.ollama.OllamaProvider.stream_chat",
+        fake_stream_chat,
+    )
+
+    # 8 turns * 1200 chars = 9600 chars > MAX_HISTORY_CHARS (6000)
+    long_history = [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"{i}-" + ("x" * 1198)}
+        for i in range(8)
+    ]
+    resp = client.post(
+        "/api/v1/coach/stream",
+        headers={"Origin": "http://localhost:5173"},
+        json={
+            "mode": "chat",
+            "user_message": "Continue",
+            "conversation_history": long_history,
+        },
+    )
+    assert resp.status_code == 200
+    kept = captured["conversation_history"]
+    assert isinstance(kept, list)
+    assert len(kept) < len(long_history)
+    assert sum(len(t["content"]) for t in kept) <= 6000
+    assert kept[-1]["content"].startswith("7-")

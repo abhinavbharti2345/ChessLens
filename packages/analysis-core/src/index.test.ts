@@ -148,6 +148,70 @@ describe('analysis-core', () => {
     expect(res.classification).toBe('best');
     expect(res.winProbAfter).toBe(100);
     expect(res.winProbLoss).toBe(0);
-    expect(res.evalAfter).toEqual({ type: 'mate', value: -1 });
+    expect(res.evalAfter).toEqual({ type: 'mate', value: -1, isCheckmate: true });
+  });
+
+  it('never classifies a move that delays an available mate in 1 as best', () => {
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 25,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 1 },
+        evalAfter: { type: 'mate', value: 2 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 20,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -1 },
+        evalAfter: { type: 'mate', value: -3 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('mistake');
+  });
+
+  it('handles stalemate from winning and equal positions properly', () => {
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 15,
+        isBestMove: false,
+        winProbLoss: 50,
+        centipawnLoss: 1500,
+        evalBefore: { type: 'mate', value: 2 },
+        evalAfter: { type: 'cp', value: 0 },
+        winProbBefore: 100,
+        winProbAfter: 50,
+      })
+    ).toBe('blunder');
+
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 10,
+        isBestMove: true,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'cp', value: 0 },
+        evalAfter: { type: 'cp', value: 0 },
+        winProbBefore: 50,
+        winProbAfter: 50,
+      })
+    ).toBe('best');
   });
 });

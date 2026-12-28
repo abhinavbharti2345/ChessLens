@@ -135,10 +135,19 @@ export function buildCoachMoveContext(params: {
   };
 }
 
+export interface ActiveHintExplanation {
+  fen: string;
+  text: string;
+  isFallback: boolean;
+}
+
 interface CoachState {
   messages: ChatMessage[];
   activeMoveExplanation: ActiveMoveExplanation | null;
   activeWhatIfExplanation: ActiveWhatIfExplanation | null;
+  activeHintExplanation: ActiveHintExplanation | null;
+  hintLevel: 0 | 1 | 2 | 3;
+  hintFen: string | null;
   gameSummaryText: string | null;
   autoExplainKeyMoments: boolean;
   isStreaming: boolean;
@@ -164,6 +173,14 @@ interface CoachState {
     isStillCurrent?: () => boolean;
   }) => Promise<void>;
   clearWhatIfExplanation: () => void;
+  setHintLevel: (level: 0 | 1 | 2 | 3, fen: string | null) => void;
+  resetHint: () => void;
+  explainHintMove: (params: {
+    fen: string;
+    evalResult: EvalResult;
+    opening?: { eco: string; name: string } | null;
+    isStillCurrent?: () => boolean;
+  }) => Promise<void>;
   summarizeGame: (params: {
     gameId: number;
     whiteName: string;
@@ -191,6 +208,9 @@ export const useCoachStore = create<CoachState>((set, get) => ({
   messages: [],
   activeMoveExplanation: null,
   activeWhatIfExplanation: null,
+  activeHintExplanation: null,
+  hintLevel: 0,
+  hintFen: null,
   gameSummaryText: null,
   autoExplainKeyMoments: false,
   isStreaming: false,
@@ -202,11 +222,28 @@ export const useCoachStore = create<CoachState>((set, get) => ({
 
   clearWhatIfExplanation: () => set({ activeWhatIfExplanation: null }),
 
+  setHintLevel: (hintLevel, hintFen) =>
+    set({
+      hintLevel,
+      hintFen,
+      activeHintExplanation: hintLevel < 3 ? null : undefined,
+    }),
+
+  resetHint: () =>
+    set({
+      hintLevel: 0,
+      hintFen: null,
+      activeHintExplanation: null,
+    }),
+
   clearMessages: () =>
     set({
       messages: [],
       activeMoveExplanation: null,
       activeWhatIfExplanation: null,
+      activeHintExplanation: null,
+      hintLevel: 0,
+      hintFen: null,
       gameSummaryText: null,
       activeStreamText: '',
       isStreaming: false,
@@ -320,6 +357,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
     }
   },
 
+
   explainWhatIfMove: async ({
     move,
     evalBefore,
@@ -427,6 +465,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
     }
   },
 
+
   summarizeGame: async ({
     gameId,
     whiteName,
@@ -526,6 +565,7 @@ Key turning points: ${turningPoints.join('; ')}`;
     }
   },
 
+
   sendChat: async (userMessage, moveContext) => {
     const trimmed = userMessage.trim();
     if (!trimmed) return;
@@ -586,6 +626,124 @@ Key turning points: ${turningPoints.join('; ')}`;
           },
         ],
       }));
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        set({ isStreaming: false, isThinking: false, activeStreamText: '' });
+      }
+    }
+  },
+
+  explainHintMove: async ({ fen, evalResult, opening, isStillCurrent }) => {
+    if (!evalResult.bestMoveUci || evalResult.lines.length === 0) return;
+
+    coachAbortController?.abort();
+    const controller = new AbortController();
+    coachAbortController = controller;
+
+    const checkCurrent =
+      isStillCurrent ?? (() => useBoardStore.getState().getCurrentFen() === fen);
+    if (!checkCurrent()) return;
+
+    let chess: Chess;
+    try {
+      chess = new Chess(fen);
+    } catch {
+      return;
+    }
+
+    const legalMoveCount = chess.moves().length;
+    const side = chess.turn();
+    const moveNumber = Number(fen.split(' ')[5]) || 1;
+    const uci = evalResult.bestMoveUci;
+    const from = uci.slice(0, 2);
+    const to = uci.slice(2, 4);
+    const promotion = (uci[4] as 'q' | 'r' | 'b' | 'n' | undefined) ?? undefined;
+
+    let executed;
+    try {
+      executed = chess.move({ from, to, promotion });
+    } catch {
+      return;
+    }
+    if (!executed) return;
+
+    const parsedMove: ParsedMove = {
+      ply: moveNumber * 2 - (side === 'w' ? 1 : 0),
+      moveNumber,
+      side,
+      san: executed.san,
+      uci,
+      from: executed.from,
+      to: executed.to,
+      promotion: executed.promotion as 'q' | 'r' | 'b' | 'n' | undefined,
+      fenBefore: fen,
+      fenAfter: chess.fen(),
+      isCapture: executed.captured !== undefined,
+      isCheck: executed.san.includes('+') || executed.san.includes('#'),
+    };
+
+    const analyzed = analyzePly({
+      move: parsedMove,
+      evalBefore: evalResult,
+      evalAfter: evalResult,
+      isBook: false,
+      legalMoveCount,
+    });
+
+    const moveContext = buildCoachMoveContext({
+      ply: analyzed,
+      recentHistorySan: [],
+      principalVariations: evalResult.lines,
+      bestLine: evalResult.lines[0]?.pvSan.slice(0, 6),
+      opening,
+    });
+
+    const { skillLevel } = useSettingsStore.getState();
+
+    set({
+      isStreaming: true,
+      isThinking: false,
+      activeStreamText: '',
+      activeHintExplanation: null,
+    });
+
+    try {
+      const result = await getOrchestrator().streamWithFallback(
+        {
+          mode: 'explain_move',
+          skillLevel,
+          userMessage: 'Explain why this best move works and its main continuation.',
+          moveContext,
+        },
+        (chunk) => {
+          if (controller.signal.aborted || !checkCurrent()) return;
+          if (chunk.isThinking) {
+            set({ isThinking: true });
+            return;
+          }
+          set((s) => ({
+            isThinking: false,
+            activeStreamText: s.activeStreamText + chunk.text,
+          }));
+        },
+        controller.signal
+      );
+
+      if (controller.signal.aborted || !checkCurrent()) {
+        set({ isStreaming: false, isThinking: false, activeStreamText: '' });
+        return;
+      }
+
+      set({
+        isStreaming: false,
+        isThinking: false,
+        activeStreamText: '',
+        activeHintExplanation: {
+          fen,
+          text: result.fullText,
+          isFallback: result.isFallback,
+        },
+      });
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         set({ isStreaming: false, isThinking: false, activeStreamText: '' });

@@ -5,6 +5,7 @@ import {
   Eye,
   FileText,
   GitBranch,
+  Lightbulb,
   Play,
   RotateCcw,
   Send,
@@ -12,6 +13,7 @@ import {
   Square as StopIcon,
 } from 'lucide-react';
 import { Chess, type Square } from 'chess.js';
+import { generateDeterministicHint } from '@chesslens/analysis-core';
 import type { ParsedMove } from '@chesslens/chess-core';
 import { formatEngineScore } from '@chesslens/engine-core';
 import type { AnalyzedPly, EvalResult, PrincipalVariation, SkillLevel } from '@chesslens/shared-types';
@@ -40,6 +42,7 @@ interface ReviewCoachCardProps {
   blackAccuracy: number | null;
   analyzedPlies: AnalyzedPly[];
   activePly?: AnalyzedPly;
+  currentFen?: string;
   variationMove?: ParsedMove | null;
   variationAnchorPly?: AnalyzedPly | null;
   currentEval?: EvalResult | null;
@@ -63,6 +66,7 @@ export function ReviewCoachCard({
   blackAccuracy,
   analyzedPlies,
   activePly,
+  currentFen,
   variationMove,
   variationAnchorPly,
   currentEval,
@@ -90,6 +94,9 @@ export function ReviewCoachCard({
     messages,
     activeMoveExplanation,
     activeWhatIfExplanation,
+    activeHintExplanation,
+    hintLevel,
+    hintFen,
     gameSummaryText,
     autoExplainKeyMoments,
     isStreaming,
@@ -101,6 +108,9 @@ export function ReviewCoachCard({
     explainAnalyzedMove,
     explainWhatIfMove,
     clearWhatIfExplanation,
+    setHintLevel,
+    resetHint,
+    explainHintMove,
     summarizeGame,
     sendChat,
     stopStreaming,
@@ -205,7 +215,42 @@ export function ReviewCoachCard({
     };
 
     void runWhatIf();
-    return () => {
+    const activeHint =
+    currentFen && hintLevel > 0 && hintFen === currentFen
+      ? generateDeterministicHint({
+          fen: currentFen,
+          evalResult: currentEval?.fen === currentFen ? currentEval : null,
+        })
+      : null;
+  const isHintHidingAnswers = Boolean(activeHint && hintLevel < 3);
+  const currentHintExplanation =
+    currentFen && activeHintExplanation?.fen === currentFen ? activeHintExplanation : null;
+
+  const handleStartOrAdvanceHint = () => {
+    if (!currentFen) return;
+    const nextLevel = hintFen !== currentFen || hintLevel === 0 ? 1 : Math.min(3, hintLevel + 1);
+    setHintLevel(nextLevel as 1 | 2 | 3, currentFen);
+    if (nextLevel === 3 && currentEval && currentEval.fen === currentFen) {
+      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
+    }
+  };
+
+  useEffect(() => {
+    if (
+      currentFen &&
+      hintLevel === 3 &&
+      hintFen === currentFen &&
+      currentEval?.fen === currentFen &&
+      !currentHintExplanation &&
+      !isStreaming &&
+      !activeHint?.isTerminal
+    ) {
+      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintLevel, hintFen, currentFen, currentEval?.fen]);
+
+  return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -273,6 +318,41 @@ export function ReviewCoachCard({
       ? currentEval.lines[0]?.pvSan.slice(0, 6) ?? []
       : []);
 
+  const activeHint =
+    currentFen && hintLevel > 0 && hintFen === currentFen
+      ? generateDeterministicHint({
+          fen: currentFen,
+          evalResult: currentEval?.fen === currentFen ? currentEval : null,
+        })
+      : null;
+  const isHintHidingAnswers = Boolean(activeHint && hintLevel < 3);
+  const currentHintExplanation =
+    currentFen && activeHintExplanation?.fen === currentFen ? activeHintExplanation : null;
+
+  const handleStartOrAdvanceHint = () => {
+    if (!currentFen) return;
+    const nextLevel = hintFen !== currentFen || hintLevel === 0 ? 1 : Math.min(3, hintLevel + 1);
+    setHintLevel(nextLevel as 1 | 2 | 3, currentFen);
+    if (nextLevel === 3 && currentEval && currentEval.fen === currentFen) {
+      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
+    }
+  };
+
+  useEffect(() => {
+    if (
+      currentFen &&
+      hintLevel === 3 &&
+      hintFen === currentFen &&
+      currentEval?.fen === currentFen &&
+      !currentHintExplanation &&
+      !isStreaming &&
+      !activeHint?.isTerminal
+    ) {
+      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintLevel, hintFen, currentFen, currentEval?.fen]);
+
   return (
     <Card className="space-y-3 border-accentSecondary/30">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -331,8 +411,105 @@ export function ReviewCoachCard({
         </div>
       )}
 
+      {/* Progressive Hint Slot */}
+      {activeHint ? (
+        <div className="space-y-2.5 rounded-control border border-amber-400/40 bg-amber-400/10 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
+              <span className="text-xs font-semibold text-white">
+                Hint ({hintLevel === 1 ? '1/3 Theme' : hintLevel === 2 ? '2/3 Piece' : '3/3 Reveal'})
+              </span>
+            </div>
+            <Button size="sm" variant="ghost" onClick={resetHint}>
+              <span>Exit Hint</span>
+            </Button>
+          </div>
+
+          {activeHint.isTerminal ? (
+            <p className="text-[13px] text-textPrimary">{activeHint.themeHint}</p>
+          ) : activeHint.unavailableReason === 'unavailable' ? (
+            <p className="text-[13px] italic text-textSecondary">
+              {isEngineAnalyzing ? 'Stockfish is evaluating this position...' : activeHint.themeHint}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-2 text-[13px] text-textPrimary">
+                <span className="font-semibold text-amber-300">Theme: </span>
+                {activeHint.themeHint}
+              </div>
+
+              {hintLevel >= 2 && activeHint.pieceHint && (
+                <div className="rounded-control border border-amber-400/30 bg-canvas/70 px-2.5 py-2 text-[13px] text-textPrimary">
+                  <span className="font-semibold text-amber-300">Piece: </span>
+                  {activeHint.pieceHint.message}
+                </div>
+              )}
+
+              {hintLevel >= 3 && activeHint.reveal && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-classification-best/40 bg-classification-best/10 px-2.5 py-2 text-xs">
+                    <span className="font-mono font-bold text-classification-best">
+                      Best: {activeHint.reveal.bestMoveSan} ({activeHint.reveal.from} →{' '}
+                      {activeHint.reveal.to})
+                    </span>
+                    <span className="font-mono text-[11px] text-textSecondary">
+                      {formatEngineScore(activeHint.reveal.score)}
+                    </span>
+                  </div>
+
+                  {activeHint.reveal.pvSan.length > 0 && currentFen && (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
+                        Line:
+                      </span>
+                      {activeHint.reveal.pvSan.slice(0, 6).map((san, idx) => (
+                        <button
+                          key={`${san}-${idx}`}
+                          type="button"
+                          onClick={() => handleMovePillClick(san, currentFen)}
+                          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
+                        >
+                          {san}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {isStreaming && !currentHintExplanation ? (
+                    <div className="text-[13.5px] text-textPrimary leading-relaxed">
+                      {isThinking ? (
+                        <span className="italic text-textSecondary">Coach is thinking...</span>
+                      ) : (
+                        <CoachMarkdown
+                          text={activeStreamText || 'Explaining best move...'}
+                          validationFen={currentFen}
+                        />
+                      )}
+                    </div>
+                  ) : currentHintExplanation ? (
+                    <CoachMarkdown
+                      text={currentHintExplanation.text}
+                      validationFen={currentHintExplanation.fen}
+                      onMoveClick={handleMovePillClick}
+                    />
+                  ) : null}
+                </div>
+              )}
+
+              {hintLevel < 3 && (
+                <Button size="sm" onClick={handleStartOrAdvanceHint}>
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  <span>{hintLevel === 1 ? 'Next: Piece Hint' : 'Reveal Best Move'}</span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
+
       {/* Active Move Coaching Slot (What-If or Mainline) */}
-      {variationMove ? (
+      {isHintHidingAnswers ? null : variationMove ? (
         <div className="space-y-2.5 rounded-control border border-accentSecondary/40 bg-accentSecondary/10 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -457,14 +634,27 @@ export function ReviewCoachCard({
             </div>
           ) : (
             <p className="text-[13px] text-textSecondary">
-              Stockfish best move:{' '}
-              <strong className="font-mono text-textPrimary">{activePly.bestMoveSan}</strong>. Click{' '}
-              <strong>Explain</strong> for Qwen3 commentary.
+              {isHintHidingAnswers ? (
+                'Best move hidden during Hint Mode.'
+              ) : (
+                <>
+                  Stockfish best move:{' '}
+                  <strong className="font-mono text-textPrimary">{activePly.bestMoveSan}</strong>.
+                  Click <strong>Explain</strong> for Qwen3 commentary.
+                </>
+              )}
             </p>
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {activePly.uci !== activePly.bestMoveUci && (
+            {currentFen && (
+              <Button size="sm" variant="secondary" onClick={handleStartOrAdvanceHint}>
+                <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
+                <span>Hint</span>
+              </Button>
+            )}
+
+            {activePly.uci !== activePly.bestMoveUci && !isHintHidingAnswers && (
               <Button size="sm" variant="secondary" onClick={handleShowBestMove}>
                 <Eye className="h-3.5 w-3.5 text-classification-best" />
                 <span>Show Best ({activePly.bestMoveSan})</span>
@@ -506,12 +696,20 @@ export function ReviewCoachCard({
               ? 'Step to any move or jump to the first key moment.'
               : 'Click Analyze Game above to unlock Stockfish + AI coaching.'}
           </span>
-          {nextKeyPly && (
-            <Button size="sm" onClick={() => onJumpToPly(nextKeyPly.ply)}>
-              <span>First Key Moment</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {currentFen && (
+              <Button size="sm" variant="secondary" onClick={handleStartOrAdvanceHint}>
+                <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
+                <span>Hint</span>
+              </Button>
+            )}
+            {nextKeyPly && (
+              <Button size="sm" onClick={() => onJumpToPly(nextKeyPly.ply)}>
+                <span>First Key Moment</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

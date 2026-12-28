@@ -131,6 +131,9 @@ export function parseUciInfoLine(
 
 export function formatEngineScore(score: EngineScore): string {
   if (score.type === 'mate') {
+    if (score.isCheckmate) {
+      return score.value > 0 ? '1-0' : '0-1';
+    }
     const prefix = score.value > 0 ? '+' : '-';
     return `${prefix}M${Math.abs(score.value)}`;
   }

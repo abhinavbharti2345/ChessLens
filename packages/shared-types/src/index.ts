@@ -24,7 +24,7 @@ export type MoveClassification =
 
 export type EngineScore =
   | { type: 'cp'; value: number }
-  | { type: 'mate'; value: number };
+  | { type: 'mate'; value: number; isCheckmate?: boolean };
 
 export interface PrincipalVariation {
   multipv: number;

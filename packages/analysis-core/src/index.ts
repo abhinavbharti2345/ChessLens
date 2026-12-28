@@ -17,6 +17,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+export {
+  generateDeterministicHint,
+  type DeterministicHint,
+  type HintTerminalReason,
+} from './hints';
+
 export function scoreToCentipawnEquiv(score: EngineScore): number {
   if (score.type === 'cp') {
     return clamp(score.value, -ANALYSIS_THRESHOLDS.CP_CLAMP, ANALYSIS_THRESHOLDS.CP_CLAMP);
@@ -131,6 +137,19 @@ export function classifyMove(params: {
       return afterDist >= beforeDist - 1 ? 'good' : 'inaccuracy';
     }
 
+    // Delaying an available forced mate (never classify a delayed mate-in-1 as 'best')
+    if (isMateForSide(evalBefore, side) && isMateForSide(evalAfter, side) && !params.isBestMove) {
+      const beforeDist = Math.abs(evalBefore.value);
+      const afterDist = Math.abs(evalAfter.value);
+      if (beforeDist === 1 && !(evalAfter.type === 'mate' && evalAfter.isCheckmate)) {
+        return afterDist > 2 ? 'mistake' : 'inaccuracy';
+      }
+      if (afterDist > beforeDist + 1) {
+        return 'inaccuracy';
+      }
+      return 'excellent';
+    }
+
     // Missing a forced mate
     if (isMateForSide(evalBefore, side) && !isMateForSide(evalAfter, side)) {
       if (winAfter >= 93) return 'inaccuracy';
@@ -181,7 +200,7 @@ export function analyzePly(params: {
   const isDeliveredCheckmate = move.san.endsWith('#');
   const scoreBefore = evalBefore.lines[0]?.score ?? { type: 'cp', value: 0 };
   const scoreAfter: EngineScore = isDeliveredCheckmate
-    ? { type: 'mate', value: move.side === 'w' ? 1 : -1 }
+    ? { type: 'mate', value: move.side === 'w' ? 1 : -1, isCheckmate: true }
     : (evalAfter.lines[0]?.score ?? { type: 'cp', value: 0 });
 
   const winProbBefore = scoreToSideWinProbability(scoreBefore, move.side);

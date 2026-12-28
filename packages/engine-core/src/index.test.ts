@@ -59,6 +59,8 @@ describe('engine-core', () => {
   it('formats engine scores and eval bar percentages', () => {
     expect(formatEngineScore({ type: 'cp', value: 150 })).toBe('+1.5');
     expect(formatEngineScore({ type: 'mate', value: -3 })).toBe('-M3');
+    expect(formatEngineScore({ type: 'mate', value: 1, isCheckmate: true })).toBe('1-0');
+    expect(formatEngineScore({ type: 'mate', value: -1, isCheckmate: true })).toBe('0-1');
     expect(scoreToEvalBarPercent({ type: 'cp', value: 0 })).toBeCloseTo(50, 2);
     expect(scoreToEvalBarPercent({ type: 'mate', value: 2 })).toBe(100);
     expect(scoreToEvalBarPercent({ type: 'mate', value: -2 })).toBe(0);

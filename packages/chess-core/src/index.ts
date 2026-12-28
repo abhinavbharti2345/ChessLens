@@ -129,6 +129,66 @@ export function executeMove(
   }
 }
 
+export interface HintPositionInspection {
+  sideToMove: Side;
+  isCheckmate: boolean;
+  isStalemate: boolean;
+  isDraw: boolean;
+  move: {
+    san: string;
+    from: Square;
+    to: Square;
+    piece: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+    promotion?: 'q' | 'r' | 'b' | 'n';
+    fenAfter: string;
+    isCapture: boolean;
+    isCheck: boolean;
+  } | null;
+}
+
+export function inspectPositionForHint(
+  fen: string,
+  bestMoveUci?: string
+): HintPositionInspection {
+  const chess = new Chess(fen);
+  const sideToMove: Side = chess.turn();
+  const isCheckmate = chess.isCheckmate();
+  const isStalemate = chess.isStalemate();
+  const isDraw = chess.isDraw();
+
+  if (isCheckmate || isStalemate || isDraw || !bestMoveUci || bestMoveUci.length < 4) {
+    return { sideToMove, isCheckmate, isStalemate, isDraw, move: null };
+  }
+
+  const from = bestMoveUci.slice(0, 2) as Square;
+  const to = bestMoveUci.slice(2, 4) as Square;
+  const promotion = (bestMoveUci[4] as 'q' | 'r' | 'b' | 'n' | undefined) ?? undefined;
+  try {
+    const played = chess.move({ from, to, promotion });
+    if (!played) {
+      return { sideToMove, isCheckmate, isStalemate, isDraw, move: null };
+    }
+    return {
+      sideToMove,
+      isCheckmate,
+      isStalemate,
+      isDraw,
+      move: {
+        san: played.san,
+        from: played.from,
+        to: played.to,
+        piece: played.piece,
+        promotion: played.promotion as 'q' | 'r' | 'b' | 'n' | undefined,
+        fenAfter: chess.fen(),
+        isCapture: played.isCapture() || played.isEnPassant(),
+        isCheck: played.san.includes('+') || played.san.includes('#'),
+      },
+    };
+  } catch {
+    return { sideToMove, isCheckmate, isStalemate, isDraw, move: null };
+  }
+}
+
 export function getKingInCheckSquare(fen: string): Square | null {
   try {
     const chess = new Chess(fen);

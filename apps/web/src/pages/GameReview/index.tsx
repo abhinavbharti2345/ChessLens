@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Bot, ChevronRight, Cpu, Play, SearchCode, Sparkles, Square as StopIcon, Star } from 'lucide-react';
+import type { Square } from 'chess.js';
+import { generateDeterministicHint } from '@chesslens/analysis-core';
 import type { MoveClassification } from '@chesslens/shared-types';
 import { ENGINE_PRESETS } from '@chesslens/shared-config';
 import { Button } from '@/components/ui/Button';
@@ -22,7 +24,7 @@ import {
   ReviewSetupCard,
   useGameReviewStore,
 } from '@/features/game-review';
-import { ReviewCoachCard } from '@/features/ai-coach';
+import { ReviewCoachCard, useCoachStore } from '@/features/ai-coach';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { cn } from '@/utils/cn';
 
@@ -60,6 +62,7 @@ export function GameReviewPage() {
     analyzeFen,
     stopAnalysis,
   } = useEngineStore();
+  const { hintLevel, hintFen, resetHint } = useCoachStore();
   const { preset, engineVariant, depth, setPreset, setEngineVariant } = useSettingsStore();
   const {
     isAnalyzing,
@@ -112,6 +115,19 @@ export function GameReviewPage() {
 
   const currentFen = getCurrentFen();
   const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
+  const isHintActive = hintLevel > 0 && hintFen === currentFen;
+  const isHintHidingAnswers = isHintActive && hintLevel < 3;
+  const hintOriginSquare =
+    isHintActive && hintLevel === 2 && currentEval?.fen === currentFen
+      ? (generateDeterministicHint({ fen: currentFen, evalResult: currentEval }).pieceHint
+          ?.originSquare ?? null)
+      : null;
+
+  useEffect(() => {
+    if (hintFen && hintFen !== currentFen) {
+      resetHint();
+    }
+  }, [currentFen, hintFen, resetHint]);
   const variationMove =
     variation && variation.cursorIndex >= 0
       ? (variation.moves[variation.cursorIndex] ?? null)
@@ -125,11 +141,22 @@ export function GameReviewPage() {
 
     const atStartingSquare = currentPly === 0 && !variation;
 
-    if (showSetup || atStartingSquare) {
+    if (showSetup || atStartingSquare || isHintHidingAnswers) {
       setArrows([]);
       if (!showSetup) {
         void analyzeFen(currentFen, { showArrows: false });
       }
+      return;
+    }
+
+    if (isHintActive && hintLevel === 3 && currentEval?.fen === currentFen && currentEval.bestMoveUci.length >= 4) {
+      setArrows([
+        {
+          from: currentEval.bestMoveUci.slice(0, 2) as Square,
+          to: currentEval.bestMoveUci.slice(2, 4) as Square,
+          color: 'rgba(52, 211, 153, 0.92)',
+        },
+      ]);
       return;
     }
 
@@ -141,6 +168,10 @@ export function GameReviewPage() {
     variation,
     showSetup,
     isAnalyzing,
+    isHintHidingAnswers,
+    isHintActive,
+    hintLevel,
+    currentEval,
     analyzeFen,
     setArrows,
   ]);
@@ -310,6 +341,7 @@ export function GameReviewPage() {
             <ChessboardPanel
               boardWidth={boardSize}
               showControlsBar={false}
+              hintOriginSquare={hintOriginSquare}
               squareBadge={activeSquareBadge}
             />
           </div>
@@ -452,7 +484,8 @@ export function GameReviewPage() {
                     </div>
                     {(activePlyAnalysis.classification === 'inaccuracy' ||
                       activePlyAnalysis.classification === 'mistake' ||
-                      activePlyAnalysis.classification === 'blunder') && (
+                      activePlyAnalysis.classification === 'blunder') &&
+                      !isHintHidingAnswers && (
                       <span className="shrink-0 font-mono text-[11px] text-classification-best">
                         Best: {activePlyAnalysis.bestMoveSan}
                       </span>
@@ -460,7 +493,7 @@ export function GameReviewPage() {
                   </div>
                 )}
 
-                <EngineLinesPanel />
+                <EngineLinesPanel hideLines={isHintHidingAnswers} />
 
                 <div className="flex items-center justify-between rounded-control bg-[#21201d] px-2.5 py-1.5 text-xs border border-borderSubtle">
                   <span className="truncate text-textSecondary">
@@ -563,6 +596,7 @@ export function GameReviewPage() {
                   blackAccuracy={blackAccuracy}
                   analyzedPlies={analyzedPlies}
                   activePly={activePlyAnalysis}
+                  currentFen={currentFen}
                   variationMove={variationMove}
                   variationAnchorPly={variationAnchorPly}
                   currentEval={currentEval}
