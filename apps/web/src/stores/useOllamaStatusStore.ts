@@ -21,8 +21,14 @@ export const useOllamaStatusStore = create<OllamaStatusState>((set) => ({
         set({ status: 'offline' });
         return;
       }
-      const data = (await res.json()) as { ollama_reachable?: boolean };
-      set({ status: data.ollama_reachable ? 'online' : 'offline', error: null });
+      const data = (await res.json()) as {
+        ollama?: { reachable?: boolean };
+        ollama_reachable?: boolean;
+      };
+      set({
+        status: (data.ollama?.reachable ?? data.ollama_reachable) ? 'online' : 'offline',
+        error: null,
+      });
     } catch {
       set({ status: 'offline' });
     }
