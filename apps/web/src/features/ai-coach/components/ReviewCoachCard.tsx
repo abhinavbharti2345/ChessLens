@@ -4,17 +4,21 @@ import {
   Bot,
   Eye,
   FileText,
+  GitBranch,
   Play,
+  RotateCcw,
   Send,
   Sparkles,
   Square as StopIcon,
 } from 'lucide-react';
 import { Chess, type Square } from 'chess.js';
+import type { ParsedMove } from '@chesslens/chess-core';
 import { formatEngineScore } from '@chesslens/engine-core';
-import type { AnalyzedPly, PrincipalVariation, SkillLevel } from '@chesslens/shared-types';
+import type { AnalyzedPly, EvalResult, PrincipalVariation, SkillLevel } from '@chesslens/shared-types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { getCachedPositionEval } from '@/database/positionCacheRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { ClassificationBadge } from '@/features/game-review';
 import { useOllamaStatusStore } from '@/stores/useOllamaStatusStore';
@@ -35,10 +39,15 @@ interface ReviewCoachCardProps {
   blackAccuracy: number | null;
   analyzedPlies: AnalyzedPly[];
   activePly?: AnalyzedPly;
+  variationMove?: ParsedMove | null;
+  variationAnchorPly?: AnalyzedPly | null;
+  currentEval?: EvalResult | null;
+  isEngineAnalyzing?: boolean;
   isGameAnalyzing: boolean;
   principalVariations: PrincipalVariation[];
   opening: { eco: string; name: string } | null;
   onJumpToPly: (ply: number) => void;
+  onExitVariation?: () => void;
 }
 
 const SKILL_LEVELS: SkillLevel[] = ['beginner', 'intermediate', 'advanced', 'master'];
@@ -52,13 +61,18 @@ export function ReviewCoachCard({
   blackAccuracy,
   analyzedPlies,
   activePly,
+  variationMove,
+  variationAnchorPly,
+  currentEval,
+  isEngineAnalyzing = false,
   isGameAnalyzing,
   principalVariations,
   opening,
   onJumpToPly,
+  onExitVariation,
 }: ReviewCoachCardProps) {
   const [input, setInput] = useState('');
-  const { skillLevel, setSkillLevel } = useSettingsStore();
+  const { skillLevel, setSkillLevel, depth, multipv, engineVariant } = useSettingsStore();
   const {
     status: ollamaStatus,
     error: ollamaError,
@@ -73,6 +87,7 @@ export function ReviewCoachCard({
   const {
     messages,
     activeMoveExplanation,
+    activeWhatIfExplanation,
     gameSummaryText,
     autoExplainKeyMoments,
     isStreaming,
@@ -82,6 +97,8 @@ export function ReviewCoachCard({
     setAutoExplainKeyMoments,
     checkHealth,
     explainAnalyzedMove,
+    explainWhatIfMove,
+    clearWhatIfExplanation,
     summarizeGame,
     sendChat,
     stopStreaming,
@@ -97,6 +114,7 @@ export function ReviewCoachCard({
 
   // Auto-explain Key Moments when stepping onto a turning point
   useEffect(() => {
+    if (variationMove) return;
     if (!activePly || !autoExplainKeyMoments || isGameAnalyzing) return;
     if (!isKeyMomentClassification(activePly.classification)) return;
     if (activeMoveExplanation?.ply === activePly.ply) return;
@@ -109,7 +127,95 @@ export function ReviewCoachCard({
       opening,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePly?.ply, autoExplainKeyMoments, isGameAnalyzing]);
+  }, [activePly?.ply, autoExplainKeyMoments, isGameAnalyzing, variationMove?.fenAfter]);
+
+  // What-If mode: when user plays an alternative move, wait for Stockfish on fenAfter, then explain
+  useEffect(() => {
+    if (!variationMove) {
+      clearWhatIfExplanation();
+      return;
+    }
+    if (isGameAnalyzing || isEngineAnalyzing) return;
+    if (!currentEval || currentEval.fen !== variationMove.fenAfter) return;
+    if (activeWhatIfExplanation?.fenAfter === variationMove.fenAfter) return;
+
+    let cancelled = false;
+    const runWhatIf = async () => {
+      const cachedBefore = await getCachedPositionEval(
+        variationMove.fenBefore,
+        depth,
+        multipv,
+        engineVariant
+      );
+      if (cancelled) return;
+
+      const evalBefore: EvalResult =
+        cachedBefore ??
+        (variationAnchorPly && variationAnchorPly.fenAfter === variationMove.fenBefore
+          ? {
+              fen: variationMove.fenBefore,
+              normalizedFen: variationMove.fenBefore,
+              depth,
+              lines: [
+                {
+                  multipv: 1,
+                  depth,
+                  nodes: 0,
+                  nps: 0,
+                  score: variationAnchorPly.evalAfter,
+                  pvUci: variationAnchorPly.bestMoveUci ? [variationAnchorPly.bestMoveUci] : [],
+                  pvSan: variationAnchorPly.bestMoveSan ? [variationAnchorPly.bestMoveSan] : [],
+                },
+              ],
+              bestMoveUci: variationAnchorPly.bestMoveUci,
+              bestMoveSan: variationAnchorPly.bestMoveSan,
+              timestamp: Date.now(),
+              source: 'cache',
+            }
+          : {
+              fen: variationMove.fenBefore,
+              normalizedFen: variationMove.fenBefore,
+              depth,
+              lines: [
+                {
+                  multipv: 1,
+                  depth,
+                  nodes: 0,
+                  nps: 0,
+                  score: { type: 'cp', value: 20 },
+                  pvUci: [],
+                  pvSan: [],
+                },
+              ],
+              bestMoveUci: '',
+              bestMoveSan: '',
+              timestamp: Date.now(),
+              source: 'cache',
+            });
+
+      void explainWhatIfMove({
+        move: variationMove,
+        evalBefore,
+        evalAfter: currentEval,
+        recentHistorySan,
+        opening,
+      });
+    };
+
+    void runWhatIf();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    variationMove?.fenAfter,
+    currentEval?.fen,
+    isEngineAnalyzing,
+    isGameAnalyzing,
+    depth,
+    multipv,
+    engineVariant,
+  ]);
 
   const nextKeyPly = activePly
     ? analyzedPlies.find(
@@ -155,6 +261,15 @@ export function ReviewCoachCard({
   const isOnline = Boolean(healthStatus?.reachable && healthStatus?.modelAvailable);
   const currentExplanation =
     activePly && activeMoveExplanation?.ply === activePly.ply ? activeMoveExplanation : null;
+  const currentWhatIf =
+    variationMove && activeWhatIfExplanation?.fenAfter === variationMove.fenAfter
+      ? activeWhatIfExplanation
+      : null;
+  const whatIfPvSan =
+    currentWhatIf?.refutationPvSan ??
+    (currentEval && variationMove && currentEval.fen === variationMove.fenAfter
+      ? currentEval.lines[0]?.pvSan.slice(0, 6) ?? []
+      : []);
 
   return (
     <Card className="space-y-3 border-accentSecondary/30">
@@ -214,8 +329,82 @@ export function ReviewCoachCard({
         </div>
       )}
 
-      {/* Active Move Coaching Slot */}
-      {activePly ? (
+      {/* Active Move Coaching Slot (What-If or Mainline) */}
+      {variationMove ? (
+        <div className="space-y-2.5 rounded-control border border-accentSecondary/40 bg-accentSecondary/10 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-3.5 w-3.5 text-accentSecondary" />
+              <span className="font-mono text-xs font-semibold text-white">
+                What If: {variationMove.moveNumber}
+                {variationMove.side === 'w' ? '.' : '...'} {variationMove.san}
+              </span>
+              {currentWhatIf && (
+                <ClassificationBadge classification={currentWhatIf.classification} showLabel />
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {currentWhatIf && (
+                <span className="font-mono text-[11px] text-textSecondary tabular-nums">
+                  {formatEngineScore(currentWhatIf.evalBefore)} →{' '}
+                  {formatEngineScore(currentWhatIf.evalAfter)}
+                </span>
+              )}
+              {onExitVariation && (
+                <Button size="sm" variant="secondary" onClick={onExitVariation}>
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Back</span>
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {whatIfPvSan.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
+                Line:
+              </span>
+              {whatIfPvSan.map((san, idx) => (
+                <button
+                  key={`${san}-${idx}`}
+                  type="button"
+                  onClick={() => handleMovePillClick(san, variationMove.fenAfter)}
+                  className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
+                >
+                  {san}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isEngineAnalyzing || currentEval?.fen !== variationMove.fenAfter ? (
+            <p className="text-[13px] italic text-textSecondary">
+              Stockfish evaluating What-If move...
+            </p>
+          ) : isStreaming && !currentWhatIf ? (
+            <div className="text-[13.5px] text-textPrimary leading-relaxed">
+              {isThinking ? (
+                <span className="italic text-textSecondary">Coach is thinking...</span>
+              ) : (
+                <CoachMarkdown
+                  text={activeStreamText || 'Analyzing What-If line...'}
+                  validationFen={variationMove.fenAfter}
+                />
+              )}
+            </div>
+          ) : currentWhatIf ? (
+            <CoachMarkdown
+              text={currentWhatIf.text}
+              validationFen={currentWhatIf.fenAfter}
+              onMoveClick={handleMovePillClick}
+            />
+          ) : (
+            <p className="text-[13px] text-textSecondary">
+              Preparing What-If commentary...
+            </p>
+          )}
+        </div>
+      ) : activePly ? (
         <div className="space-y-2.5 rounded-control border border-borderSubtle bg-elevated/50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">

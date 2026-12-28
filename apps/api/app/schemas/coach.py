@@ -4,7 +4,14 @@ from pydantic import BaseModel, Field
 
 
 class CoachPromptRequest(BaseModel):
-    mode: Literal["explain_move", "game_summary", "chat", "puzzle_hint", "training_plan"]
+    mode: Literal[
+        "explain_move",
+        "what_if",
+        "game_summary",
+        "chat",
+        "puzzle_hint",
+        "training_plan",
+    ]
     skill_level: Literal["beginner", "intermediate", "advanced", "master"] = "intermediate"
     user_message: str | None = None
     move_context: dict | None = None

@@ -97,7 +97,7 @@ export interface CoachMoveContext {
 }
 
 export interface CoachPromptRequest {
-  mode: 'explain_move' | 'game_summary' | 'chat' | 'puzzle_hint' | 'training_plan';
+  mode: 'explain_move' | 'what_if' | 'game_summary' | 'chat' | 'puzzle_hint' | 'training_plan';
   skillLevel: SkillLevel;
   moveContext?: CoachMoveContext;
   userMessage?: string;

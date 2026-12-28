@@ -41,7 +41,9 @@ export class DeterministicFallbackProvider implements AIProvider {
           ? ` Tactical motifs: ${ctx.tacticalPatterns.join(', ')}.`
           : '';
 
-      if (ctx.playerMoveUci === ctx.bestMoveUci) {
+      if (request.mode === 'what_if') {
+        text = `What if ${ctx.moveNumber}${ctx.sideToMove === 'w' ? '.' : '...'} ${ctx.playerMoveSan}? Stockfish evaluates this as ${ctx.classification} (eval ${beforeStr} -> ${afterStr}).${tacticsText} Refutation / continuation: ${pvText}.`;
+      } else if (ctx.playerMoveUci === ctx.bestMoveUci) {
         text = `${ctx.moveNumber}${ctx.sideToMove === 'w' ? '.' : '...'} ${ctx.playerMoveSan} is classified as ${ctx.classification} (eval ${beforeStr} -> ${afterStr}).${tacticsText} Top continuation: ${pvText}.`;
       } else {
         text = `${ctx.moveNumber}${ctx.sideToMove === 'w' ? '.' : '...'} ${ctx.playerMoveSan} is classified as ${ctx.classification} (${ctx.centipawnLoss} cp loss, eval ${beforeStr} -> ${afterStr}). Stockfish preferred ${ctx.bestMoveSan} (line: ${pvText}).${tacticsText}`;

@@ -1,8 +1,13 @@
 import { create } from 'zustand';
+import { Chess } from 'chess.js';
+import { analyzePly } from '@chesslens/analysis-core';
+import type { ParsedMove } from '@chesslens/chess-core';
 import type {
   AIHealthStatus,
   AnalyzedPly,
   CoachMoveContext,
+  EngineScore,
+  EvalResult,
   MoveClassification,
   PrincipalVariation,
 } from '@chesslens/shared-types';
@@ -10,6 +15,7 @@ import {
   getCachedAiExplanation,
   setCachedAiExplanation,
 } from '@/database/aiCacheRepository';
+import { useBoardStore } from '@/features/chessboard';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { CoachOrchestrator } from '../services/coachOrchestrator';
 
@@ -26,6 +32,20 @@ export interface ActiveMoveExplanation {
   text: string;
   isFallback: boolean;
   validationFen: string;
+}
+
+export interface ActiveWhatIfExplanation {
+  fenAfter: string;
+  fenBefore: string;
+  moveNumber: number;
+  side: 'w' | 'b';
+  san: string;
+  classification: MoveClassification;
+  evalBefore: EngineScore;
+  evalAfter: EngineScore;
+  refutationPvSan: string[];
+  text: string;
+  isFallback: boolean;
 }
 
 const KEY_MOMENTS = new Set<MoveClassification>([
@@ -79,6 +99,7 @@ export function buildCoachMoveContext(params: {
 interface CoachState {
   messages: ChatMessage[];
   activeMoveExplanation: ActiveMoveExplanation | null;
+  activeWhatIfExplanation: ActiveWhatIfExplanation | null;
   gameSummaryText: string | null;
   autoExplainKeyMoments: boolean;
   isStreaming: boolean;
@@ -95,6 +116,15 @@ interface CoachState {
     principalVariations: PrincipalVariation[];
     opening?: { eco: string; name: string } | null;
   }) => Promise<void>;
+  explainWhatIfMove: (params: {
+    move: ParsedMove;
+    evalBefore: EvalResult;
+    evalAfter: EvalResult;
+    recentHistorySan?: string[];
+    opening?: { eco: string; name: string } | null;
+    isStillCurrent?: () => boolean;
+  }) => Promise<void>;
+  clearWhatIfExplanation: () => void;
   summarizeGame: (params: {
     gameId: number;
     whiteName: string;
@@ -120,6 +150,7 @@ function getOrchestrator(): CoachOrchestrator {
 export const useCoachStore = create<CoachState>((set, get) => ({
   messages: [],
   activeMoveExplanation: null,
+  activeWhatIfExplanation: null,
   gameSummaryText: null,
   autoExplainKeyMoments: false,
   isStreaming: false,
@@ -129,10 +160,13 @@ export const useCoachStore = create<CoachState>((set, get) => ({
 
   setAutoExplainKeyMoments: (autoExplainKeyMoments) => set({ autoExplainKeyMoments }),
 
+  clearWhatIfExplanation: () => set({ activeWhatIfExplanation: null }),
+
   clearMessages: () =>
     set({
       messages: [],
       activeMoveExplanation: null,
+      activeWhatIfExplanation: null,
       gameSummaryText: null,
       activeStreamText: '',
       isStreaming: false,
@@ -238,6 +272,110 @@ export const useCoachStore = create<CoachState>((set, get) => ({
           isFallback: false,
         });
       }
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        set({ isStreaming: false, isThinking: false, activeStreamText: '' });
+      }
+    }
+  },
+
+  explainWhatIfMove: async ({
+    move,
+    evalBefore,
+    evalAfter,
+    recentHistorySan = [],
+    opening,
+    isStillCurrent,
+  }) => {
+    if (!move.fenBefore || !move.fenAfter || move.fenBefore === move.fenAfter) {
+      return;
+    }
+
+    coachAbortController?.abort();
+    const controller = new AbortController();
+    coachAbortController = controller;
+
+    const checkCurrent =
+      isStillCurrent ?? (() => useBoardStore.getState().getCurrentFen() === move.fenAfter);
+
+    if (!checkCurrent()) return;
+
+    let legalMoveCount = 20;
+    try {
+      legalMoveCount = new Chess(move.fenBefore).moves().length;
+    } catch {
+      return;
+    }
+
+    const analyzed = analyzePly({
+      move,
+      evalBefore,
+      evalAfter,
+      isBook: false,
+      legalMoveCount,
+    });
+
+    const refutationPvSan = evalAfter.lines[0]?.pvSan.slice(0, 6) ?? [];
+    const moveContext = buildCoachMoveContext({
+      ply: analyzed,
+      recentHistorySan,
+      principalVariations: evalAfter.lines,
+      opening,
+    });
+
+    const { skillLevel } = useSettingsStore.getState();
+
+    set({
+      isStreaming: true,
+      isThinking: false,
+      activeStreamText: '',
+      activeWhatIfExplanation: null,
+    });
+
+    try {
+      const result = await getOrchestrator().streamWithFallback(
+        {
+          mode: 'what_if',
+          skillLevel,
+          moveContext,
+        },
+        (chunk) => {
+          if (controller.signal.aborted || !checkCurrent()) return;
+          if (chunk.isThinking) {
+            set({ isThinking: true });
+            return;
+          }
+          set((s) => ({
+            isThinking: false,
+            activeStreamText: s.activeStreamText + chunk.text,
+          }));
+        },
+        controller.signal
+      );
+
+      if (controller.signal.aborted || !checkCurrent()) {
+        set({ isStreaming: false, isThinking: false, activeStreamText: '' });
+        return;
+      }
+
+      set({
+        isStreaming: false,
+        isThinking: false,
+        activeStreamText: '',
+        activeWhatIfExplanation: {
+          fenAfter: move.fenAfter,
+          fenBefore: move.fenBefore,
+          moveNumber: move.moveNumber,
+          side: move.side,
+          san: move.san,
+          classification: analyzed.classification,
+          evalBefore: analyzed.evalBefore,
+          evalAfter: analyzed.evalAfter,
+          refutationPvSan,
+          text: result.fullText,
+          isFallback: result.isFallback,
+        },
+      });
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         set({ isStreaming: false, isThinking: false, activeStreamText: '' });

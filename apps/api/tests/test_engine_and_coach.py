@@ -29,3 +29,35 @@ def test_imports_status_returns_ok() -> None:
     resp = client.get("/api/v1/imports/status")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"
+
+
+def test_coach_stream_rejects_disallowed_origin() -> None:
+    resp = client.post(
+        "/api/v1/coach/stream",
+        headers={"Origin": "https://evil.example"},
+        json={"mode": "what_if", "skill_level": "intermediate"},
+    )
+    assert resp.status_code == 403
+
+
+def test_engine_analyze_rejects_disallowed_origin() -> None:
+    resp = client.post(
+        "/api/v1/engine/analyze",
+        headers={"Origin": "https://evil.example"},
+        json={
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "depth": 12,
+            "multipv": 1,
+        },
+    )
+    assert resp.status_code == 403
+
+
+def test_coach_stream_accepts_allowed_local_origin() -> None:
+    resp = client.post(
+        "/api/v1/coach/stream",
+        headers={"Origin": "http://localhost:5173"},
+        json={"mode": "what_if", "skill_level": "intermediate"},
+    )
+    # Local origin passes verify_local_origin (may stream SSE or error inside stream if Ollama is offline)
+    assert resp.status_code == 200

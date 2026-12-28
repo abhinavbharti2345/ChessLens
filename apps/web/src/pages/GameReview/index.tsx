@@ -47,11 +47,19 @@ export function GameReviewPage() {
     variation,
     goToPly,
     nextMove,
+    exitVariation,
     setArrows,
     getCurrentFen,
     getLastMoveSquares,
   } = useBoardStore();
-  const { capabilities, liveLines, currentEval, analyzeFen, stopAnalysis } = useEngineStore();
+  const {
+    capabilities,
+    status: engineStatus,
+    liveLines,
+    currentEval,
+    analyzeFen,
+    stopAnalysis,
+  } = useEngineStore();
   const { preset, engineVariant, depth, setPreset, setEngineVariant } = useSettingsStore();
   const {
     isAnalyzing,
@@ -104,6 +112,13 @@ export function GameReviewPage() {
 
   const currentFen = getCurrentFen();
   const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
+  const variationMove =
+    variation && variation.cursorIndex >= 0
+      ? (variation.moves[variation.cursorIndex] ?? null)
+      : null;
+  const variationAnchorPly = variation
+    ? (analyzedPlies.find((p) => p.ply === variation.anchorPly) ?? null)
+    : null;
 
   useEffect(() => {
     if (!game || isAnalyzing) return;
@@ -517,6 +532,24 @@ export function GameReviewPage() {
             </div>
           )}
 
+          {variationMove && activeTab !== 'coach' && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-control border border-accentSecondary/40 bg-accentSecondary/10 px-2.5 py-1.5 text-xs">
+              <span className="font-mono text-white truncate">
+                What If: {variationMove.moveNumber}
+                {variationMove.side === 'w' ? '.' : '...'} {variationMove.san}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button size="sm" variant="secondary" onClick={() => setActiveTab('coach')}>
+                  <Bot className="h-3.5 w-3.5 text-accentSecondary" />
+                  <span>Ask Coach</span>
+                </Button>
+                <Button size="sm" variant="ghost" onClick={exitVariation}>
+                  <span>Back</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'coach' && (
             <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
               {game.id !== undefined && (
@@ -529,10 +562,15 @@ export function GameReviewPage() {
                   blackAccuracy={blackAccuracy}
                   analyzedPlies={analyzedPlies}
                   activePly={activePlyAnalysis}
+                  variationMove={variationMove}
+                  variationAnchorPly={variationAnchorPly}
+                  currentEval={currentEval}
+                  isEngineAnalyzing={engineStatus === 'analyzing' || engineStatus === 'initializing'}
                   isGameAnalyzing={isAnalyzing}
                   principalVariations={liveLines}
                   opening={opening}
                   onJumpToPly={goToPly}
+                  onExitVariation={exitVariation}
                 />
               )}
             </div>
