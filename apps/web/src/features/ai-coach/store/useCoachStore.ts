@@ -17,6 +17,7 @@ import {
 } from '@/database/aiCacheRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { formatCoachEvalText, formatNumberedSanLine } from '../services/coachContextLabels';
 import { CoachOrchestrator } from '../services/coachOrchestrator';
 
 export interface ChatMessage {
@@ -68,6 +69,11 @@ export function buildCoachMoveContext(params: {
   opening?: { eco: string; name: string } | null;
 }): CoachMoveContext {
   const { ply, recentHistorySan, principalVariations, bestLine, opening } = params;
+  const movingSide = ply.side === 'w' ? 'White' : 'Black';
+  const opponentSide = ply.side === 'w' ? 'Black' : 'White';
+  const afterSide = ply.side === 'w' ? 'b' : 'w';
+  const afterMoveNumber = ply.side === 'w' ? ply.moveNumber : ply.moveNumber + 1;
+
   const resolvedBestLine =
     bestLine && bestLine.length > 0
       ? bestLine.slice(0, 6)
@@ -76,29 +82,41 @@ export function buildCoachMoveContext(params: {
         : ply.bestMoveSan
           ? [ply.bestMoveSan]
           : [];
+
   return {
     fenBefore: ply.fenBefore,
     fenAfter: ply.fenAfter,
     ply: ply.ply,
     moveNumber: ply.moveNumber,
     sideToMove: ply.side,
+    movingSide,
+    opponentSide,
     playerMoveSan: ply.san,
     playerMoveUci: ply.uci,
     bestMoveSan: ply.bestMoveSan,
     bestMoveUci: ply.bestMoveUci,
     bestLine: resolvedBestLine,
+    bestLineNumbered: formatNumberedSanLine(resolvedBestLine, ply.moveNumber, ply.side),
     classification: ply.classification,
     evalBefore: ply.evalBefore,
     evalAfter: ply.evalAfter,
+    evalBeforeText: formatCoachEvalText(ply.evalBefore),
+    evalAfterText: formatCoachEvalText(ply.evalAfter),
     winProbBefore: ply.winProbBefore,
     winProbAfter: ply.winProbAfter,
+    winChanceSummary: `${movingSide}'s win chance: ${ply.winProbBefore.toFixed(1)}% -> ${ply.winProbAfter.toFixed(1)}%`,
     centipawnLoss: Math.round(ply.centipawnLoss),
     winProbLoss: Number(ply.winProbLoss.toFixed(1)),
-    principalVariations: principalVariations.slice(0, 3).map((pv) => ({
-      multipv: pv.multipv,
-      score: pv.score,
-      pvSan: pv.pvSan.slice(0, 6),
-    })),
+    principalVariations: principalVariations.slice(0, 3).map((pv) => {
+      const pvMoves = pv.pvSan.slice(0, 6);
+      return {
+        multipv: pv.multipv,
+        score: pv.score,
+        scoreText: formatCoachEvalText(pv.score),
+        pvSan: pvMoves,
+        pvNumbered: formatNumberedSanLine(pvMoves, afterMoveNumber, afterSide),
+      };
+    }),
     tacticalPatterns: ply.tacticalPatterns,
     openingName: opening?.name,
     ecoCode: opening?.eco,

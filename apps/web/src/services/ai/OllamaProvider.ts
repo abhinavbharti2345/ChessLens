@@ -5,7 +5,7 @@ import type {
   AIStreamResult,
   CoachPromptRequest,
 } from '@chesslens/shared-types';
-import { buildCoachSystemPrompt } from '@chesslens/shared-config';
+import { COACH_PROMPTS, buildCoachSystemPrompt } from '@chesslens/shared-config';
 import { APP_ENV } from '@/config/env';
 
 export class OllamaDirectProvider implements AIProvider {
@@ -75,6 +75,7 @@ export class OllamaDirectProvider implements AIProvider {
         model: this.model,
         stream: true,
         think: false,
+        options: { temperature: COACH_PROMPTS.temperature },
         messages,
       }),
       signal,

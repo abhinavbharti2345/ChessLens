@@ -91,7 +91,7 @@ def test_coach_stream_forwards_mode_prompt_and_history(monkeypatch) -> None:
         },
     )
     assert resp.status_code == 200
-    assert "White's perspective" in str(captured["system_prompt"])
+    assert "evalBeforeText and evalAfterText" in str(captured["system_prompt"])
     assert "Mode (chat):" in str(captured["system_prompt"])
     assert captured["conversation_history"] == [
         {"role": "user", "content": "Why was c3 good?"},

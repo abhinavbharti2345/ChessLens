@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
+from app.prompts.coach_prompts import COACH_TEMPERATURE
 from app.providers.ai.base import AIProviderBase
 
 
@@ -41,6 +42,7 @@ class OllamaProvider(AIProviderBase):
         payload = {
             "model": self.model,
             "stream": True,
+            "options": {"temperature": COACH_TEMPERATURE},
             "messages": messages,
         }
         async with (

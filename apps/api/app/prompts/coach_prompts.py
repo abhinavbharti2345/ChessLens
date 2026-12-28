@@ -8,6 +8,7 @@ _SHARED_PROMPT_PATH = (
 _PROMPTS: dict[str, object] = json.loads(_SHARED_PROMPT_PATH.read_text(encoding="utf-8"))
 
 COACH_SYSTEM_PROMPT: str = str(_PROMPTS["baseSystemPrompt"])
+COACH_TEMPERATURE: float = float(_PROMPTS.get("temperature", 0.15))  # type: ignore[arg-type]
 MODE_GUIDANCE: dict[str, str] = dict(_PROMPTS["modeGuidance"])  # type: ignore[arg-type]
 SKILL_GUIDANCE: dict[str, str] = dict(_PROMPTS["skillGuidance"])  # type: ignore[arg-type]
 
