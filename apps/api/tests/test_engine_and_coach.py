@@ -61,3 +61,39 @@ def test_coach_stream_accepts_allowed_local_origin() -> None:
     )
     # Local origin passes verify_local_origin (may stream SSE or error inside stream if Ollama is offline)
     assert resp.status_code == 200
+
+
+def test_coach_stream_forwards_mode_prompt_and_history(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    async def fake_stream_chat(self, system_prompt, user_prompt, conversation_history=None):
+        captured["system_prompt"] = system_prompt
+        captured["user_prompt"] = user_prompt
+        captured["conversation_history"] = conversation_history
+        yield "Test reply"
+
+    monkeypatch.setattr(
+        "app.providers.ai.ollama.OllamaProvider.stream_chat",
+        fake_stream_chat,
+    )
+
+    resp = client.post(
+        "/api/v1/coach/stream",
+        headers={"Origin": "http://localhost:5173"},
+        json={
+            "mode": "chat",
+            "skill_level": "beginner",
+            "user_message": "Why not the other move?",
+            "conversation_history": [
+                {"role": "user", "content": "Why was c3 good?"},
+                {"role": "assistant", "content": "It supports d4."},
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    assert "White's perspective" in str(captured["system_prompt"])
+    assert "Mode (chat):" in str(captured["system_prompt"])
+    assert captured["conversation_history"] == [
+        {"role": "user", "content": "Why was c3 good?"},
+        {"role": "assistant", "content": "It supports d4."},
+    ]

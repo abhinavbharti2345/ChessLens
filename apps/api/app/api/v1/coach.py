@@ -25,7 +25,8 @@ async def stream_coach(request: CoachPromptRequest) -> StreamingResponse:
         model=settings.ollama_model,
         timeout=settings.request_timeout_seconds,
     )
-    system_prompt = build_coach_system_prompt(request.skill_level)
+    system_prompt = build_coach_system_prompt(request.skill_level, request.mode)
+    history = [turn.model_dump() for turn in request.conversation_history]
     user_prompt = json.dumps(
         {
             "mode": request.mode,
@@ -36,7 +37,9 @@ async def stream_coach(request: CoachPromptRequest) -> StreamingResponse:
 
     async def event_stream() -> AsyncIterator[str]:
         try:
-            async for chunk in provider.stream_chat(system_prompt, user_prompt):
+            async for chunk in provider.stream_chat(
+                system_prompt, user_prompt, conversation_history=history
+            ):
                 yield f"event: token\ndata: {json.dumps({'text': chunk})}\n\n"
             yield f"event: done\ndata: {json.dumps({'model': settings.ollama_model})}\n\n"
         except (httpx.HTTPError, ValueError) as exc:

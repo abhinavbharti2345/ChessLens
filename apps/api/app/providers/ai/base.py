@@ -11,6 +11,9 @@ class AIProviderBase(ABC):
 
     @abstractmethod
     async def stream_chat(
-        self, system_prompt: str, user_prompt: str
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        conversation_history: list[dict[str, str]] | None = None,
     ) -> AsyncIterator[str]:
         """Yield streamed response text chunks."""

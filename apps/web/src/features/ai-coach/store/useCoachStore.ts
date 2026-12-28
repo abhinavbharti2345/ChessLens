@@ -129,6 +129,7 @@ interface CoachState {
     gameId: number;
     whiteName: string;
     blackName: string;
+    userSide?: 'w' | 'b' | null;
     result: string;
     whiteAccuracy: number | null;
     blackAccuracy: number | null;
@@ -233,6 +234,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
         {
           mode: 'explain_move',
           skillLevel,
+          userMessage: 'Explain this move and its key consequences.',
           moveContext,
         },
         (chunk) => {
@@ -337,6 +339,8 @@ export const useCoachStore = create<CoachState>((set, get) => ({
         {
           mode: 'what_if',
           skillLevel,
+          userMessage:
+            'Evaluate this alternative move and explain the main continuation or refutation.',
           moveContext,
         },
         (chunk) => {
@@ -387,6 +391,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
     gameId,
     whiteName,
     blackName,
+    userSide,
     result,
     whiteAccuracy,
     blackAccuracy,
@@ -409,14 +414,22 @@ export const useCoachStore = create<CoachState>((set, get) => ({
     const turningPoints = [...plies]
       .sort((a, b) => b.winProbLoss - a.winProbLoss)
       .slice(0, 4)
-      .map(
-        (p) =>
-          `${p.moveNumber}${p.side === 'w' ? '.' : '...'} ${p.san} (${p.classification}, ${Math.round(p.centipawnLoss)} cp loss, best: ${p.bestMoveSan})`
-      );
+      .map((p) => {
+        const colorLabel = p.side === 'w' ? 'White' : 'Black';
+        return `Move ${p.moveNumber} (${colorLabel}) ${p.san} (${p.classification}, ${Math.round(p.centipawnLoss)} cp loss, best: ${p.bestMoveSan})`;
+      });
 
-    const summaryPrompt = `Summarize this chess game in 4-5 concise sentences (opening, key turning points, and 1-2 actionable improvement takeaways):
+    const targetPlayer =
+      userSide === 'w'
+        ? `${whiteName} (White)`
+        : userSide === 'b'
+          ? `${blackName} (Black)`
+          : 'both players';
+
+    const summaryPrompt = `Summarize this chess game in 4-5 concise sentences (opening, key turning points, and 1-2 actionable improvement takeaways for ${targetPlayer}):
 White: ${whiteName} (${whiteAccuracy?.toFixed(1) ?? '?'}% accuracy)
 Black: ${blackName} (${blackAccuracy?.toFixed(1) ?? '?'}% accuracy)
+Target player for takeaways: ${targetPlayer}
 Result: ${result}
 Opening: ${opening ? `${opening.eco} ${opening.name}` : 'Unknown'}
 Key turning points: ${turningPoints.join('; ')}`;

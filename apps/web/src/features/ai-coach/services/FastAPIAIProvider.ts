@@ -59,6 +59,7 @@ export class FastAPIAIProvider implements AIProvider {
         skill_level: request.skillLevel,
         user_message: request.userMessage,
         move_context: request.moveContext,
+        conversation_history: request.conversationHistory ?? [],
       }),
       signal,
     });

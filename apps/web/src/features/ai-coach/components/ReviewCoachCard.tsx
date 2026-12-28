@@ -34,6 +34,7 @@ interface ReviewCoachCardProps {
   gameId: number;
   whiteName: string;
   blackName: string;
+  userSide?: 'w' | 'b' | null;
   result: string;
   whiteAccuracy: number | null;
   blackAccuracy: number | null;
@@ -56,6 +57,7 @@ export function ReviewCoachCard({
   gameId,
   whiteName,
   blackName,
+  userSide,
   result,
   whiteAccuracy,
   blackAccuracy,
@@ -513,6 +515,7 @@ export function ReviewCoachCard({
                   gameId,
                   whiteName,
                   blackName,
+                  userSide,
                   result,
                   whiteAccuracy,
                   blackAccuracy,

@@ -557,6 +557,7 @@ export function GameReviewPage() {
                   gameId={game.id}
                   whiteName={game.whiteName}
                   blackName={game.blackName}
+                  userSide={game.userSide}
                   result={game.result}
                   whiteAccuracy={whiteAccuracy}
                   blackAccuracy={blackAccuracy}

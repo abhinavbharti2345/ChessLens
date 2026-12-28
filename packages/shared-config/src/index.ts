@@ -1,4 +1,22 @@
-import type { PerformancePreset } from '@chesslens/shared-types';
+import type { CoachPromptRequest, PerformancePreset, SkillLevel } from '@chesslens/shared-types';
+import coachPromptsData from './coachPrompts.json';
+
+export const COACH_PROMPTS = coachPromptsData;
+
+export function buildCoachSystemPrompt(
+  skillLevel: SkillLevel,
+  mode?: CoachPromptRequest['mode']
+): string {
+  const guidance =
+    coachPromptsData.skillGuidance[skillLevel] ?? coachPromptsData.skillGuidance.intermediate;
+  const modeRule = mode ? coachPromptsData.modeGuidance[mode] : undefined;
+  const parts = [coachPromptsData.baseSystemPrompt];
+  if (modeRule) {
+    parts.push(`Mode (${mode}): ${modeRule}`);
+  }
+  parts.push(`Target player level (${skillLevel}): ${guidance}`);
+  return parts.join('\n\n');
+}
 
 export interface EnginePresetConfig {
   id: Exclude<PerformancePreset, 'custom'>;

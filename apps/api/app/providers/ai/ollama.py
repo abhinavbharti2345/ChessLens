@@ -28,15 +28,20 @@ class OllamaProvider(AIProviderBase):
             return False, False
 
     async def stream_chat(
-        self, system_prompt: str, user_prompt: str
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        conversation_history: list[dict[str, str]] | None = None,
     ) -> AsyncIterator[str]:
+        messages = [
+            {"role": "system", "content": system_prompt},
+            *(conversation_history or []),
+            {"role": "user", "content": user_prompt},
+        ]
         payload = {
             "model": self.model,
             "stream": True,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": messages,
         }
         async with (
             httpx.AsyncClient(timeout=self.timeout) as client,

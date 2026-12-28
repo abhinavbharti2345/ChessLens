@@ -5,22 +5,8 @@ import type {
   AIStreamResult,
   CoachPromptRequest,
 } from '@chesslens/shared-types';
+import { buildCoachSystemPrompt } from '@chesslens/shared-config';
 import { APP_ENV } from '@/config/env';
-
-function buildSystemPrompt(skillLevel: CoachPromptRequest['skillLevel']): string {
-  const guidance: Record<CoachPromptRequest['skillLevel'], string> = {
-    beginner: 'Use simple, encouraging language. Focus on hanging pieces, basic checkmates, and development.',
-    intermediate: 'Explain tactical motifs, pawn structure, king safety, and 2-3 move variations.',
-    advanced: 'Discuss concrete variations, prophylaxis, piece activity, and endgame technique.',
-    master: 'Be concise and variation-dense, focusing on subtle positional trade-offs.',
-  };
-  return (
-    'You are ChessLens Coach. Stockfish evaluations provided in the JSON context are ' +
-    'authoritative ground truth. Never invent evaluations or contradict Stockfish. ' +
-    'Only cite legal moves from the position or provided principal variations. ' +
-    `Keep move explanations concise (3-5 sentences).\n\nTarget level (${skillLevel}): ${guidance[skillLevel]}`
-  );
-}
 
 export class OllamaDirectProvider implements AIProvider {
   readonly id = 'ollama-direct';
@@ -70,7 +56,7 @@ export class OllamaDirectProvider implements AIProvider {
   ): Promise<AIStreamResult> {
     const start = performance.now();
     const messages = [
-      { role: 'system', content: buildSystemPrompt(request.skillLevel) },
+      { role: 'system', content: buildCoachSystemPrompt(request.skillLevel, request.mode) },
       ...(request.conversationHistory ?? []),
       {
         role: 'user',
