@@ -109,36 +109,11 @@ export function GameReviewPage() {
     if (!game || isAnalyzing) return;
 
     const atStartingSquare = currentPly === 0 && !variation;
-    const isReviewOrCoach = activeTab === 'review' || activeTab === 'coach';
 
     if (showSetup || atStartingSquare) {
       setArrows([]);
       if (!showSetup) {
         void analyzeFen(currentFen, { showArrows: false });
-      }
-      return;
-    }
-
-    if (isReviewOrCoach) {
-      void analyzeFen(currentFen, { showArrows: false });
-      if (
-        activePlyAnalysis &&
-        (activePlyAnalysis.classification === 'inaccuracy' ||
-          activePlyAnalysis.classification === 'mistake' ||
-          activePlyAnalysis.classification === 'blunder') &&
-        activePlyAnalysis.bestMoveUci.length >= 4
-      ) {
-        setArrows([
-          {
-            from: activePlyAnalysis.bestMoveUci.slice(0, 2) as Parameters<typeof setArrows>[0][number]['from'],
-            to: activePlyAnalysis.bestMoveUci.slice(2, 4) as Parameters<typeof setArrows>[0][number]['to'],
-            color: '#4ea832',
-            opacity: 0.9,
-            strokeWidth: 16,
-          },
-        ]);
-      } else {
-        setArrows([]);
       }
       return;
     }
@@ -149,10 +124,8 @@ export function GameReviewPage() {
     currentFen,
     currentPly,
     variation,
-    activeTab,
     showSetup,
     isAnalyzing,
-    activePlyAnalysis,
     analyzeFen,
     setArrows,
   ]);

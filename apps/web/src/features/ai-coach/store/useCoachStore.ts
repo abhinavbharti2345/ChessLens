@@ -121,7 +121,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
   messages: [],
   activeMoveExplanation: null,
   gameSummaryText: null,
-  autoExplainKeyMoments: true,
+  autoExplainKeyMoments: false,
   isStreaming: false,
   isThinking: false,
   healthStatus: null,
