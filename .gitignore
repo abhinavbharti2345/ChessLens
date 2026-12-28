@@ -34,3 +34,6 @@ test-results/
 
 # Obsidian workspace state
 .obsidian/workspace.json
+
+# Graphify generated knowledge graph
+graphify-out/
