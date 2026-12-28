@@ -126,3 +126,98 @@ export function getBotConfigForElo(elo: number): BotEngineConfig {
     humanizeTopN: 3,
   };
 }
+
+export interface BotThinkDelayInput {
+  elo: number;
+  ply: number;
+  legalMoveCount: number;
+  inCheck: boolean;
+  isCaptureOrCheck: boolean;
+  timeControlId: BotTimeControlId;
+  botRemainingMs: number | null;
+  randomValue?: number;
+  deepThinkRoll?: number;
+}
+
+const ELO_THINK_ANCHORS: ReadonlyArray<{ elo: number; minMs: number; maxMs: number }> = [
+  { elo: 400, minMs: 350, maxMs: 950 },
+  { elo: 800, minMs: 500, maxMs: 1300 },
+  { elo: 1100, minMs: 700, maxMs: 1750 },
+  { elo: 1400, minMs: 900, maxMs: 2250 },
+  { elo: 1700, minMs: 1100, maxMs: 2650 },
+  { elo: 2000, minMs: 1250, maxMs: 3100 },
+  { elo: 2400, minMs: 1400, maxMs: 3500 },
+  { elo: 3200, minMs: 1450, maxMs: 3650 },
+];
+
+function interpolateThinkRange(elo: number): { minMs: number; maxMs: number } {
+  const clamped = Math.max(400, Math.min(3200, elo));
+  for (let i = 0; i < ELO_THINK_ANCHORS.length - 1; i++) {
+    const a = ELO_THINK_ANCHORS[i]!;
+    const b = ELO_THINK_ANCHORS[i + 1]!;
+    if (clamped <= b.elo) {
+      const t = (clamped - a.elo) / (b.elo - a.elo);
+      return {
+        minMs: a.minMs + t * (b.minMs - a.minMs),
+        maxMs: a.maxMs + t * (b.maxMs - a.maxMs),
+      };
+    }
+  }
+  const last = ELO_THINK_ANCHORS[ELO_THINK_ANCHORS.length - 1]!;
+  return { minMs: last.minMs, maxMs: last.maxMs };
+}
+
+/**
+ * Computes a human-like thinking delay (in ms) based on Elo, position context,
+ * time control, and remaining clock time.
+ */
+export function computeBotThinkDelayMs(input: BotThinkDelayInput): number {
+  const r = input.randomValue ?? Math.random();
+  const deepRoll = input.deepThinkRoll ?? Math.random();
+
+  if (input.legalMoveCount <= 1) {
+    return Math.round(240 + r * 240);
+  }
+
+  const { minMs, maxMs } = interpolateThinkRange(input.elo);
+  let delay = minMs + r * (maxMs - minMs);
+
+  // Opening moves feel quicker and more natural
+  if (input.ply <= 1) {
+    delay *= 0.55;
+  } else if (input.ply < 6) {
+    delay *= 0.72;
+  }
+
+  // Brief extra pause on checks, captures, or escaping check
+  if (input.inCheck || input.isCaptureOrCheck) {
+    delay *= 1.25;
+  }
+
+  // Occasional deeper think in middlegame/endgame
+  if (input.ply >= 6 && deepRoll < 0.14) {
+    delay *= 1.35;
+  }
+
+  // Pace according to time control
+  const tc = getTimeControlById(input.timeControlId);
+  if (tc.category === 'bullet') {
+    delay *= 0.45;
+  } else if (tc.category === 'blitz') {
+    delay *= 0.75;
+  }
+
+  // Avoid flagging in time trouble
+  if (input.botRemainingMs !== null) {
+    if (input.botRemainingMs < 10_000) {
+      delay = Math.min(delay, 200 + r * 250);
+    } else if (input.botRemainingMs < 30_000) {
+      delay = Math.min(delay, Math.max(300, input.botRemainingMs * 0.04));
+    } else if (input.botRemainingMs < 60_000) {
+      delay = Math.min(delay, Math.max(400, input.botRemainingMs * 0.05));
+    }
+    delay = Math.min(delay, Math.max(180, input.botRemainingMs * 0.15));
+  }
+
+  return Math.max(200, Math.round(delay));
+}

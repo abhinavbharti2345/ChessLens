@@ -5,6 +5,7 @@ import { saveGame } from '@/database/gameRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
 import {
+  computeBotThinkDelayMs,
   getBotConfigForElo,
   getTimeControlById,
   type BotTimeControlId,
@@ -39,6 +40,22 @@ interface PlayBotState {
 let botAdapter: StockfishWasmAdapter | null = null;
 let activeChess = new Chess();
 let botAbortController: AbortController | null = null;
+
+function waitAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  if (ms <= 0 || signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 function syncBoardFromMatch(playerSide: Side) {
   const board = useBoardStore.getState();
@@ -102,6 +119,11 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
 
   set({ isBotThinking: true, error: null });
 
+  const thinkStartMs = Date.now();
+  const plyBeforeMove = activeChess.history().length;
+  const verboseMoves = activeChess.moves({ verbose: true });
+  const inCheckBeforeMove = activeChess.inCheck();
+
   try {
     const caps = detectEngineCapabilities();
     const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
@@ -141,6 +163,41 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
         chosenUci = pool[idx]?.pvUci[0] ?? chosenUci;
       }
     }
+
+    const matchedVerboseMove = chosenUci
+      ? verboseMoves.find(
+          (m) =>
+            m.from === chosenUci.slice(0, 2) &&
+            m.to === chosenUci.slice(2, 4) &&
+            (chosenUci.length <= 4 || m.promotion === chosenUci[4])
+        )
+      : undefined;
+    const isCaptureOrCheck = Boolean(
+      matchedVerboseMove &&
+        (matchedVerboseMove.captured ||
+          matchedVerboseMove.san.includes('+') ||
+          matchedVerboseMove.san.includes('#'))
+    );
+
+    const botSideForClock: Side = playerSide === 'w' ? 'b' : 'w';
+    const currentState = get();
+    const botRemainingMs =
+      botSideForClock === 'w' ? currentState.whiteTimeMs : currentState.blackTimeMs;
+    const targetDelayMs = computeBotThinkDelayMs({
+      elo: targetElo,
+      ply: plyBeforeMove,
+      legalMoveCount: verboseMoves.length,
+      inCheck: inCheckBeforeMove,
+      isCaptureOrCheck,
+      timeControlId: currentState.timeControlId,
+      botRemainingMs,
+    });
+    const remainingDelayMs = targetDelayMs - (Date.now() - thinkStartMs);
+    if (remainingDelayMs > 0) {
+      await waitAbortable(remainingDelayMs, controller.signal);
+    }
+
+    if (controller.signal.aborted || get().status !== 'playing') return;
 
     if (chosenUci && chosenUci.length >= 4) {
       activeChess.move({

@@ -7,6 +7,7 @@ import {
   Flag,
   Flame,
   FlipVertical2,
+  LogOut,
   Play,
   RotateCcw,
   SearchCode,
@@ -452,6 +453,15 @@ export function PlayPage() {
               <Button size="sm" variant="ghost" onClick={resign} className="text-[#e04f4c]">
                 <Flag className="h-3.5 w-3.5" />
                 <span>Resign</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={resetToSetup}
+                title="Quit match and return to setup"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Quit</span>
               </Button>
             </div>
           ) : (
