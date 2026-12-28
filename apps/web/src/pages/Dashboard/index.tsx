@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FileText, Search, Swords, Upload, X } from 'lucide-react';
+import { Bookmark, FileText, Search, Swords, Upload, X } from 'lucide-react';
 import { ENGINE_PRESETS } from '@chesslens/shared-config';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import {
   fetchLichessGames,
   parsePgnTextToRecords,
 } from '@/features/game-import';
+import { useSavedUsernamesStore } from '@/stores/useSavedUsernamesStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { cn } from '@/utils/cn';
 
@@ -30,6 +31,7 @@ const QUICK_PLAYERS = [
 
 export function DashboardPage() {
   const { preset, depth } = useSettingsStore();
+  const { savedUsernames, saveUsername, removeUsername, isSaved } = useSavedUsernamesStore();
   const [source, setSource] = useState<SourceTab>('chesscom');
   const [username, setUsername] = useState<string>(
     () => (typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_USER_STORAGE_KEY) ?? '' : '')
@@ -226,16 +228,42 @@ export function DashboardPage() {
                 <label htmlFor="dash-username" className="font-medium text-textSecondary">
                   {source === 'chesscom' ? 'Chess.com username' : 'Lichess.org username'}
                 </label>
-                {username && (
-                  <button
-                    type="button"
-                    onClick={() => setUsername('')}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1f1f1f] px-3 py-1 text-xs text-textSecondary hover:text-white"
-                  >
-                    <span>Previously used</span>
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {username.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isSaved(source, username)
+                          ? removeUsername(source, username)
+                          : saveUsername(source, username)
+                      }
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                        isSaved(source, username)
+                          ? 'border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]'
+                          : 'border-borderSubtle bg-[#1f1f1f] text-textSecondary hover:text-white'
+                      )}
+                    >
+                      <Bookmark
+                        className={cn(
+                          'h-3 w-3',
+                          isSaved(source, username) && 'fill-current'
+                        )}
+                      />
+                      <span>{isSaved(source, username) ? 'Saved' : 'Save'}</span>
+                    </button>
+                  )}
+                  {username && (
+                    <button
+                      type="button"
+                      onClick={() => setUsername('')}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#1f1f1f] px-3 py-1 text-xs text-textSecondary hover:text-white"
+                    >
+                      <span>Clear</span>
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <input
@@ -282,6 +310,42 @@ export function DashboardPage() {
             <span>{loading ? 'Fetching Games...' : 'Review Games'}</span>
           </button>
         </form>
+
+        {/* Saved Usernames */}
+        {savedUsernames.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs font-medium text-textSecondary">Saved:</span>
+            {savedUsernames.map((item) => (
+              <div
+                key={`${item.platform}-${item.username}`}
+                className="inline-flex items-center overflow-hidden rounded-full border border-[#eab308]/40 bg-[#1a1a1a]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSource(item.platform);
+                    setUsername(item.username);
+                    void runFetch(item.platform, item.username);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#222222]"
+                >
+                  <span className="text-[10px] uppercase text-[#eab308]">
+                    {item.platform === 'chesscom' ? 'CC' : 'LI'}
+                  </span>
+                  <span>{item.username}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${item.username}`}
+                  onClick={() => removeUsername(item.platform, item.username)}
+                  className="px-2 py-1.5 text-textSecondary hover:bg-[#2a2a2a] hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Quick Example Player Chips */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
