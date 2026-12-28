@@ -1,6 +1,6 @@
 import { normalizeFen, uciListToSan } from '@chesslens/chess-core';
 import {
-  buildGoDepthCommand,
+  buildGoCommand,
   buildPositionFenCommand,
   buildSetOptionCommand,
   parseBestMoveLine,
@@ -230,7 +230,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
       };
 
       worker.postMessage(buildPositionFenCommand(fen));
-      worker.postMessage(buildGoDepthCommand(options.depth));
+      worker.postMessage(buildGoCommand(options));
     });
   }
 

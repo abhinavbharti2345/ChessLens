@@ -3,6 +3,7 @@ import type { EngineScore, EvalResult, PrincipalVariation, Side } from '@chessle
 export interface EngineAnalysisOptions {
   depth: number;
   multipv: number;
+  movetimeMs?: number;
   threads?: number;
   hashMb?: number;
   skillLevel?: number;
@@ -70,6 +71,15 @@ export function buildPositionFenCommand(fen: string): string {
 
 export function buildGoDepthCommand(depth: number): string {
   return `go depth ${Math.max(1, Math.min(32, Math.floor(depth)))}`;
+}
+
+export function buildGoCommand(options: Pick<EngineAnalysisOptions, 'depth' | 'movetimeMs'>): string {
+  const depthPart = `depth ${Math.max(1, Math.min(32, Math.floor(options.depth)))}`;
+  if (options.movetimeMs !== undefined && Number.isFinite(options.movetimeMs) && options.movetimeMs > 0) {
+    const movetime = Math.max(50, Math.floor(options.movetimeMs));
+    return `go ${depthPart} movetime ${movetime}`;
+  }
+  return `go ${depthPart}`;
 }
 
 export function parseBestMoveLine(line: string): string | null {
