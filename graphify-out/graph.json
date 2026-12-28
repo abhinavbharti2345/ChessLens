@@ -108,17 +108,30 @@
       "source_location": "L46"
     },
     {
-      "id": "apps_web_src_database_storagemaintenance_localstoragestats",
-      "label": "LocalStorageStats",
+      "id": "apps_web_src_features_ai_coach_components_coachpanel_coachpanelprops",
+      "label": "CoachPanelProps",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 5,
       "community_name": "shared-types/src/index.ts",
       "file_type": "code",
-      "norm_label": "localstoragestats",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L3"
+      "norm_label": "coachpanelprops",
+      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
+      "source_location": "L13"
+    },
+    {
+      "id": "apps_web_src_features_ai_coach_components_reviewcoachcard_reviewcoachcardprops",
+      "label": "ReviewCoachCardProps",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "reviewcoachcardprops",
+      "source_file": "apps/web/src/features/ai-coach/components/ReviewCoachCard.tsx",
+      "source_location": "L29"
     },
     {
       "id": "apps_web_src_features_ai_coach_services_coachorchestrator_coachorchestrator",
@@ -355,6 +368,19 @@
       "source_location": "L120"
     },
     {
+      "id": "packages_shared_types_src_index_analyzedply",
+      "label": "AnalyzedPly",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "analyzedply",
+      "source_file": "packages/shared-types/src/index.ts",
+      "source_location": "L50"
+    },
+    {
       "id": "packages_shared_types_src_index_coachmovecontext",
       "label": "CoachMoveContext",
       "_callable": true,
@@ -407,6 +433,19 @@
       "source_location": "L7"
     },
     {
+      "id": "packages_shared_types_src_index_principalvariation",
+      "label": "PrincipalVariation",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "principalvariation",
+      "source_file": "packages/shared-types/src/index.ts",
+      "source_location": "L29"
+    },
+    {
       "id": "packages_shared_types_src_index_skilllevel",
       "label": "SkillLevel",
       "_callable": true,
@@ -433,13 +472,78 @@
       "source_location": "L4"
     },
     {
+      "id": "apps_web_src_database_db_chesslensdatabase",
+      "label": "ChessLensDatabase",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "chesslensdatabase",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L76"
+    },
+    {
+      "id": "apps_web_src_database_db_defaultenginepreset",
+      "label": "DefaultEnginePreset",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "defaultenginepreset",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L117"
+    },
+    {
+      "id": "apps_web_src_database_db_positioncacherecord",
+      "label": "PositionCacheRecord",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "positioncacherecord",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "apps_web_src_database_db_settingsrecord",
+      "label": "SettingsRecord",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "settingsrecord",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L71"
+    },
+    {
+      "id": "apps_web_src_database_db_storedanalysisrecord",
+      "label": "StoredAnalysisRecord",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "storedanalysisrecord",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L23"
+    },
+    {
       "id": "apps_web_src_database_db_storedgamerecord",
       "label": "StoredGameRecord",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "storedgamerecord",
       "source_file": "apps/web/src/database/db.ts",
@@ -452,7 +556,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomimporttabprops",
       "source_file": "apps/web/src/features/game-import/components/ChessComImportTab.tsx",
@@ -465,7 +569,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "importedgameslistprops",
       "source_file": "apps/web/src/features/game-import/components/ImportedGamesList.tsx",
@@ -478,7 +582,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "lichessimporttabprops",
       "source_file": "apps/web/src/features/game-import/components/LichessImportTab.tsx",
@@ -491,7 +595,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "pgnimporttabprops",
       "source_file": "apps/web/src/features/game-import/components/PgnImportTab.tsx",
@@ -504,7 +608,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomarchiveresponse",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -517,7 +621,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomgame",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -530,7 +634,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscommonthlyresponse",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -543,11 +647,24 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "lichessndjsongame",
       "source_file": "apps/web/src/features/game-import/services/lichessClient.ts",
       "source_location": "L4"
+    },
+    {
+      "id": "apps_web_src_features_game_review_store_usegamereviewstore_gamereviewstate",
+      "label": "GameReviewState",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "gamereviewstate",
+      "source_file": "apps/web/src/features/game-review/store/useGameReviewStore.ts",
+      "source_location": "L23"
     },
     {
       "id": "packages_shared_types_src_index_gamesource",
@@ -556,11 +673,24 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "gamesource",
       "source_file": "packages/shared-types/src/index.ts",
       "source_location": "L3"
+    },
+    {
+      "id": "apps_web_src_database_db_mistakepuzzlerecord",
+      "label": "MistakePuzzleRecord",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "mistakepuzzlerecord",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L56"
     },
     {
       "id": "apps_web_src_features_chessboard_components_chessboardpanel_chessboardpanelprops",
@@ -576,6 +706,58 @@
       "source_location": "L22"
     },
     {
+      "id": "apps_web_src_features_chessboard_store_useboardstore_boardstate",
+      "label": "BoardState",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "boardstate",
+      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_types_index_boardarrow",
+      "label": "BoardArrow",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "boardarrow",
+      "source_file": "apps/web/src/features/chessboard/types/index.ts",
+      "source_location": "L5"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_types_index_boardmoveitem",
+      "label": "BoardMoveItem",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "boardmoveitem",
+      "source_file": "apps/web/src/features/chessboard/types/index.ts",
+      "source_location": "L13"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_types_index_variationbranch",
+      "label": "VariationBranch",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "variationbranch",
+      "source_file": "apps/web/src/features/chessboard/types/index.ts",
+      "source_location": "L17"
+    },
+    {
       "id": "apps_web_src_features_game_import_components_fenimporttab_fenimporttabprops",
       "label": "FenImportTabProps",
       "_callable": true,
@@ -587,6 +769,19 @@
       "norm_label": "fenimporttabprops",
       "source_file": "apps/web/src/features/game-import/components/FenImportTab.tsx",
       "source_location": "L5"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_playbotstate",
+      "label": "PlayBotState",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "playbotstate",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L11"
     },
     {
       "id": "packages_chess_core_src_index_moveexecutionresult",
@@ -602,6 +797,32 @@
       "source_location": "L33"
     },
     {
+      "id": "packages_chess_core_src_index_parsedgame",
+      "label": "ParsedGame",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "parsedgame",
+      "source_file": "packages/chess-core/src/index.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "packages_chess_core_src_index_parsedmove",
+      "label": "ParsedMove",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "parsedmove",
+      "source_file": "packages/chess-core/src/index.ts",
+      "source_location": "L4"
+    },
+    {
       "id": "packages_chess_core_src_openings_openingentry",
       "label": "OpeningEntry",
       "_callable": true,
@@ -615,30 +836,43 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_pages_dashboard_index_sourcetab",
-      "label": "SourceTab",
+      "id": "packages_shared_types_src_index_gameresult",
+      "label": "GameResult",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
       "file_type": "code",
-      "norm_label": "sourcetab",
-      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
-      "source_location": "L21"
+      "norm_label": "gameresult",
+      "source_file": "packages/shared-types/src/index.ts",
+      "source_location": "L5"
     },
     {
-      "id": "apps_web_src_pages_importgame_index_importtab",
-      "label": "ImportTab",
+      "id": "packages_shared_types_src_index_side",
+      "label": "Side",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "side",
+      "source_file": "packages/shared-types/src/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_pages_openingexplorer_index_openingstat",
+      "label": "OpeningStat",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
-      "norm_label": "importtab",
-      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
-      "source_location": "L14"
+      "norm_label": "openingstat",
+      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
+      "source_location": "L12"
     },
     {
       "id": "scripts_launcher_chesslenslauncher_chesslenslauncher_io_counters",
@@ -653,7 +887,7 @@
         "is_nested_type": true,
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": "io_counters",
@@ -673,7 +907,7 @@
         "is_nested_type": true,
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": "jobobject_basic_limit_information",
@@ -693,7 +927,7 @@
         "is_nested_type": true,
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": "jobobject_extended_limit_information",
@@ -712,7 +946,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": "jobobjecthelper",
@@ -731,7 +965,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": "program",
@@ -739,30 +973,43 @@
       "source_location": "L98"
     },
     {
-      "id": "apps_web_src_components_layout_appshell_ollamashutdownaction",
-      "label": "OllamaShutdownAction",
+      "id": "apps_web_src_components_common_pageplaceholder_pageplaceholderprops",
+      "label": "PagePlaceholderProps",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "ollamashutdownaction",
-      "source_file": "apps/web/src/components/layout/AppShell.tsx",
-      "source_location": "L23"
+      "norm_label": "pageplaceholderprops",
+      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
+      "source_location": "L4"
     },
     {
-      "id": "apps_web_src_components_layout_sidebaricons_sidebariconkind",
-      "label": "SidebarIconKind",
+      "id": "apps_web_src_components_ui_button_buttonprops",
+      "label": "ButtonProps",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "sidebariconkind",
-      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
-      "source_location": "L1"
+      "norm_label": "buttonprops",
+      "source_file": "apps/web/src/components/ui/Button.tsx",
+      "source_location": "L4"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize_useresponsiveboardsizeoptions",
+      "label": "UseResponsiveBoardSizeOptions",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 74,
+      "community_name": "GameReview/index.tsx",
+      "file_type": "code",
+      "norm_label": "useresponsiveboardsizeoptions",
+      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
+      "source_location": "L3"
     },
     {
       "id": "apps_web_src_pages_gamereview_index_rightpaneltab",
@@ -784,76 +1031,24 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
       "norm_label": "movelistprops",
       "source_file": "apps/web/src/features/chessboard/components/MoveList.tsx",
       "source_location": "L8"
     },
     {
-      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize_useresponsiveboardsizeoptions",
-      "label": "UseResponsiveBoardSizeOptions",
+      "id": "apps_web_src_features_game_review_components_accuracysummarycards_accuracysummarycardsprops",
+      "label": "AccuracySummaryCardsProps",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
-      "norm_label": "useresponsiveboardsizeoptions",
-      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
-      "source_location": "L3"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_store_useboardstore_boardstate",
-      "label": "BoardState",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "boardstate",
-      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
-      "source_location": "L11"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_types_index_boardarrow",
-      "label": "BoardArrow",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "boardarrow",
-      "source_file": "apps/web/src/features/chessboard/types/index.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_types_index_boardmoveitem",
-      "label": "BoardMoveItem",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "boardmoveitem",
-      "source_file": "apps/web/src/features/chessboard/types/index.ts",
-      "source_location": "L13"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_types_index_variationbranch",
-      "label": "VariationBranch",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "variationbranch",
-      "source_file": "apps/web/src/features/chessboard/types/index.ts",
-      "source_location": "L17"
+      "norm_label": "accuracysummarycardsprops",
+      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
+      "source_location": "L6"
     },
     {
       "id": "apps_web_src_features_game_review_components_classificationbadge_classificationbadgeprops",
@@ -862,24 +1057,24 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
       "norm_label": "classificationbadgeprops",
       "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
       "source_location": "L86"
     },
     {
-      "id": "packages_chess_core_src_index_parsedmove",
-      "label": "ParsedMove",
+      "id": "apps_web_src_features_game_review_components_evaluationgraph_evaluationgraphprops",
+      "label": "EvaluationGraphProps",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
-      "norm_label": "parsedmove",
-      "source_file": "packages/chess-core/src/index.ts",
-      "source_location": "L4"
+      "norm_label": "evaluationgraphprops",
+      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
+      "source_location": "L15"
     },
     {
       "id": "packages_shared_types_src_index_moveclassification",
@@ -888,245 +1083,76 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
       "norm_label": "moveclassification",
       "source_file": "packages/shared-types/src/index.ts",
       "source_location": "L13"
     },
     {
-      "id": "apps_web_src_features_play_bot_constants_botelopreset",
-      "label": "BotEloPreset",
+      "id": "apps_web_src_pages_dashboard_index_sourcetab",
+      "label": "SourceTab",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 76,
-      "community_name": "usePlayBotStore.ts",
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "botelopreset",
-      "source_file": "apps/web/src/features/play-bot/constants.ts",
-      "source_location": "L1"
+      "norm_label": "sourcetab",
+      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
+      "source_location": "L21"
     },
     {
-      "id": "apps_web_src_features_play_bot_constants_botengineconfig",
-      "label": "BotEngineConfig",
+      "id": "apps_web_src_pages_importgame_index_importtab",
+      "label": "ImportTab",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 76,
-      "community_name": "usePlayBotStore.ts",
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "botengineconfig",
-      "source_file": "apps/web/src/features/play-bot/constants.ts",
-      "source_location": "L19"
+      "norm_label": "importtab",
+      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
+      "source_location": "L14"
     },
     {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_botmatchstatus",
-      "label": "BotMatchStatus",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "botmatchstatus",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L9"
-    },
-    {
-      "id": "apps_web_src_database_db_chesslensdatabase",
-      "label": "ChessLensDatabase",
+      "id": "apps_web_src_database_storagemaintenance_localstoragestats",
+      "label": "LocalStorageStats",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "chesslensdatabase",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L76"
+      "norm_label": "localstoragestats",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L3"
     },
     {
-      "id": "apps_web_src_database_db_defaultenginepreset",
-      "label": "DefaultEnginePreset",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "defaultenginepreset",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L117"
-    },
-    {
-      "id": "apps_web_src_database_db_mistakepuzzlerecord",
-      "label": "MistakePuzzleRecord",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "mistakepuzzlerecord",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L56"
-    },
-    {
-      "id": "apps_web_src_database_db_positioncacherecord",
-      "label": "PositionCacheRecord",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "positioncacherecord",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L38"
-    },
-    {
-      "id": "apps_web_src_database_db_settingsrecord",
-      "label": "SettingsRecord",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "settingsrecord",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L71"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_playbotstate",
-      "label": "PlayBotState",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "playbotstate",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L11"
-    },
-    {
-      "id": "packages_chess_core_src_index_parsedgame",
-      "label": "ParsedGame",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "parsedgame",
-      "source_file": "packages/chess-core/src/index.ts",
-      "source_location": "L19"
-    },
-    {
-      "id": "packages_shared_types_src_index_gameresult",
-      "label": "GameResult",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "gameresult",
-      "source_file": "packages/shared-types/src/index.ts",
-      "source_location": "L5"
-    },
-    {
-      "id": "packages_shared_types_src_index_side",
-      "label": "Side",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "side",
-      "source_file": "packages/shared-types/src/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_components_common_pageplaceholder_pageplaceholderprops",
-      "label": "PagePlaceholderProps",
+      "id": "apps_web_src_components_layout_appshell_ollamashutdownaction",
+      "label": "OllamaShutdownAction",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 78,
-      "community_name": "Button.tsx",
+      "community_name": "AppShell.tsx",
       "file_type": "code",
-      "norm_label": "pageplaceholderprops",
-      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
-      "source_location": "L4"
-    },
-    {
-      "id": "apps_web_src_components_ui_button_buttonprops",
-      "label": "ButtonProps",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "buttonprops",
-      "source_file": "apps/web/src/components/ui/Button.tsx",
-      "source_location": "L4"
-    },
-    {
-      "id": "apps_web_src_pages_openingexplorer_index_openingstat",
-      "label": "OpeningStat",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "openingstat",
-      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
-      "source_location": "L12"
-    },
-    {
-      "id": "apps_web_src_database_db_storedanalysisrecord",
-      "label": "StoredAnalysisRecord",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "storedanalysisrecord",
-      "source_file": "apps/web/src/database/db.ts",
+      "norm_label": "ollamashutdownaction",
+      "source_file": "apps/web/src/components/layout/AppShell.tsx",
       "source_location": "L23"
     },
     {
-      "id": "apps_web_src_features_ai_coach_components_coachpanel_coachpanelprops",
-      "label": "CoachPanelProps",
+      "id": "apps_web_src_components_layout_sidebaricons_sidebariconkind",
+      "label": "SidebarIconKind",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
+      "community": 78,
+      "community_name": "AppShell.tsx",
       "file_type": "code",
-      "norm_label": "coachpanelprops",
-      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
-      "source_location": "L13"
-    },
-    {
-      "id": "apps_web_src_features_ai_coach_components_reviewcoachcard_reviewcoachcardprops",
-      "label": "ReviewCoachCardProps",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "reviewcoachcardprops",
-      "source_file": "apps/web/src/features/ai-coach/components/ReviewCoachCard.tsx",
-      "source_location": "L29"
+      "norm_label": "sidebariconkind",
+      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
+      "source_location": "L1"
     },
     {
       "id": "apps_web_src_features_evaluation_components_evaluationbar_evaluationbarprops",
@@ -1181,43 +1207,43 @@
       "source_location": "L14"
     },
     {
-      "id": "apps_web_src_features_game_review_components_accuracysummarycards_accuracysummarycardsprops",
-      "label": "AccuracySummaryCardsProps",
+      "id": "apps_web_src_features_play_bot_constants_botelopreset",
+      "label": "BotEloPreset",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "accuracysummarycardsprops",
-      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
-      "source_location": "L6"
+      "norm_label": "botelopreset",
+      "source_file": "apps/web/src/features/play-bot/constants.ts",
+      "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_components_evaluationgraph_evaluationgraphprops",
-      "label": "EvaluationGraphProps",
+      "id": "apps_web_src_features_play_bot_constants_botengineconfig",
+      "label": "BotEngineConfig",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "evaluationgraphprops",
-      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
-      "source_location": "L15"
+      "norm_label": "botengineconfig",
+      "source_file": "apps/web/src/features/play-bot/constants.ts",
+      "source_location": "L19"
     },
     {
-      "id": "apps_web_src_features_game_review_store_usegamereviewstore_gamereviewstate",
-      "label": "GameReviewState",
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_botmatchstatus",
+      "label": "BotMatchStatus",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "gamereviewstate",
-      "source_file": "apps/web/src/features/game-review/store/useGameReviewStore.ts",
-      "source_location": "L23"
+      "norm_label": "botmatchstatus",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L9"
     },
     {
       "id": "packages_engine_core_src_index_engineanalysisoptions",
@@ -1259,19 +1285,6 @@
       "source_location": "L23"
     },
     {
-      "id": "packages_shared_types_src_index_analyzedply",
-      "label": "AnalyzedPly",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "analyzedply",
-      "source_file": "packages/shared-types/src/index.ts",
-      "source_location": "L50"
-    },
-    {
       "id": "packages_shared_types_src_index_enginescore",
       "label": "EngineScore",
       "_callable": true,
@@ -1296,19 +1309,6 @@
       "norm_label": "evalresult",
       "source_file": "packages/shared-types/src/index.ts",
       "source_location": "L39"
-    },
-    {
-      "id": "packages_shared_types_src_index_principalvariation",
-      "label": "PrincipalVariation",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "principalvariation",
-      "source_file": "packages/shared-types/src/index.ts",
-      "source_location": "L29"
     },
     {
       "id": "apps_api_app_api_v1_system_shutdownrequest",
@@ -1492,54 +1492,6 @@
       "source_location": "L25"
     },
     {
-      "id": "apps_web_src_database_storagemaintenance_clearalllocaldata",
-      "label": "clearAllLocalData()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "clearalllocaldata()",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L26"
-    },
-    {
-      "id": "apps_web_src_database_storagemaintenance_clearpositioncache",
-      "label": "clearPositionCache()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "clearpositioncache()",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L22"
-    },
-    {
-      "id": "apps_web_src_database_storagemaintenance_getstoragestats",
-      "label": "getStorageStats()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "getstoragestats()",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L11"
-    },
-    {
-      "id": "apps_web_src_database_storagemaintenance_requestpersistentstorage",
-      "label": "requestPersistentStorage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "requestpersistentstorage()",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L36"
-    },
-    {
       "id": "apps_web_src_features_ai_coach_components_coachpanel_coachpanel",
       "label": "CoachPanel()",
       "_callable": true,
@@ -1708,28 +1660,16 @@
       "source_location": "L39"
     },
     {
-      "id": "apps_web_src_features_game_review_utils_estimatereviewtime_estimatereviewtime",
-      "label": "estimateReviewTime()",
+      "id": "apps_web_src_features_evaluation_services_stockfishwasmadapter_stockfishwasmadapter_constructor",
+      "label": ".constructor()",
       "_callable": true,
       "_origin": "ast",
       "community": 5,
       "community_name": "shared-types/src/index.ts",
       "file_type": "code",
-      "norm_label": "estimatereviewtime()",
-      "source_file": "apps/web/src/features/game-review/utils/estimateReviewTime.ts",
-      "source_location": "L20"
-    },
-    {
-      "id": "apps_web_src_features_game_review_utils_estimatereviewtime_formatdurationrange",
-      "label": "formatDurationRange()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "formatdurationrange()",
-      "source_file": "apps/web/src/features/game-review/utils/estimateReviewTime.ts",
-      "source_location": "L47"
+      "norm_label": ".constructor()",
+      "source_file": "apps/web/src/features/evaluation/services/StockfishWasmAdapter.ts",
+      "source_location": "L29"
     },
     {
       "id": "apps_web_src_pages_coach_index_coachpage",
@@ -1742,18 +1682,6 @@
       "norm_label": "coachpage()",
       "source_file": "apps/web/src/pages/Coach/index.tsx",
       "source_location": "L3"
-    },
-    {
-      "id": "apps_web_src_pages_settings_index_settingspage",
-      "label": "SettingsPage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "settingspage()",
-      "source_file": "apps/web/src/pages/Settings/index.tsx",
-      "source_location": "L17"
     },
     {
       "id": "apps_web_src_services_ai_ollamaprovider_buildsystemprompt",
@@ -2896,12 +2824,24 @@
       "source_location": "L9"
     },
     {
+      "id": "apps_web_src_database_db_chesslensdatabase_constructor",
+      "label": ".constructor()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": ".constructor()",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L84"
+    },
+    {
       "id": "apps_web_src_features_game_import_components_chesscomimporttab_chesscomimporttab",
       "label": "ChessComImportTab()",
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomimporttab()",
       "source_file": "apps/web/src/features/game-import/components/ChessComImportTab.tsx",
@@ -2913,7 +2853,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "importedgameslist()",
       "source_file": "apps/web/src/features/game-import/components/ImportedGamesList.tsx",
@@ -2925,7 +2865,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "lichessimporttab()",
       "source_file": "apps/web/src/features/game-import/components/LichessImportTab.tsx",
@@ -2937,7 +2877,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "pgnimporttab()",
       "source_file": "apps/web/src/features/game-import/components/PgnImportTab.tsx",
@@ -2949,7 +2889,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "fetchchesscomarchives()",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -2961,7 +2901,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "fetchchesscommonthlygames()",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -2973,7 +2913,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "mapchesscomresult()",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -2985,7 +2925,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "fetchlichessgames()",
       "source_file": "apps/web/src/features/game-import/services/lichessClient.ts",
@@ -2997,7 +2937,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "parsepgntexttorecords()",
       "source_file": "apps/web/src/features/game-import/services/pgnImportService.ts",
@@ -3009,7 +2949,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "splitmultipgn()",
       "source_file": "apps/web/src/features/game-import/services/pgnImportService.ts",
@@ -3021,7 +2961,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "normalizeresult()",
       "source_file": "packages/chess-core/src/index.ts",
@@ -3033,7 +2973,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "parseoptionalint()",
       "source_file": "packages/chess-core/src/index.ts",
@@ -3045,7 +2985,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "parsepgngame()",
       "source_file": "packages/chess-core/src/index.ts",
@@ -3057,11 +2997,71 @@
       "_callable": true,
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "parsepgnmoves()",
       "source_file": "packages/chess-core/src/index.ts",
       "source_location": "L281"
+    },
+    {
+      "id": "apps_web_src_database_puzzlerepository_extractmistakepuzzles",
+      "label": "extractMistakePuzzles()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "extractmistakepuzzles()",
+      "source_file": "apps/web/src/database/puzzleRepository.ts",
+      "source_location": "L4"
+    },
+    {
+      "id": "apps_web_src_database_puzzlerepository_listduepuzzles",
+      "label": "listDuePuzzles()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "listduepuzzles()",
+      "source_file": "apps/web/src/database/puzzleRepository.ts",
+      "source_location": "L49"
+    },
+    {
+      "id": "apps_web_src_database_puzzlerepository_markpuzzleattempt",
+      "label": "markPuzzleAttempt()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "markpuzzleattempt()",
+      "source_file": "apps/web/src/database/puzzleRepository.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "apps_web_src_database_puzzlerepository_savepuzzlesforgame",
+      "label": "savePuzzlesForGame()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "savepuzzlesforgame()",
+      "source_file": "apps/web/src/database/puzzleRepository.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_components_chessboardpanel_boardplaybackcontrols",
+      "label": "BoardPlaybackControls()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "boardplaybackcontrols()",
+      "source_file": "apps/web/src/features/chessboard/components/ChessboardPanel.tsx",
+      "source_location": "L47"
     },
     {
       "id": "apps_web_src_features_chessboard_components_chessboardpanel_chessboardpanel",
@@ -3112,6 +3112,18 @@
       "source_location": "L3"
     },
     {
+      "id": "apps_web_src_features_chessboard_store_useboardstore_getmainlinefenatply",
+      "label": "getMainlineFenAtPly()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "getmainlinefenatply()",
+      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
+      "source_location": "L40"
+    },
+    {
       "id": "apps_web_src_features_game_import_components_fenimporttab_fenimporttab",
       "label": "FenImportTab()",
       "_callable": true,
@@ -3122,6 +3134,174 @@
       "norm_label": "fenimporttab()",
       "source_file": "apps/web/src/features/game-import/components/FenImportTab.tsx",
       "source_location": "L9"
+    },
+    {
+      "id": "apps_web_src_features_game_review_store_usegamereviewstore_computesummarystats",
+      "label": "computeSummaryStats()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "computesummarystats()",
+      "source_file": "apps/web/src/features/game-review/store/useGameReviewStore.ts",
+      "source_location": "L43"
+    },
+    {
+      "id": "apps_web_src_pages_practice_index_practicepage",
+      "label": "PracticePage()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "practicepage()",
+      "source_file": "apps/web/src/pages/Practice/index.tsx",
+      "source_location": "L14"
+    },
+    {
+      "id": "packages_analysis_core_src_index_analyzeply",
+      "label": "analyzePly()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "analyzeply()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L173"
+    },
+    {
+      "id": "packages_analysis_core_src_index_clamp",
+      "label": "clamp()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "clamp()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "packages_analysis_core_src_index_classifymove",
+      "label": "classifyMove()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "classifymove()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L95"
+    },
+    {
+      "id": "packages_analysis_core_src_index_computeestimatedperformancerating",
+      "label": "computeEstimatedPerformanceRating()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "computeestimatedperformancerating()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L71"
+    },
+    {
+      "id": "packages_analysis_core_src_index_computegameaccuracy",
+      "label": "computeGameAccuracy()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "computegameaccuracy()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L59"
+    },
+    {
+      "id": "packages_analysis_core_src_index_computemoveaccuracy",
+      "label": "computeMoveAccuracy()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "computemoveaccuracy()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "packages_analysis_core_src_index_ismateforside",
+      "label": "isMateForSide()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "ismateforside()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L87"
+    },
+    {
+      "id": "packages_analysis_core_src_index_scoretocentipawnequiv",
+      "label": "scoreToCentipawnEquiv()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "scoretocentipawnequiv()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "packages_analysis_core_src_index_scoretosidewinprobability",
+      "label": "scoreToSideWinProbability()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "scoretosidewinprobability()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L42"
+    },
+    {
+      "id": "packages_analysis_core_src_index_scoretowhitewinprobability",
+      "label": "scoreToWhiteWinProbability()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "scoretowhitewinprobability()",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "packages_chess_core_src_index_detecttacticalpatterns",
+      "label": "detectTacticalPatterns()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "detecttacticalpatterns()",
+      "source_file": "packages/chess-core/src/index.ts",
+      "source_location": "L262"
+    },
+    {
+      "id": "packages_chess_core_src_index_executemove",
+      "label": "executeMove()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "executemove()",
+      "source_file": "packages/chess-core/src/index.ts",
+      "source_location": "L107"
     },
     {
       "id": "packages_chess_core_src_index_getkinginchecksquare",
@@ -3146,6 +3326,18 @@
       "norm_label": "getlegaltargetsforsquare()",
       "source_file": "packages/chess-core/src/index.ts",
       "source_location": "L73"
+    },
+    {
+      "id": "packages_chess_core_src_index_getmaterialbalance",
+      "label": "getMaterialBalance()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "getmaterialbalance()",
+      "source_file": "packages/chess-core/src/index.ts",
+      "source_location": "L247"
     },
     {
       "id": "packages_chess_core_src_index_ispromotionmove",
@@ -4185,35 +4377,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "routefallback()",
       "source_file": "apps/web/src/app/router/index.tsx",
       "source_location": "L33"
-    },
-    {
-      "id": "apps_web_src_database_analysisrepository_listallanalyses",
-      "label": "listAllAnalyses()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "listallanalyses()",
-      "source_file": "apps/web/src/database/analysisRepository.ts",
-      "source_location": "L7"
-    },
-    {
-      "id": "apps_web_src_database_gamerepository_countgames",
-      "label": "countGames()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "countgames()",
-      "source_file": "apps/web/src/database/gameRepository.ts",
-      "source_location": "L26"
     },
     {
       "id": "apps_web_src_database_gamerepository_deletegame",
@@ -4221,7 +4389,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "deletegame()",
       "source_file": "apps/web/src/database/gameRepository.ts",
@@ -4233,59 +4401,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "listgames()",
       "source_file": "apps/web/src/database/gameRepository.ts",
       "source_location": "L22"
-    },
-    {
-      "id": "apps_web_src_database_gamerepository_savegame",
-      "label": "saveGame()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "savegame()",
-      "source_file": "apps/web/src/database/gameRepository.ts",
-      "source_location": "L3"
-    },
-    {
-      "id": "apps_web_src_database_gamerepository_savegamesbulk",
-      "label": "saveGamesBulk()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "savegamesbulk()",
-      "source_file": "apps/web/src/database/gameRepository.ts",
-      "source_location": "L13"
-    },
-    {
-      "id": "apps_web_src_database_puzzlerepository_countduepuzzles",
-      "label": "countDuePuzzles()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "countduepuzzles()",
-      "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L58"
-    },
-    {
-      "id": "apps_web_src_pages_dashboard_index_dashboardpage",
-      "label": "DashboardPage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "dashboardpage()",
-      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
-      "source_location": "L31"
     },
     {
       "id": "apps_web_src_pages_gamelibrary_index_gamelibrarypage",
@@ -4293,7 +4413,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "gamelibrarypage()",
       "source_file": "apps/web/src/pages/GameLibrary/index.tsx",
@@ -4305,23 +4425,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "triggerdownload()",
       "source_file": "apps/web/src/pages/GameLibrary/index.tsx",
       "source_location": "L11"
     },
     {
-      "id": "apps_web_src_pages_importgame_index_importgamepage",
-      "label": "ImportGamePage()",
+      "id": "apps_web_src_pages_openingexplorer_index_openingexplorerpage",
+      "label": "OpeningExplorerPage()",
       "_callable": true,
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
-      "norm_label": "importgamepage()",
-      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
-      "source_location": "L16"
+      "norm_label": "openingexplorerpage()",
+      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
+      "source_location": "L21"
     },
     {
       "id": "scripts_launcher_chesslenslauncher_chesslenslauncher_jobobjecthelper_assignprocesstojobobject",
@@ -4334,7 +4454,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".assignprocesstojobobject()",
@@ -4352,7 +4472,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".attach()",
@@ -4370,7 +4490,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".closehandle()",
@@ -4388,7 +4508,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".createjobobject()",
@@ -4406,7 +4526,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".createkillonclosejob()",
@@ -4424,7 +4544,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".setinformationjobobject()",
@@ -4442,7 +4562,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".findprojectroot()",
@@ -4460,7 +4580,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".isportlistening()",
@@ -4478,7 +4598,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".main()",
@@ -4496,7 +4616,7 @@
       "metadata": {
         "namespace": "ChessLensLauncher",
         "scope_chain": [
-          "s146"
+          "s153"
         ]
       },
       "norm_label": ".starthiddenchild()",
@@ -4504,28 +4624,40 @@
       "source_location": "L143"
     },
     {
-      "id": "apps_web_src_components_layout_appshell_appshell",
-      "label": "AppShell()",
+      "id": "apps_web_src_components_common_pageplaceholder_pageplaceholder",
+      "label": "PagePlaceholder()",
       "_callable": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "appshell()",
-      "source_file": "apps/web/src/components/layout/AppShell.tsx",
-      "source_location": "L25"
+      "norm_label": "pageplaceholder()",
+      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
+      "source_location": "L10"
     },
     {
-      "id": "apps_web_src_components_layout_sidebaricons_sidebaricon",
-      "label": "SidebarIcon()",
+      "id": "apps_web_src_components_ui_badge_badge",
+      "label": "Badge()",
       "_callable": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "sidebaricon()",
-      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
-      "source_location": "L12"
+      "norm_label": "badge()",
+      "source_file": "apps/web/src/components/ui/Badge.tsx",
+      "source_location": "L4"
+    },
+    {
+      "id": "apps_web_src_components_ui_button_button",
+      "label": "Button()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 74,
+      "community_name": "GameReview/index.tsx",
+      "file_type": "code",
+      "norm_label": "button()",
+      "source_file": "apps/web/src/components/ui/Button.tsx",
+      "source_location": "L9"
     },
     {
       "id": "apps_web_src_components_ui_card_card",
@@ -4564,40 +4696,28 @@
       "source_location": "L34"
     },
     {
-      "id": "apps_web_src_features_game_review_components_accuracysummarycards_accuracysummarycards",
-      "label": "AccuracySummaryCards()",
+      "id": "apps_web_src_features_chessboard_components_movelist_movelist",
+      "label": "MoveList()",
       "_callable": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "accuracysummarycards()",
-      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
-      "source_location": "L29"
+      "norm_label": "movelist()",
+      "source_file": "apps/web/src/features/chessboard/components/MoveList.tsx",
+      "source_location": "L13"
     },
     {
-      "id": "apps_web_src_features_game_review_components_classificationbadge_classificationbadge",
-      "label": "ClassificationBadge()",
+      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize_useresponsiveboardsize",
+      "label": "useResponsiveBoardSize()",
       "_callable": true,
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "classificationbadge()",
-      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
-      "source_location": "L93"
-    },
-    {
-      "id": "apps_web_src_features_game_review_components_reviewsetupcard_reviewsetupcard",
-      "label": "ReviewSetupCard()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "reviewsetupcard()",
-      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
-      "source_location": "L28"
+      "norm_label": "useresponsiveboardsize()",
+      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
+      "source_location": "L15"
     },
     {
       "id": "apps_web_src_pages_gamereview_index_gamereviewpage",
@@ -4612,6 +4732,18 @@
       "source_location": "L31"
     },
     {
+      "id": "apps_web_src_pages_play_index_playpage",
+      "label": "PlayPage()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 74,
+      "community_name": "GameReview/index.tsx",
+      "file_type": "code",
+      "norm_label": "playpage()",
+      "source_file": "apps/web/src/pages/Play/index.tsx",
+      "source_location": "L26"
+    },
+    {
       "id": "apps_web_src_utils_cn_cn",
       "label": "cn()",
       "_callable": true,
@@ -4624,268 +4756,244 @@
       "source_location": "L4"
     },
     {
-      "id": "apps_web_src_features_chessboard_components_chessboardpanel_boardplaybackcontrols",
-      "label": "BoardPlaybackControls()",
+      "id": "apps_web_src_features_game_review_components_accuracysummarycards_accuracysummarycards",
+      "label": "AccuracySummaryCards()",
       "_callable": true,
       "_origin": "ast",
       "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community_name": "game-review/index.ts",
       "file_type": "code",
-      "norm_label": "boardplaybackcontrols()",
-      "source_file": "apps/web/src/features/chessboard/components/ChessboardPanel.tsx",
+      "norm_label": "accuracysummarycards()",
+      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
+      "source_location": "L29"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_classificationbadge_classificationbadge",
+      "label": "ClassificationBadge()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "classificationbadge()",
+      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
+      "source_location": "L93"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_evaluationgraph_evaluationgraph",
+      "label": "EvaluationGraph()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "evaluationgraph()",
+      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
+      "source_location": "L21"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_reviewsetupcard_reviewsetupcard",
+      "label": "ReviewSetupCard()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "reviewsetupcard()",
+      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
+      "source_location": "L28"
+    },
+    {
+      "id": "apps_web_src_features_game_review_utils_estimatereviewtime_estimatereviewtime",
+      "label": "estimateReviewTime()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "estimatereviewtime()",
+      "source_file": "apps/web/src/features/game-review/utils/estimateReviewTime.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "apps_web_src_features_game_review_utils_estimatereviewtime_formatdurationrange",
+      "label": "formatDurationRange()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "formatdurationrange()",
+      "source_file": "apps/web/src/features/game-review/utils/estimateReviewTime.ts",
       "source_location": "L47"
     },
     {
-      "id": "apps_web_src_features_chessboard_components_movelist_movelist",
-      "label": "MoveList()",
+      "id": "apps_web_src_database_analysisrepository_listallanalyses",
+      "label": "listAllAnalyses()",
       "_callable": true,
       "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "movelist()",
-      "source_file": "apps/web/src/features/chessboard/components/MoveList.tsx",
-      "source_location": "L13"
+      "norm_label": "listallanalyses()",
+      "source_file": "apps/web/src/database/analysisRepository.ts",
+      "source_location": "L7"
     },
     {
-      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize_useresponsiveboardsize",
-      "label": "useResponsiveBoardSize()",
+      "id": "apps_web_src_database_gamerepository_countgames",
+      "label": "countGames()",
       "_callable": true,
       "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "useresponsiveboardsize()",
-      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
-      "source_location": "L15"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_store_useboardstore_getmainlinefenatply",
-      "label": "getMainlineFenAtPly()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "getmainlinefenatply()",
-      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
-      "source_location": "L40"
-    },
-    {
-      "id": "apps_web_src_pages_analysisboard_index_analysisboardpage",
-      "label": "AnalysisBoardPage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "analysisboardpage()",
-      "source_file": "apps/web/src/pages/AnalysisBoard/index.tsx",
-      "source_location": "L15"
-    },
-    {
-      "id": "apps_web_src_pages_play_index_playpage",
-      "label": "PlayPage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "playpage()",
-      "source_file": "apps/web/src/pages/Play/index.tsx",
+      "norm_label": "countgames()",
+      "source_file": "apps/web/src/database/gameRepository.ts",
       "source_location": "L26"
     },
     {
-      "id": "apps_web_src_features_play_bot_constants_getbotconfigforelo",
-      "label": "getBotConfigForElo()",
+      "id": "apps_web_src_database_gamerepository_savegame",
+      "label": "saveGame()",
       "_callable": true,
       "_origin": "ast",
       "community": 76,
-      "community_name": "usePlayBotStore.ts",
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "getbotconfigforelo()",
-      "source_file": "apps/web/src/features/play-bot/constants.ts",
-      "source_location": "L32"
+      "norm_label": "savegame()",
+      "source_file": "apps/web/src/database/gameRepository.ts",
+      "source_location": "L3"
     },
     {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_persistfinishedmatch",
-      "label": "persistFinishedMatch()",
+      "id": "apps_web_src_database_gamerepository_savegamesbulk",
+      "label": "saveGamesBulk()",
       "_callable": true,
       "_origin": "ast",
       "community": 76,
-      "community_name": "usePlayBotStore.ts",
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "persistfinishedmatch()",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L53"
+      "norm_label": "savegamesbulk()",
+      "source_file": "apps/web/src/database/gameRepository.ts",
+      "source_location": "L13"
     },
     {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_resolvegameover",
-      "label": "resolveGameOver()",
+      "id": "apps_web_src_database_puzzlerepository_countduepuzzles",
+      "label": "countDuePuzzles()",
       "_callable": true,
       "_origin": "ast",
       "community": 76,
-      "community_name": "usePlayBotStore.ts",
+      "community_name": "Dashboard/index.tsx",
       "file_type": "code",
-      "norm_label": "resolvegameover()",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L41"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_syncboardfrommatch",
-      "label": "syncBoardFromMatch()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "syncboardfrommatch()",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L33"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_triggerbotmove",
-      "label": "triggerBotMove()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "triggerbotmove()",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L77"
-    },
-    {
-      "id": "apps_web_src_database_db_chesslensdatabase_constructor",
-      "label": ".constructor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": ".constructor()",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L84"
-    },
-    {
-      "id": "apps_web_src_database_puzzlerepository_extractmistakepuzzles",
-      "label": "extractMistakePuzzles()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "extractmistakepuzzles()",
+      "norm_label": "countduepuzzles()",
       "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L4"
+      "source_location": "L58"
     },
     {
-      "id": "apps_web_src_database_puzzlerepository_listduepuzzles",
-      "label": "listDuePuzzles()",
+      "id": "apps_web_src_pages_dashboard_index_dashboardpage",
+      "label": "DashboardPage()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "dashboardpage()",
+      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
+      "source_location": "L31"
+    },
+    {
+      "id": "apps_web_src_pages_importgame_index_importgamepage",
+      "label": "ImportGamePage()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "importgamepage()",
+      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
+      "source_location": "L16"
+    },
+    {
+      "id": "apps_web_src_database_storagemaintenance_clearalllocaldata",
+      "label": "clearAllLocalData()",
       "_callable": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "listduepuzzles()",
-      "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L49"
+      "norm_label": "clearalllocaldata()",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L26"
     },
     {
-      "id": "apps_web_src_database_puzzlerepository_markpuzzleattempt",
-      "label": "markPuzzleAttempt()",
+      "id": "apps_web_src_database_storagemaintenance_clearpositioncache",
+      "label": "clearPositionCache()",
       "_callable": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "markpuzzleattempt()",
-      "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L62"
+      "norm_label": "clearpositioncache()",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L22"
     },
     {
-      "id": "apps_web_src_database_puzzlerepository_savepuzzlesforgame",
-      "label": "savePuzzlesForGame()",
+      "id": "apps_web_src_database_storagemaintenance_getstoragestats",
+      "label": "getStorageStats()",
       "_callable": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "savepuzzlesforgame()",
-      "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L34"
+      "norm_label": "getstoragestats()",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L11"
     },
     {
-      "id": "apps_web_src_pages_practice_index_practicepage",
-      "label": "PracticePage()",
+      "id": "apps_web_src_database_storagemaintenance_requestpersistentstorage",
+      "label": "requestPersistentStorage()",
       "_callable": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "practicepage()",
-      "source_file": "apps/web/src/pages/Practice/index.tsx",
-      "source_location": "L14"
+      "norm_label": "requestpersistentstorage()",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L36"
     },
     {
-      "id": "packages_chess_core_src_index_executemove",
-      "label": "executeMove()",
+      "id": "apps_web_src_pages_settings_index_settingspage",
+      "label": "SettingsPage()",
       "_callable": true,
       "_origin": "ast",
       "community": 77,
-      "community_name": "db.ts",
+      "community_name": "Settings/index.tsx",
       "file_type": "code",
-      "norm_label": "executemove()",
-      "source_file": "packages/chess-core/src/index.ts",
-      "source_location": "L107"
+      "norm_label": "settingspage()",
+      "source_file": "apps/web/src/pages/Settings/index.tsx",
+      "source_location": "L17"
     },
     {
-      "id": "apps_web_src_components_common_pageplaceholder_pageplaceholder",
-      "label": "PagePlaceholder()",
+      "id": "apps_web_src_components_layout_appshell_appshell",
+      "label": "AppShell()",
       "_callable": true,
       "_origin": "ast",
       "community": 78,
-      "community_name": "Button.tsx",
+      "community_name": "AppShell.tsx",
       "file_type": "code",
-      "norm_label": "pageplaceholder()",
-      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
-      "source_location": "L10"
+      "norm_label": "appshell()",
+      "source_file": "apps/web/src/components/layout/AppShell.tsx",
+      "source_location": "L25"
     },
     {
-      "id": "apps_web_src_components_ui_badge_badge",
-      "label": "Badge()",
+      "id": "apps_web_src_components_layout_sidebaricons_sidebaricon",
+      "label": "SidebarIcon()",
       "_callable": true,
       "_origin": "ast",
       "community": 78,
-      "community_name": "Button.tsx",
+      "community_name": "AppShell.tsx",
       "file_type": "code",
-      "norm_label": "badge()",
-      "source_file": "apps/web/src/components/ui/Badge.tsx",
-      "source_location": "L4"
-    },
-    {
-      "id": "apps_web_src_components_ui_button_button",
-      "label": "Button()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "button()",
-      "source_file": "apps/web/src/components/ui/Button.tsx",
-      "source_location": "L9"
-    },
-    {
-      "id": "apps_web_src_pages_openingexplorer_index_openingexplorerpage",
-      "label": "OpeningExplorerPage()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "openingexplorerpage()",
-      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
-      "source_location": "L21"
+      "norm_label": "sidebaricon()",
+      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
+      "source_location": "L12"
     },
     {
       "id": "apps_web_src_database_analysisrepository_getgameanalysis",
@@ -4996,18 +5104,6 @@
       "source_location": "L74"
     },
     {
-      "id": "apps_web_src_features_evaluation_services_stockfishwasmadapter_stockfishwasmadapter_constructor",
-      "label": ".constructor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": ".constructor()",
-      "source_file": "apps/web/src/features/evaluation/services/StockfishWasmAdapter.ts",
-      "source_location": "L29"
-    },
-    {
       "id": "apps_web_src_features_evaluation_services_stockfishwasmadapter_stockfishwasmadapter_dispose",
       "label": ".dispose()",
       "_callable": true,
@@ -5056,160 +5152,76 @@
       "source_location": "L39"
     },
     {
-      "id": "apps_web_src_features_game_review_components_evaluationgraph_evaluationgraph",
-      "label": "EvaluationGraph()",
+      "id": "apps_web_src_features_play_bot_constants_getbotconfigforelo",
+      "label": "getBotConfigForElo()",
       "_callable": true,
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "evaluationgraph()",
-      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
-      "source_location": "L21"
-    },
-    {
-      "id": "apps_web_src_features_game_review_store_usegamereviewstore_computesummarystats",
-      "label": "computeSummaryStats()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "computesummarystats()",
-      "source_file": "apps/web/src/features/game-review/store/useGameReviewStore.ts",
-      "source_location": "L43"
-    },
-    {
-      "id": "packages_analysis_core_src_index_analyzeply",
-      "label": "analyzePly()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "analyzeply()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L173"
-    },
-    {
-      "id": "packages_analysis_core_src_index_clamp",
-      "label": "clamp()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "clamp()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L16"
-    },
-    {
-      "id": "packages_analysis_core_src_index_classifymove",
-      "label": "classifyMove()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "classifymove()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L95"
-    },
-    {
-      "id": "packages_analysis_core_src_index_computeestimatedperformancerating",
-      "label": "computeEstimatedPerformanceRating()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "computeestimatedperformancerating()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L71"
-    },
-    {
-      "id": "packages_analysis_core_src_index_computegameaccuracy",
-      "label": "computeGameAccuracy()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "computegameaccuracy()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L59"
-    },
-    {
-      "id": "packages_analysis_core_src_index_computemoveaccuracy",
-      "label": "computeMoveAccuracy()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "computemoveaccuracy()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L50"
-    },
-    {
-      "id": "packages_analysis_core_src_index_ismateforside",
-      "label": "isMateForSide()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "ismateforside()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L87"
-    },
-    {
-      "id": "packages_analysis_core_src_index_scoretocentipawnequiv",
-      "label": "scoreToCentipawnEquiv()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "scoretocentipawnequiv()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L20"
-    },
-    {
-      "id": "packages_analysis_core_src_index_scoretosidewinprobability",
-      "label": "scoreToSideWinProbability()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "scoretosidewinprobability()",
-      "source_file": "packages/analysis-core/src/index.ts",
-      "source_location": "L42"
-    },
-    {
-      "id": "packages_analysis_core_src_index_scoretowhitewinprobability",
-      "label": "scoreToWhiteWinProbability()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "scoretowhitewinprobability()",
-      "source_file": "packages/analysis-core/src/index.ts",
+      "norm_label": "getbotconfigforelo()",
+      "source_file": "apps/web/src/features/play-bot/constants.ts",
       "source_location": "L32"
     },
     {
-      "id": "packages_chess_core_src_index_detecttacticalpatterns",
-      "label": "detectTacticalPatterns()",
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_persistfinishedmatch",
+      "label": "persistFinishedMatch()",
       "_callable": true,
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "detecttacticalpatterns()",
-      "source_file": "packages/chess-core/src/index.ts",
-      "source_location": "L262"
+      "norm_label": "persistfinishedmatch()",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_resolvegameover",
+      "label": "resolveGameOver()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "resolvegameover()",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_syncboardfrommatch",
+      "label": "syncBoardFromMatch()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "syncboardfrommatch()",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_triggerbotmove",
+      "label": "triggerBotMove()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "triggerbotmove()",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L77"
+    },
+    {
+      "id": "apps_web_src_pages_analysisboard_index_analysisboardpage",
+      "label": "AnalysisBoardPage()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "analysisboardpage()",
+      "source_file": "apps/web/src/pages/AnalysisBoard/index.tsx",
+      "source_location": "L15"
     },
     {
       "id": "packages_chess_core_src_index_getlegalmovecount",
@@ -5222,18 +5234,6 @@
       "norm_label": "getlegalmovecount()",
       "source_file": "packages/chess-core/src/index.ts",
       "source_location": "L68"
-    },
-    {
-      "id": "packages_chess_core_src_index_getmaterialbalance",
-      "label": "getMaterialBalance()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "getmaterialbalance()",
-      "source_file": "packages/chess-core/src/index.ts",
-      "source_location": "L247"
     },
     {
       "id": "packages_chess_core_src_index_normalizefen",
@@ -12509,26 +12509,26 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_database_db_db",
-      "label": "db",
+      "id": "apps_web_src_features_ai_coach_components_coachpanel",
+      "label": "CoachPanel.tsx",
       "_origin": "ast",
       "community": 5,
       "community_name": "shared-types/src/index.ts",
       "file_type": "code",
-      "norm_label": "db",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L115"
+      "norm_label": "coachpanel.tsx",
+      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
+      "source_location": "L1"
     },
     {
-      "id": "apps_web_src_database_storagemaintenance",
-      "label": "storageMaintenance.ts",
+      "id": "apps_web_src_features_ai_coach_components_coachpanel_skill_levels",
+      "label": "SKILL_LEVELS",
       "_origin": "ast",
       "community": 5,
       "community_name": "shared-types/src/index.ts",
       "file_type": "code",
-      "norm_label": "storagemaintenance.ts",
-      "source_file": "apps/web/src/database/storageMaintenance.ts",
-      "source_location": "L1"
+      "norm_label": "skill_levels",
+      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
+      "source_location": "L21"
     },
     {
       "id": "apps_web_src_features_ai_coach_components_reviewcoachcard",
@@ -12674,15 +12674,26 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_tests_estimatereviewtime_test",
-      "label": "estimateReviewTime.test.ts",
+      "id": "apps_web_src_features_game_review_components_reviewsetupcard",
+      "label": "ReviewSetupCard.tsx",
       "_origin": "ast",
       "community": 5,
       "community_name": "shared-types/src/index.ts",
       "file_type": "code",
-      "norm_label": "estimatereviewtime.test.ts",
-      "source_file": "apps/web/src/features/game-review/tests/estimateReviewTime.test.ts",
+      "norm_label": "reviewsetupcard.tsx",
+      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
       "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_reviewsetupcard_preset_order",
+      "label": "PRESET_ORDER",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "preset_order",
+      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
+      "source_location": "L21"
     },
     {
       "id": "apps_web_src_features_game_review_utils_estimatereviewtime",
@@ -12715,17 +12726,6 @@
       "file_type": "code",
       "norm_label": "coach/index.tsx",
       "source_file": "apps/web/src/pages/Coach/index.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_settings_index",
-      "label": "Settings/index.tsx",
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "settings/index.tsx",
-      "source_file": "apps/web/src/pages/Settings/index.tsx",
       "source_location": "L1"
     },
     {
@@ -12773,6 +12773,17 @@
       "source_location": "L1"
     },
     {
+      "id": "apps_web_src_stores_usesettingsstore_usesettingsstore",
+      "label": "useSettingsStore",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "usesettingsstore",
+      "source_file": "apps/web/src/stores/useSettingsStore.ts",
+      "source_location": "L22"
+    },
+    {
       "id": "packages_shared_config_src_index",
       "label": "shared-config/src/index.ts",
       "_origin": "ast",
@@ -12795,17 +12806,6 @@
       "source_location": "L63"
     },
     {
-      "id": "packages_shared_config_src_index_analysis_thresholds",
-      "label": "ANALYSIS_THRESHOLDS",
-      "_origin": "ast",
-      "community": 5,
-      "community_name": "shared-types/src/index.ts",
-      "file_type": "code",
-      "norm_label": "analysis_thresholds",
-      "source_file": "packages/shared-config/src/index.ts",
-      "source_location": "L47"
-    },
-    {
       "id": "packages_shared_config_src_index_cache_limits",
       "label": "CACHE_LIMITS",
       "_origin": "ast",
@@ -12826,6 +12826,17 @@
       "norm_label": "default_board_theme",
       "source_file": "packages/shared-config/src/index.ts",
       "source_location": "L75"
+    },
+    {
+      "id": "packages_shared_config_src_index_engine_presets",
+      "label": "ENGINE_PRESETS",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "shared-types/src/index.ts",
+      "file_type": "code",
+      "norm_label": "engine_presets",
+      "source_file": "packages/shared-config/src/index.ts",
+      "source_location": "L12"
     },
     {
       "id": "packages_shared_types_src_index",
@@ -13384,11 +13395,22 @@
       "version": "0.1.0"
     },
     {
+      "id": "apps_web_src_database_db",
+      "label": "db.ts",
+      "_origin": "ast",
+      "community": 67,
+      "community_name": "db.ts",
+      "file_type": "code",
+      "norm_label": "db.ts",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_web_src_features_game_import_components_chesscomimporttab",
       "label": "ChessComImportTab.tsx",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomimporttab.tsx",
       "source_file": "apps/web/src/features/game-import/components/ChessComImportTab.tsx",
@@ -13399,7 +13421,7 @@
       "label": "LichessImportTab.tsx",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "lichessimporttab.tsx",
       "source_file": "apps/web/src/features/game-import/components/LichessImportTab.tsx",
@@ -13410,7 +13432,7 @@
       "label": "PgnImportTab.tsx",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "pgnimporttab.tsx",
       "source_file": "apps/web/src/features/game-import/components/PgnImportTab.tsx",
@@ -13421,7 +13443,7 @@
       "label": "game-import/index.ts",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "game-import/index.ts",
       "source_file": "apps/web/src/features/game-import/index.ts",
@@ -13432,7 +13454,7 @@
       "label": "chessComClient.ts",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "chesscomclient.ts",
       "source_file": "apps/web/src/features/game-import/services/chessComClient.ts",
@@ -13443,7 +13465,7 @@
       "label": "lichessClient.ts",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "lichessclient.ts",
       "source_file": "apps/web/src/features/game-import/services/lichessClient.ts",
@@ -13454,7 +13476,7 @@
       "label": "pgnImportService.ts",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "pgnimportservice.ts",
       "source_file": "apps/web/src/features/game-import/services/pgnImportService.ts",
@@ -13465,10 +13487,21 @@
       "label": "pgnImportService.test.ts",
       "_origin": "ast",
       "community": 67,
-      "community_name": "StoredGameRecord",
+      "community_name": "db.ts",
       "file_type": "code",
       "norm_label": "pgnimportservice.test.ts",
       "source_file": "apps/web/src/features/game-import/tests/pgnImportService.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_database_puzzlerepository",
+      "label": "puzzleRepository.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "puzzlerepository.ts",
+      "source_file": "apps/web/src/database/puzzleRepository.ts",
       "source_location": "L1"
     },
     {
@@ -13505,6 +13538,39 @@
       "source_location": "L17"
     },
     {
+      "id": "apps_web_src_features_chessboard_index",
+      "label": "chessboard/index.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "chessboard/index.ts",
+      "source_file": "apps/web/src/features/chessboard/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_store_useboardstore",
+      "label": "useBoardStore.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "useboardstore.ts",
+      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_store_useboardstore_useboardstore",
+      "label": "useBoardStore",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "useboardstore",
+      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
+      "source_location": "L46"
+    },
+    {
       "id": "apps_web_src_features_chessboard_tests_chessboardpanel_test",
       "label": "ChessboardPanel.test.tsx",
       "_origin": "ast",
@@ -13513,6 +13579,28 @@
       "file_type": "code",
       "norm_label": "chessboardpanel.test.tsx",
       "source_file": "apps/web/src/features/chessboard/tests/ChessboardPanel.test.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_tests_useboardstore_test",
+      "label": "useBoardStore.test.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "useboardstore.test.ts",
+      "source_file": "apps/web/src/features/chessboard/tests/useBoardStore.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_chessboard_types_index",
+      "label": "types/index.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "types/index.ts",
+      "source_file": "apps/web/src/features/chessboard/types/index.ts",
       "source_location": "L1"
     },
     {
@@ -13527,6 +13615,17 @@
       "source_location": "L1"
     },
     {
+      "id": "apps_web_src_pages_practice_index",
+      "label": "Practice/index.tsx",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "practice/index.tsx",
+      "source_file": "apps/web/src/pages/Practice/index.tsx",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_web_tests_puzzlerepository_test",
       "label": "puzzleRepository.test.ts",
       "_origin": "ast",
@@ -13535,6 +13634,28 @@
       "file_type": "code",
       "norm_label": "puzzlerepository.test.ts",
       "source_file": "apps/web/tests/puzzleRepository.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "packages_analysis_core_src_index",
+      "label": "analysis-core/src/index.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "analysis-core/src/index.ts",
+      "source_file": "packages/analysis-core/src/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "packages_analysis_core_src_index_test",
+      "label": "analysis-core/src/index.test.ts",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "analysis-core/src/index.test.ts",
+      "source_file": "packages/analysis-core/src/index.test.ts",
       "source_location": "L1"
     },
     {
@@ -13602,6 +13723,17 @@
       "norm_label": "opening_book",
       "source_file": "packages/chess-core/src/openings.ts",
       "source_location": "L7"
+    },
+    {
+      "id": "packages_shared_config_src_index_analysis_thresholds",
+      "label": "ANALYSIS_THRESHOLDS",
+      "_origin": "ast",
+      "community": 68,
+      "community_name": "chess-core/src/index.ts",
+      "file_type": "code",
+      "norm_label": "analysis_thresholds",
+      "source_file": "packages/shared-config/src/index.ts",
+      "source_location": "L47"
     },
     {
       "id": "apps_web_src_app",
@@ -13842,7 +13974,7 @@
       "label": "router/index.tsx",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "router/index.tsx",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13853,7 +13985,7 @@
       "label": "AnalysisBoardPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "analysisboardpage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13864,7 +13996,7 @@
       "label": "DashboardPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "dashboardpage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13875,7 +14007,7 @@
       "label": "GameLibraryPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "gamelibrarypage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13886,7 +14018,7 @@
       "label": "GameReviewPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "gamereviewpage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13897,18 +14029,29 @@
       "label": "ImportGamePage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "importgamepage",
       "source_file": "apps/web/src/app/router/index.tsx",
       "source_location": "L17"
     },
     {
+      "id": "apps_web_src_app_router_index_openingexplorerpage",
+      "label": "OpeningExplorerPage",
+      "_origin": "ast",
+      "community": 72,
+      "community_name": "router/index.tsx",
+      "file_type": "code",
+      "norm_label": "openingexplorerpage",
+      "source_file": "apps/web/src/app/router/index.tsx",
+      "source_location": "L26"
+    },
+    {
       "id": "apps_web_src_app_router_index_playpage",
       "label": "PlayPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "playpage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13919,7 +14062,7 @@
       "label": "PracticePage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "practicepage",
       "source_file": "apps/web/src/app/router/index.tsx",
@@ -13930,65 +14073,32 @@
       "label": "SettingsPage",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "settingspage",
       "source_file": "apps/web/src/app/router/index.tsx",
       "source_location": "L29"
     },
     {
-      "id": "apps_web_src_database_gamerepository",
-      "label": "gameRepository.ts",
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "gamerepository.ts",
-      "source_file": "apps/web/src/database/gameRepository.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_dashboard_index",
-      "label": "Dashboard/index.tsx",
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "dashboard/index.tsx",
-      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_dashboard_index_quick_players",
-      "label": "QUICK_PLAYERS",
-      "_origin": "ast",
-      "community": 72,
-      "community_name": "Dashboard/index.tsx",
-      "file_type": "code",
-      "norm_label": "quick_players",
-      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
-      "source_location": "L25"
-    },
-    {
       "id": "apps_web_src_pages_gamelibrary_index",
       "label": "GameLibrary/index.tsx",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
       "norm_label": "gamelibrary/index.tsx",
       "source_file": "apps/web/src/pages/GameLibrary/index.tsx",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_pages_importgame_index",
-      "label": "ImportGame/index.tsx",
+      "id": "apps_web_src_pages_openingexplorer_index",
+      "label": "OpeningExplorer/index.tsx",
       "_origin": "ast",
       "community": 72,
-      "community_name": "Dashboard/index.tsx",
+      "community_name": "router/index.tsx",
       "file_type": "code",
-      "norm_label": "importgame/index.tsx",
-      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
+      "norm_label": "openingexplorer/index.tsx",
+      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
       "source_location": "L1"
     },
     {
@@ -14096,36 +14206,36 @@
       "source_location": ""
     },
     {
-      "id": "apps_web_src_components_layout_appshell",
-      "label": "AppShell.tsx",
+      "id": "apps_web_src_components_common_pageplaceholder",
+      "label": "PagePlaceholder.tsx",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "appshell.tsx",
-      "source_file": "apps/web/src/components/layout/AppShell.tsx",
+      "norm_label": "pageplaceholder.tsx",
+      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_components_layout_appshell_nav_items",
-      "label": "NAV_ITEMS",
+      "id": "apps_web_src_components_ui_badge",
+      "label": "Badge.tsx",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "nav_items",
-      "source_file": "apps/web/src/components/layout/AppShell.tsx",
-      "source_location": "L12"
+      "norm_label": "badge.tsx",
+      "source_file": "apps/web/src/components/ui/Badge.tsx",
+      "source_location": "L1"
     },
     {
-      "id": "apps_web_src_components_layout_sidebaricons",
-      "label": "SidebarIcons.tsx",
+      "id": "apps_web_src_components_ui_button",
+      "label": "Button.tsx",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "sidebaricons.tsx",
-      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
+      "norm_label": "button.tsx",
+      "source_file": "apps/web/src/components/ui/Button.tsx",
       "source_location": "L1"
     },
     {
@@ -14140,91 +14250,36 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_components_accuracysummarycards",
-      "label": "AccuracySummaryCards.tsx",
+      "id": "apps_web_src_features_chessboard_components_movelist",
+      "label": "MoveList.tsx",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "accuracysummarycards.tsx",
-      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
+      "norm_label": "movelist.tsx",
+      "source_file": "apps/web/src/features/chessboard/components/MoveList.tsx",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_components_accuracysummarycards_display_tiers",
-      "label": "DISPLAY_TIERS",
+      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize",
+      "label": "useResponsiveBoardSize.ts",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "display_tiers",
-      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
-      "source_location": "L16"
-    },
-    {
-      "id": "apps_web_src_features_game_review_components_classificationbadge",
-      "label": "ClassificationBadge.tsx",
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "classificationbadge.tsx",
-      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
+      "norm_label": "useresponsiveboardsize.ts",
+      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_components_classificationbadge_classification_meta",
-      "label": "CLASSIFICATION_META",
+      "id": "apps_web_src_features_game_import_components_importedgameslist",
+      "label": "ImportedGamesList.tsx",
       "_origin": "ast",
       "community": 74,
       "community_name": "GameReview/index.tsx",
       "file_type": "code",
-      "norm_label": "classification_meta",
-      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
-      "source_location": "L4"
-    },
-    {
-      "id": "apps_web_src_features_game_review_components_reviewsetupcard",
-      "label": "ReviewSetupCard.tsx",
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "reviewsetupcard.tsx",
-      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_game_review_components_reviewsetupcard_preset_order",
-      "label": "PRESET_ORDER",
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "preset_order",
-      "source_file": "apps/web/src/features/game-review/components/ReviewSetupCard.tsx",
-      "source_location": "L21"
-    },
-    {
-      "id": "apps_web_src_features_game_review_index",
-      "label": "game-review/index.ts",
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "game-review/index.ts",
-      "source_file": "apps/web/src/features/game-review/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_game_review_tests_classificationbadge_test",
-      "label": "ClassificationBadge.test.tsx",
-      "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
-      "file_type": "code",
-      "norm_label": "classificationbadge.test.tsx",
-      "source_file": "apps/web/src/features/game-review/tests/ClassificationBadge.test.tsx",
+      "norm_label": "importedgameslist.tsx",
+      "source_file": "apps/web/src/features/game-import/components/ImportedGamesList.tsx",
       "source_location": "L1"
     },
     {
@@ -14239,6 +14294,17 @@
       "source_location": "L1"
     },
     {
+      "id": "apps_web_src_pages_play_index",
+      "label": "Play/index.tsx",
+      "_origin": "ast",
+      "community": 74,
+      "community_name": "GameReview/index.tsx",
+      "file_type": "code",
+      "norm_label": "play/index.tsx",
+      "source_file": "apps/web/src/pages/Play/index.tsx",
+      "source_location": "L1"
+    },
+    {
       "id": "apps_web_src_utils_cn",
       "label": "cn.ts",
       "_origin": "ast",
@@ -14250,312 +14316,213 @@
       "source_location": "L1"
     },
     {
-      "id": "packages_shared_config_src_index_engine_presets",
-      "label": "ENGINE_PRESETS",
+      "id": "apps_web_src_features_game_review_components_accuracysummarycards",
+      "label": "AccuracySummaryCards.tsx",
       "_origin": "ast",
-      "community": 74,
-      "community_name": "GameReview/index.tsx",
+      "community": 75,
+      "community_name": "game-review/index.ts",
       "file_type": "code",
-      "norm_label": "engine_presets",
-      "source_file": "packages/shared-config/src/index.ts",
+      "norm_label": "accuracysummarycards.tsx",
+      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_accuracysummarycards_display_tiers",
+      "label": "DISPLAY_TIERS",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "display_tiers",
+      "source_file": "apps/web/src/features/game-review/components/AccuracySummaryCards.tsx",
+      "source_location": "L16"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_classificationbadge",
+      "label": "ClassificationBadge.tsx",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "classificationbadge.tsx",
+      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_classificationbadge_classification_meta",
+      "label": "CLASSIFICATION_META",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "classification_meta",
+      "source_file": "apps/web/src/features/game-review/components/ClassificationBadge.tsx",
+      "source_location": "L4"
+    },
+    {
+      "id": "apps_web_src_features_game_review_components_evaluationgraph",
+      "label": "EvaluationGraph.tsx",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "evaluationgraph.tsx",
+      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_index",
+      "label": "game-review/index.ts",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "game-review/index.ts",
+      "source_file": "apps/web/src/features/game-review/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_tests_classificationbadge_test",
+      "label": "ClassificationBadge.test.tsx",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "classificationbadge.test.tsx",
+      "source_file": "apps/web/src/features/game-review/tests/ClassificationBadge.test.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_game_review_tests_estimatereviewtime_test",
+      "label": "estimateReviewTime.test.ts",
+      "_origin": "ast",
+      "community": 75,
+      "community_name": "game-review/index.ts",
+      "file_type": "code",
+      "norm_label": "estimatereviewtime.test.ts",
+      "source_file": "apps/web/src/features/game-review/tests/estimateReviewTime.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_database_gamerepository",
+      "label": "gameRepository.ts",
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "gamerepository.ts",
+      "source_file": "apps/web/src/database/gameRepository.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_pages_dashboard_index",
+      "label": "Dashboard/index.tsx",
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "dashboard/index.tsx",
+      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_pages_dashboard_index_quick_players",
+      "label": "QUICK_PLAYERS",
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "quick_players",
+      "source_file": "apps/web/src/pages/Dashboard/index.tsx",
+      "source_location": "L25"
+    },
+    {
+      "id": "apps_web_src_pages_importgame_index",
+      "label": "ImportGame/index.tsx",
+      "_origin": "ast",
+      "community": 76,
+      "community_name": "Dashboard/index.tsx",
+      "file_type": "code",
+      "norm_label": "importgame/index.tsx",
+      "source_file": "apps/web/src/pages/ImportGame/index.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_database_storagemaintenance",
+      "label": "storageMaintenance.ts",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "Settings/index.tsx",
+      "file_type": "code",
+      "norm_label": "storagemaintenance.ts",
+      "source_file": "apps/web/src/database/storageMaintenance.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_pages_settings_index",
+      "label": "Settings/index.tsx",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "Settings/index.tsx",
+      "file_type": "code",
+      "norm_label": "settings/index.tsx",
+      "source_file": "apps/web/src/pages/Settings/index.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_components_layout_appshell",
+      "label": "AppShell.tsx",
+      "_origin": "ast",
+      "community": 78,
+      "community_name": "AppShell.tsx",
+      "file_type": "code",
+      "norm_label": "appshell.tsx",
+      "source_file": "apps/web/src/components/layout/AppShell.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_components_layout_appshell_nav_items",
+      "label": "NAV_ITEMS",
+      "_origin": "ast",
+      "community": 78,
+      "community_name": "AppShell.tsx",
+      "file_type": "code",
+      "norm_label": "nav_items",
+      "source_file": "apps/web/src/components/layout/AppShell.tsx",
       "source_location": "L12"
     },
     {
-      "id": "apps_web_src_features_chessboard_components_movelist",
-      "label": "MoveList.tsx",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "movelist.tsx",
-      "source_file": "apps/web/src/features/chessboard/components/MoveList.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_hooks_useresponsiveboardsize",
-      "label": "useResponsiveBoardSize.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "useresponsiveboardsize.ts",
-      "source_file": "apps/web/src/features/chessboard/hooks/useResponsiveBoardSize.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_index",
-      "label": "chessboard/index.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "chessboard/index.ts",
-      "source_file": "apps/web/src/features/chessboard/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_store_useboardstore",
-      "label": "useBoardStore.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "useboardstore.ts",
-      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_store_useboardstore_useboardstore",
-      "label": "useBoardStore",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "useboardstore",
-      "source_file": "apps/web/src/features/chessboard/store/useBoardStore.ts",
-      "source_location": "L46"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_tests_useboardstore_test",
-      "label": "useBoardStore.test.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "useboardstore.test.ts",
-      "source_file": "apps/web/src/features/chessboard/tests/useBoardStore.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_chessboard_types_index",
-      "label": "types/index.ts",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "types/index.ts",
-      "source_file": "apps/web/src/features/chessboard/types/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_analysisboard_index",
-      "label": "AnalysisBoard/index.tsx",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "analysisboard/index.tsx",
-      "source_file": "apps/web/src/pages/AnalysisBoard/index.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_play_index",
-      "label": "Play/index.tsx",
-      "_origin": "ast",
-      "community": 75,
-      "community_name": "chessboard/index.ts",
-      "file_type": "code",
-      "norm_label": "play/index.tsx",
-      "source_file": "apps/web/src/pages/Play/index.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_constants",
-      "label": "constants.ts",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "constants.ts",
-      "source_file": "apps/web/src/features/play-bot/constants.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_constants_bot_elo_presets",
-      "label": "BOT_ELO_PRESETS",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "bot_elo_presets",
-      "source_file": "apps/web/src/features/play-bot/constants.ts",
-      "source_location": "L8"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_index",
-      "label": "play-bot/index.ts",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "play-bot/index.ts",
-      "source_file": "apps/web/src/features/play-bot/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore",
-      "label": "usePlayBotStore.ts",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "useplaybotstore.ts",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_activechess",
-      "label": "activeChess",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "activechess",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L30"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_store_useplaybotstore_useplaybotstore",
-      "label": "usePlayBotStore",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "useplaybotstore",
-      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
-      "source_location": "L160"
-    },
-    {
-      "id": "apps_web_src_features_play_bot_tests_botdifficulty_test",
-      "label": "botDifficulty.test.ts",
-      "_origin": "ast",
-      "community": 76,
-      "community_name": "usePlayBotStore.ts",
-      "file_type": "code",
-      "norm_label": "botdifficulty.test.ts",
-      "source_file": "apps/web/src/features/play-bot/tests/botDifficulty.test.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_database_db",
-      "label": "db.ts",
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "db.ts",
-      "source_file": "apps/web/src/database/db.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_database_puzzlerepository",
-      "label": "puzzleRepository.ts",
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "puzzlerepository.ts",
-      "source_file": "apps/web/src/database/puzzleRepository.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_practice_index",
-      "label": "Practice/index.tsx",
-      "_origin": "ast",
-      "community": 77,
-      "community_name": "db.ts",
-      "file_type": "code",
-      "norm_label": "practice/index.tsx",
-      "source_file": "apps/web/src/pages/Practice/index.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_app_router_index_openingexplorerpage",
-      "label": "OpeningExplorerPage",
+      "id": "apps_web_src_components_layout_sidebaricons",
+      "label": "SidebarIcons.tsx",
       "_origin": "ast",
       "community": 78,
-      "community_name": "Button.tsx",
+      "community_name": "AppShell.tsx",
       "file_type": "code",
-      "norm_label": "openingexplorerpage",
-      "source_file": "apps/web/src/app/router/index.tsx",
-      "source_location": "L26"
-    },
-    {
-      "id": "apps_web_src_components_common_pageplaceholder",
-      "label": "PagePlaceholder.tsx",
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "pageplaceholder.tsx",
-      "source_file": "apps/web/src/components/common/PagePlaceholder.tsx",
+      "norm_label": "sidebaricons.tsx",
+      "source_file": "apps/web/src/components/layout/SidebarIcons.tsx",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_components_ui_badge",
-      "label": "Badge.tsx",
+      "id": "apps_web_vite_deps_package",
+      "label": "deps/package.json",
       "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
+      "community": 79,
+      "community_name": "deps/package.json",
       "file_type": "code",
-      "norm_label": "badge.tsx",
-      "source_file": "apps/web/src/components/ui/Badge.tsx",
+      "norm_label": "deps/package.json",
+      "source_file": "apps/web/.vite/deps/package.json",
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_components_ui_button",
-      "label": "Button.tsx",
+      "id": "apps_web_vite_deps_package_type",
+      "label": "type",
       "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
+      "community": 79,
+      "community_name": "deps/package.json",
       "file_type": "code",
-      "norm_label": "button.tsx",
-      "source_file": "apps/web/src/components/ui/Button.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_ai_coach_components_coachpanel",
-      "label": "CoachPanel.tsx",
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "coachpanel.tsx",
-      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_features_ai_coach_components_coachpanel_skill_levels",
-      "label": "SKILL_LEVELS",
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "skill_levels",
-      "source_file": "apps/web/src/features/ai-coach/components/CoachPanel.tsx",
-      "source_location": "L21"
-    },
-    {
-      "id": "apps_web_src_features_game_import_components_importedgameslist",
-      "label": "ImportedGamesList.tsx",
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "importedgameslist.tsx",
-      "source_file": "apps/web/src/features/game-import/components/ImportedGamesList.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "apps_web_src_pages_openingexplorer_index",
-      "label": "OpeningExplorer/index.tsx",
-      "_origin": "ast",
-      "community": 78,
-      "community_name": "Button.tsx",
-      "file_type": "code",
-      "norm_label": "openingexplorer/index.tsx",
-      "source_file": "apps/web/src/pages/OpeningExplorer/index.tsx",
-      "source_location": "L1"
+      "norm_label": "type",
+      "source_file": "apps/web/.vite/deps/package.json",
+      "source_location": "L2"
     },
     {
       "id": "apps_web_src_database_analysisrepository",
@@ -14567,6 +14534,17 @@
       "norm_label": "analysisrepository.ts",
       "source_file": "apps/web/src/database/analysisRepository.ts",
       "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_database_db_db",
+      "label": "db",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "db",
+      "source_file": "apps/web/src/database/db.ts",
+      "source_location": "L115"
     },
     {
       "id": "apps_web_src_database_positioncacherepository",
@@ -14690,17 +14668,6 @@
       "source_location": "L1"
     },
     {
-      "id": "apps_web_src_features_game_review_components_evaluationgraph",
-      "label": "EvaluationGraph.tsx",
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "evaluationgraph.tsx",
-      "source_file": "apps/web/src/features/game-review/components/EvaluationGraph.tsx",
-      "source_location": "L1"
-    },
-    {
       "id": "apps_web_src_features_game_review_store_usegamereviewstore",
       "label": "useGameReviewStore.ts",
       "_origin": "ast",
@@ -14723,36 +14690,91 @@
       "source_location": "L63"
     },
     {
-      "id": "apps_web_src_stores_usesettingsstore_usesettingsstore",
-      "label": "useSettingsStore",
+      "id": "apps_web_src_features_play_bot_constants",
+      "label": "constants.ts",
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "usesettingsstore",
-      "source_file": "apps/web/src/stores/useSettingsStore.ts",
-      "source_location": "L22"
-    },
-    {
-      "id": "packages_analysis_core_src_index",
-      "label": "analysis-core/src/index.ts",
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "useGameReviewStore.ts",
-      "file_type": "code",
-      "norm_label": "analysis-core/src/index.ts",
-      "source_file": "packages/analysis-core/src/index.ts",
+      "norm_label": "constants.ts",
+      "source_file": "apps/web/src/features/play-bot/constants.ts",
       "source_location": "L1"
     },
     {
-      "id": "packages_analysis_core_src_index_test",
-      "label": "analysis-core/src/index.test.ts",
+      "id": "apps_web_src_features_play_bot_constants_bot_elo_presets",
+      "label": "BOT_ELO_PRESETS",
       "_origin": "ast",
       "community": 8,
       "community_name": "useGameReviewStore.ts",
       "file_type": "code",
-      "norm_label": "analysis-core/src/index.test.ts",
-      "source_file": "packages/analysis-core/src/index.test.ts",
+      "norm_label": "bot_elo_presets",
+      "source_file": "apps/web/src/features/play-bot/constants.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_index",
+      "label": "play-bot/index.ts",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "play-bot/index.ts",
+      "source_file": "apps/web/src/features/play-bot/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore",
+      "label": "usePlayBotStore.ts",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "useplaybotstore.ts",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_activechess",
+      "label": "activeChess",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "activechess",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_store_useplaybotstore_useplaybotstore",
+      "label": "usePlayBotStore",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "useplaybotstore",
+      "source_file": "apps/web/src/features/play-bot/store/usePlayBotStore.ts",
+      "source_location": "L160"
+    },
+    {
+      "id": "apps_web_src_features_play_bot_tests_botdifficulty_test",
+      "label": "botDifficulty.test.ts",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "botdifficulty.test.ts",
+      "source_file": "apps/web/src/features/play-bot/tests/botDifficulty.test.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "apps_web_src_pages_analysisboard_index",
+      "label": "AnalysisBoard/index.tsx",
+      "_origin": "ast",
+      "community": 8,
+      "community_name": "useGameReviewStore.ts",
+      "file_type": "code",
+      "norm_label": "analysisboard/index.tsx",
+      "source_file": "apps/web/src/pages/AnalysisBoard/index.tsx",
       "source_location": "L1"
     },
     {
@@ -19055,7 +19077,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "apps/web/src/pages/GameReview/index.tsx",
-      "source_location": "L218",
+      "source_location": "L295",
       "weight": 1.0
     },
     {
@@ -37083,6 +37105,17 @@
       "weight": 1.0
     },
     {
+      "source": "apps_web_vite_deps_package",
+      "target": "apps_web_vite_deps_package_type",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "apps/web/.vite/deps/package.json",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
       "source": "changelog",
       "target": "changelog_changelog",
       "relation": "contains",
@@ -42462,5 +42495,6 @@
       "weight": 0.8
     }
   ],
-  "hyperedges": []
+  "hyperedges": [],
+  "built_at_commit": "7de0d35a683149ceee19a7c2441b0ea721d5c637"
 }

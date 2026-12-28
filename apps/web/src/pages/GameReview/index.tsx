@@ -183,6 +183,83 @@ export function GameReviewPage() {
     );
   }
 
+  if (showSetup && !isAnalyzing) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-3">
+          <div className="flex items-center justify-between px-1 text-xs">
+            <div className="font-semibold text-white">
+              {game.whiteName}
+              {game.whiteElo ? ` (${game.whiteElo})` : ''} vs {game.blackName}
+              {game.blackElo ? ` (${game.blackElo})` : ''}
+            </div>
+            <Link to="/" className="text-textSecondary hover:text-white">
+              Back
+            </Link>
+          </div>
+
+          <ReviewSetupCard
+            plyCount={mainlineMoves.length}
+            engineVariant={engineVariant}
+            preset={preset}
+            isMultiThreaded={capabilities.activeVariant === 'wasm-mt'}
+            hasExistingReview={analyzedPlies.length > 0}
+            onChangeEngineVariant={setEngineVariant}
+            onChangePreset={setPreset}
+            onStartReview={() => {
+              setShowSetup(false);
+              setActiveTab('review');
+              void runFullAnalysis(game);
+            }}
+            onCancel={() => setShowSetup(false)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (isAnalyzing) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
+        <Card className="w-full max-w-md space-y-4 bg-[#21201d] p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <SearchCode className="h-4 w-4 text-accentPrimary" />
+              <h1 className="text-sm font-bold text-white">Analyzing Game</h1>
+            </div>
+            <span className="font-mono text-xs font-bold text-accentPrimary">{progress}%</span>
+          </div>
+
+          <div className="text-xs text-textSecondary">
+            {game.whiteName} vs {game.blackName} • Stockfish 19{' '}
+            {engineVariant === 'full' ? 'Full' : 'Lite'} (d={depth})
+          </div>
+
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#161512]">
+            <div
+              className="h-full bg-accentPrimary transition-all duration-200"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                stopFullAnalysis();
+                setShowSetup(true);
+              }}
+            >
+              <StopIcon className="h-3.5 w-3.5" />
+              <span>Cancel</span>
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   const lastMoveSquares = getLastMoveSquares();
   const activeSquareBadge =
     activePlyAnalysis && lastMoveSquares

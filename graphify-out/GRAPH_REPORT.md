@@ -1,13 +1,18 @@
 # Graph Report - chess analyzer  (2026-12-28)
 
 ## Corpus Check
-- 178 files · ~59,619 words
+- 180 files · ~59,816 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1257 nodes · 2361 edges · 81 communities (67 shown, 7 thin omitted)
+- 1259 nodes · 2362 edges · 82 communities (67 shown, 8 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `7de0d35a`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Obsidian CS Knowledge Vault Rules
@@ -71,18 +76,19 @@
 - tailwind.config.ts
 - CONTRIBUTING.md
 - chesslens-api
-- StoredGameRecord
+- db.ts
 - chess-core/src/index.ts
 - App.tsx
 - e
 - e
-- Dashboard/index.tsx
+- router/index.tsx
 - JobObjectHelper
 - GameReview/index.tsx
-- chessboard/index.ts
-- usePlayBotStore.ts
-- db.ts
-- Button.tsx
+- game-review/index.ts
+- Dashboard/index.tsx
+- Settings/index.tsx
+- AppShell.tsx
+- deps/package.json
 - system.py
 
 ## God Nodes (most connected - your core abstractions)
@@ -98,21 +104,21 @@
 10. `useGameReviewStore` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `AccuracySummaryCardsProps` --references--> `AnalyzedPly`  [EXTRACTED]
+  apps/web/src/features/game-review/components/AccuracySummaryCards.tsx → packages/shared-types/src/index.ts
+- `EvaluationGraphProps` --references--> `AnalyzedPly`  [EXTRACTED]
+  apps/web/src/features/game-review/components/EvaluationGraph.tsx → packages/shared-types/src/index.ts
 - `StoredGameRecord` --references--> `GameResult`  [EXTRACTED]
   apps/web/src/database/db.ts → packages/shared-types/src/index.ts
 - `StoredGameRecord` --references--> `Side`  [EXTRACTED]
   apps/web/src/database/db.ts → packages/shared-types/src/index.ts
-- `StoredAnalysisRecord` --references--> `PerformancePreset`  [EXTRACTED]
+- `StoredAnalysisRecord` --references--> `AnalyzedPly`  [EXTRACTED]
   apps/web/src/database/db.ts → packages/shared-types/src/index.ts
-- `ReviewCoachCard()` --calls--> `formatEngineScore()`  [EXTRACTED]
-  apps/web/src/features/ai-coach/components/ReviewCoachCard.tsx → packages/engine-core/src/index.ts
-- `CoachState` --references--> `AnalyzedPly`  [EXTRACTED]
-  apps/web/src/features/ai-coach/store/useCoachStore.ts → packages/shared-types/src/index.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (81 total, 7 thin omitted)
+## Communities (82 total, 8 thin omitted)
 
 ### Community 0 - "Obsidian CS Knowledge Vault Rules"
 Cohesion: 0.10
@@ -136,7 +142,7 @@ Nodes (33): Basic Callout, Callouts Reference, Custom Callouts (CSS), Foldable C
 
 ### Community 5 - "shared-types/src/index.ts"
 Cohesion: 0.06
-Nodes (54): APP_ENV, buildAiCacheKey(), getCachedAiExplanation(), setCachedAiExplanation(), AiCacheRecord, db, clearAllLocalData(), clearPositionCache() (+46 more)
+Nodes (52): APP_ENV, buildAiCacheKey(), getCachedAiExplanation(), setCachedAiExplanation(), AiCacheRecord, CoachPanel(), CoachPanelProps, SKILL_LEVELS (+44 more)
 
 ### Community 6 - "e"
 Cohesion: 0.10
@@ -148,7 +154,7 @@ Nodes (14): 1.1 Mate Score Mapping, 1.2 Centipawn-to-Win-Probability Formula, 1.
 
 ### Community 8 - "useGameReviewStore.ts"
 Cohesion: 0.07
-Nodes (57): getGameAnalysis(), saveGameAnalysis(), StoredAnalysisRecord, buildCacheKey(), getCachedPositionEval(), setCachedPositionEval(), CoachPanelProps, ReviewCoachCardProps (+49 more)
+Nodes (47): getGameAnalysis(), saveGameAnalysis(), db, buildCacheKey(), getCachedPositionEval(), setCachedPositionEval(), EngineLinesPanel(), EvaluationBar() (+39 more)
 
 ### Community 9 - "Obsidian CLI"
 Cohesion: 0.20
@@ -330,13 +336,13 @@ Nodes (3): [0.1.0] - 2026-12-28, Added, Changelog
 Cohesion: 0.12
 Nodes (29): c(), d(), e(), ce(), de(), e(), ee(), fe() (+21 more)
 
-### Community 67 - "StoredGameRecord"
-Cohesion: 0.14
-Nodes (24): StoredGameRecord, ChessComImportTab(), ChessComImportTabProps, ImportedGamesList(), ImportedGamesListProps, LichessImportTab(), LichessImportTabProps, PgnImportTab() (+16 more)
+### Community 67 - "db.ts"
+Cohesion: 0.11
+Nodes (30): ChessLensDatabase, DefaultEnginePreset, PositionCacheRecord, SettingsRecord, StoredAnalysisRecord, StoredGameRecord, ChessComImportTab(), ChessComImportTabProps (+22 more)
 
 ### Community 68 - "chess-core/src/index.ts"
-Cohesion: 0.14
-Nodes (16): ChessboardPanel(), ChessboardPanelProps, squareBadgePosition(), NEO_PIECES, FenImportTab(), FenImportTabProps, getKingInCheckSquare(), getLegalTargetsForSquare() (+8 more)
+Cohesion: 0.07
+Nodes (49): MistakePuzzleRecord, extractMistakePuzzles(), listDuePuzzles(), markPuzzleAttempt(), savePuzzlesForGame(), BoardPlaybackControls(), ChessboardPanel(), ChessboardPanelProps (+41 more)
 
 ### Community 69 - "App.tsx"
 Cohesion: 0.43
@@ -350,54 +356,54 @@ Nodes (44): c(), d(), e(), ae(), ar(), D(), $e(), Fe() (+36 more)
 Cohesion: 0.12
 Nodes (29): c(), d(), e(), ce(), de(), e(), ee(), fe() (+21 more)
 
-### Community 72 - "Dashboard/index.tsx"
-Cohesion: 0.14
-Nodes (22): AnalysisBoardPage, DashboardPage, GameLibraryPage, GameReviewPage, ImportGamePage, PlayPage, PracticePage, SettingsPage (+14 more)
+### Community 72 - "router/index.tsx"
+Cohesion: 0.15
+Nodes (15): AnalysisBoardPage, DashboardPage, GameLibraryPage, GameReviewPage, ImportGamePage, OpeningExplorerPage, PlayPage, PracticePage (+7 more)
 
 ### Community 73 - "JobObjectHelper"
 Cohesion: 0.16
 Nodes (13): ChessLensLauncher, DllImport, IntPtr, IO_COUNTERS, JOBOBJECT_BASIC_LIMIT_INFORMATION, ManualResetEvent, Process, IO_COUNTERS (+5 more)
 
 ### Community 74 - "GameReview/index.tsx"
-Cohesion: 0.17
-Nodes (18): AppShell(), NAV_ITEMS, OllamaShutdownAction, SidebarIcon(), SidebarIconKind, Card(), getGameById(), getLatestGame() (+10 more)
+Cohesion: 0.20
+Nodes (14): PagePlaceholderProps, Badge(), Button(), ButtonProps, Card(), getGameById(), getLatestGame(), MoveList() (+6 more)
 
-### Community 75 - "chessboard/index.ts"
-Cohesion: 0.21
-Nodes (16): BoardPlaybackControls(), MoveList(), MoveListProps, useResponsiveBoardSize(), UseResponsiveBoardSizeOptions, BoardState, getMainlineFenAtPly(), useBoardStore (+8 more)
+### Community 75 - "game-review/index.ts"
+Cohesion: 0.16
+Nodes (13): MoveListProps, AccuracySummaryCards(), AccuracySummaryCardsProps, DISPLAY_TIERS, CLASSIFICATION_META, ClassificationBadge(), ClassificationBadgeProps, EvaluationGraph() (+5 more)
 
-### Community 76 - "usePlayBotStore.ts"
-Cohesion: 0.28
-Nodes (11): BOT_ELO_PRESETS, BotEloPreset, BotEngineConfig, getBotConfigForElo(), activeChess, BotMatchStatus, persistFinishedMatch(), resolveGameOver() (+3 more)
+### Community 76 - "Dashboard/index.tsx"
+Cohesion: 0.32
+Nodes (10): listAllAnalyses(), countGames(), saveGame(), saveGamesBulk(), countDuePuzzles(), DashboardPage(), QUICK_PLAYERS, SourceTab (+2 more)
 
-### Community 77 - "db.ts"
-Cohesion: 0.17
-Nodes (15): ChessLensDatabase, DefaultEnginePreset, MistakePuzzleRecord, PositionCacheRecord, SettingsRecord, extractMistakePuzzles(), listDuePuzzles(), markPuzzleAttempt() (+7 more)
+### Community 77 - "Settings/index.tsx"
+Cohesion: 0.57
+Nodes (6): clearAllLocalData(), clearPositionCache(), getStorageStats(), LocalStorageStats, requestPersistentStorage(), SettingsPage()
 
-### Community 78 - "Button.tsx"
-Cohesion: 0.22
-Nodes (8): OpeningExplorerPage, PagePlaceholderProps, Badge(), Button(), ButtonProps, SKILL_LEVELS, OpeningExplorerPage(), OpeningStat
+### Community 78 - "AppShell.tsx"
+Cohesion: 0.38
+Nodes (5): AppShell(), NAV_ITEMS, OllamaShutdownAction, SidebarIcon(), SidebarIconKind
 
 ### Community 81 - "system.py"
 Cohesion: 0.21
 Nodes (14): BaseModel, post, shutdown_app(), ShutdownRequest, start_ollama(), _find_ollama_executable(), handle_ollama_on_shutdown(), _is_ollama_reachable() (+6 more)
 
 ## Knowledge Gaps
-- **470 isolated node(s):** `chesslens-api`, `name`, `version`, `private`, `type` (+465 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 545 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **471 isolated node(s):** `chesslens-api`, `type`, `name`, `version`, `private` (+466 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 547 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useBoardStore` connect `chessboard/index.ts` to `StoredGameRecord`, `chess-core/src/index.ts`, `shared-types/src/index.ts`, `useGameReviewStore.ts`, `GameReview/index.tsx`, `usePlayBotStore.ts`, `db.ts`, `Button.tsx`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Why does `useGameReviewStore` connect `useGameReviewStore.ts` to `db.ts`, `chess-core/src/index.ts`, `GameReview/index.tsx`, `game-review/index.ts`, `AppShell.tsx`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Are the 8 inferred relationships involving `e()` (e.g. with `Gr()` and `hr()`) actually correct?**
   _`e()` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 8 inferred relationships involving `e()` (e.g. with `Gr()` and `hr()`) actually correct?**
   _`e()` has 8 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `chesslens-api`, `name`, `version` to the rest of the system?**
-  _470 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `chesslens-api`, `type`, `name` to the rest of the system?**
+  _471 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Obsidian CS Knowledge Vault Rules` be split into smaller, more focused modules?**
   _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
 - **Should `Obsidian Bases Skill` be split into smaller, more focused modules?**
