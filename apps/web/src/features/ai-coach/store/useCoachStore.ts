@@ -64,9 +64,18 @@ export function buildCoachMoveContext(params: {
   ply: AnalyzedPly;
   recentHistorySan: string[];
   principalVariations: PrincipalVariation[];
+  bestLine?: string[];
   opening?: { eco: string; name: string } | null;
 }): CoachMoveContext {
-  const { ply, recentHistorySan, principalVariations, opening } = params;
+  const { ply, recentHistorySan, principalVariations, bestLine, opening } = params;
+  const resolvedBestLine =
+    bestLine && bestLine.length > 0
+      ? bestLine.slice(0, 6)
+      : ply.bestLineSan && ply.bestLineSan.length > 0
+        ? ply.bestLineSan.slice(0, 6)
+        : ply.bestMoveSan
+          ? [ply.bestMoveSan]
+          : [];
   return {
     fenBefore: ply.fenBefore,
     fenAfter: ply.fenAfter,
@@ -77,6 +86,7 @@ export function buildCoachMoveContext(params: {
     playerMoveUci: ply.uci,
     bestMoveSan: ply.bestMoveSan,
     bestMoveUci: ply.bestMoveUci,
+    bestLine: resolvedBestLine,
     classification: ply.classification,
     evalBefore: ply.evalBefore,
     evalAfter: ply.evalAfter,
@@ -322,6 +332,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
       ply: analyzed,
       recentHistorySan,
       principalVariations: evalAfter.lines,
+      bestLine: evalBefore.lines[0]?.pvSan.slice(0, 6),
       opening,
     });
 

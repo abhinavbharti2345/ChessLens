@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(min_length=1, max_length=2000)
 
 
 class CoachPromptRequest(BaseModel):
@@ -18,9 +18,9 @@ class CoachPromptRequest(BaseModel):
         "training_plan",
     ]
     skill_level: Literal["beginner", "intermediate", "advanced", "master"] = "intermediate"
-    user_message: str | None = None
+    user_message: str | None = Field(default=None, max_length=4000)
     move_context: dict | None = None
-    conversation_history: list[ChatTurn] = Field(default_factory=list)
+    conversation_history: list[ChatTurn] = Field(default_factory=list, max_length=12)
 
 
 class EngineAnalyzeRequest(BaseModel):

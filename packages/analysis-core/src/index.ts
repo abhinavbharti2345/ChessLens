@@ -239,6 +239,9 @@ export function analyzePly(params: {
     classification,
     bestMoveUci: evalBefore.bestMoveUci,
     bestMoveSan: evalBefore.bestMoveSan,
+    bestLineSan:
+      evalBefore.lines[0]?.pvSan.slice(0, 6) ??
+      (evalBefore.bestMoveSan ? [evalBefore.bestMoveSan] : []),
     tacticalPatterns: detectTacticalPatterns(move.fenAfter, scoreAfter),
   };
 }

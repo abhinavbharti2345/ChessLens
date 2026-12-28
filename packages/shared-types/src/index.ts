@@ -65,6 +65,7 @@ export interface AnalyzedPly {
   classification: MoveClassification;
   bestMoveUci: string;
   bestMoveSan: string;
+  bestLineSan?: string[];
   tacticalPatterns: string[];
 }
 
@@ -78,6 +79,7 @@ export interface CoachMoveContext {
   playerMoveUci: string;
   bestMoveSan: string;
   bestMoveUci: string;
+  bestLine?: string[];
   classification: MoveClassification;
   evalBefore: EngineScore;
   evalAfter: EngineScore;

@@ -83,6 +83,7 @@ describe('What-If Coach Mode', () => {
         expect(req.moveContext?.playerMoveSan).toBe('f6');
         expect(req.moveContext?.evalBefore).toEqual({ type: 'cp', value: 25 });
         expect(req.moveContext?.evalAfter).toEqual({ type: 'cp', value: 180 });
+        expect(req.moveContext?.bestLine).toEqual(['e5', 'Nf3']);
         expect(req.moveContext?.principalVariations[0]?.pvSan).toEqual(['d4', 'g5', 'Qh5+']);
         onChunk({ text: 'Playing f6 weakens the e8-h5 diagonal.' });
         return {
