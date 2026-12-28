@@ -1,7 +1,7 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.core.config import settings
+from app.core.security import verify_local_origin
 from app.services.system_service import (
     OllamaShutdownAction,
     handle_ollama_on_shutdown,
@@ -9,19 +9,11 @@ from app.services.system_service import (
     start_ollama_service,
 )
 
-router = APIRouter(prefix="/system", tags=["system"])
-
-LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
-
-
-def _verify_local_origin(request: Request) -> None:
-    client_host = request.client.host if request.client else None
-    if client_host not in LOCAL_HOSTS:
-        raise HTTPException(status_code=403, detail="Restricted to localhost.")
-
-    origin = request.headers.get("origin")
-    if origin and origin not in settings.cors_origins:
-        raise HTTPException(status_code=403, detail="Cross-origin system control is forbidden.")
+router = APIRouter(
+    prefix="/system",
+    tags=["system"],
+    dependencies=[Depends(verify_local_origin)],
+)
 
 
 class ShutdownRequest(BaseModel):
@@ -30,14 +22,12 @@ class ShutdownRequest(BaseModel):
 
 
 @router.post("/shutdown")
-async def shutdown_app(payload: ShutdownRequest, request: Request) -> dict[str, object]:
-    _verify_local_origin(request)
+async def shutdown_app(payload: ShutdownRequest) -> dict[str, object]:
     ollama_result = await handle_ollama_on_shutdown(payload.ollama_action, payload.model)
     schedule_process_exit()
     return {"status": "shutting_down", **ollama_result}
 
 
 @router.post("/ollama/start")
-async def start_ollama(request: Request) -> dict[str, object]:
-    _verify_local_origin(request)
+async def start_ollama() -> dict[str, object]:
     return await start_ollama_service()

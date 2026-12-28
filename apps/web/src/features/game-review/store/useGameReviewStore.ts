@@ -40,6 +40,14 @@ interface GameReviewState {
 }
 
 let reviewAbortController: AbortController | null = null;
+let activeAdapters: StockfishWasmAdapter[] = [];
+
+function disposeActiveAdapters() {
+  for (const adapter of activeAdapters) {
+    adapter.dispose();
+  }
+  activeAdapters = [];
+}
 
 function computeSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
   const whiteAccs = plies.filter((p) => p.side === 'w').map((p) => p.accuracy);
@@ -76,6 +84,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
   resetReview: () => {
     reviewAbortController?.abort();
     reviewAbortController = null;
+    disposeActiveAdapters();
     set({
       gameId: null,
       isAnalyzing: false,
@@ -93,6 +102,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
   stopFullAnalysis: () => {
     reviewAbortController?.abort();
     reviewAbortController = null;
+    disposeActiveAdapters();
     set({ isAnalyzing: false });
   },
 
@@ -186,6 +196,8 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
       { length: chunks.length },
       () => new StockfishWasmAdapter(variant, engineVariant)
     );
+    disposeActiveAdapters();
+    activeAdapters = adapters;
     let completed = 0;
 
     try {
@@ -301,7 +313,11 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
       for (const adapter of adapters) {
         adapter.dispose();
       }
-      set({ isAnalyzing: false });
+      if (reviewAbortController === controller) {
+        activeAdapters = [];
+        reviewAbortController = null;
+        set({ isAnalyzing: false });
+      }
     }
   },
 }));

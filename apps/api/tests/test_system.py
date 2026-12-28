@@ -42,6 +42,18 @@ def test_system_endpoints_reject_foreign_origin() -> None:
         headers=headers,
     )
     res_ollama = client.post("/api/v1/system/ollama/start", headers=headers)
+    res_coach = client.post(
+        "/api/v1/coach/stream",
+        json={"mode": "move", "move_context": {}},
+        headers=headers,
+    )
+    res_engine = client.post(
+        "/api/v1/engine/analyze",
+        json={"fen": "startpos"},
+        headers=headers,
+    )
 
     assert res_shutdown.status_code == 403
     assert res_ollama.status_code == 403
+    assert res_coach.status_code == 403
+    assert res_engine.status_code == 403

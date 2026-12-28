@@ -2,15 +2,20 @@ import json
 from collections.abc import AsyncIterator
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from app.core.config import settings
+from app.core.security import verify_local_origin
 from app.prompts.coach_prompts import build_coach_system_prompt
 from app.providers.ai.ollama import OllamaProvider
 from app.schemas.coach import CoachPromptRequest
 
-router = APIRouter(prefix="/coach", tags=["coach"])
+router = APIRouter(
+    prefix="/coach",
+    tags=["coach"],
+    dependencies=[Depends(verify_local_origin)],
+)
 
 
 @router.post("/stream")

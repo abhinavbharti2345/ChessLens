@@ -1,9 +1,14 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.core.security import verify_local_origin
 from app.schemas.coach import EngineAnalyzeRequest
 from app.services.engine.stockfish_service import analyze_fen_native
 
-router = APIRouter(prefix="/engine", tags=["engine"])
+router = APIRouter(
+    prefix="/engine",
+    tags=["engine"],
+    dependencies=[Depends(verify_local_origin)],
+)
 
 
 @router.post("/analyze")
