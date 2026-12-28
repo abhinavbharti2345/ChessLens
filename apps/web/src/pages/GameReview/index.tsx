@@ -186,8 +186,8 @@ export function GameReviewPage() {
   if (showSetup && !isAnalyzing) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <div className="w-full max-w-md space-y-3">
-          <div className="flex items-center justify-between px-1 text-xs">
+        <div className="w-full max-w-2xl space-y-4">
+          <div className="flex items-center justify-between px-1 text-base">
             <div className="font-semibold text-white">
               {game.whiteName}
               {game.whiteElo ? ` (${game.whiteElo})` : ''} vs {game.blackName}
@@ -221,16 +221,16 @@ export function GameReviewPage() {
   if (isAnalyzing) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <Card className="w-full max-w-md space-y-4 bg-[#21201d] p-5">
+        <Card className="w-full max-w-2xl space-y-6 bg-[#21201d] p-8">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <SearchCode className="h-4 w-4 text-accentPrimary" />
-              <h1 className="text-sm font-bold text-white">Analyzing Game</h1>
+            <div className="flex items-center gap-3">
+              <SearchCode className="h-6 w-6 text-accentPrimary" />
+              <h1 className="text-xl font-bold text-white">Analyzing Game</h1>
             </div>
-            <span className="font-mono text-xs font-bold text-accentPrimary">{progress}%</span>
+            <span className="font-mono text-base font-bold text-accentPrimary">{progress}%</span>
           </div>
 
-          <div className="text-xs text-textSecondary">
+          <div className="text-base text-textSecondary">
             {game.whiteName} vs {game.blackName} • Stockfish 19{' '}
             {engineVariant === 'full' ? 'Full' : 'Lite'} (d={depth})
           </div>
