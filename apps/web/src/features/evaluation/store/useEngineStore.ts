@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { Square } from 'chess.js';
+import { scoreToSideWinProbability } from '@chesslens/analysis-core';
 import type { EngineCapabilities } from '@chesslens/engine-core';
-import type { EvalResult, PrincipalVariation } from '@chesslens/shared-types';
+import type { EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
 import {
   getCachedPositionEval,
   setCachedPositionEval,
@@ -36,7 +37,16 @@ const ARROW_STYLES = [
   { color: '#eab308', opacity: 0.42, strokeWidth: 10 }, // PV3: 3rd Best
 ] as const;
 
-function syncArrowsFromLines(lines: PrincipalVariation[]) {
+const MAX_ARROW_WIN_PROB_DROP = 10.0;
+
+export function syncArrowsFromLines(lines: PrincipalVariation[], expectedFen: string) {
+  if (useBoardStore.getState().getCurrentFen() !== expectedFen) {
+    return;
+  }
+
+  const sideToMove: Side = expectedFen.split(' ')[1] === 'b' ? 'b' : 'w';
+  const pv1WinProb = lines[0] ? scoreToSideWinProbability(lines[0].score, sideToMove) : null;
+
   const seen = new Set<string>();
   const arrows: Array<{
     from: Square;
@@ -47,7 +57,16 @@ function syncArrowsFromLines(lines: PrincipalVariation[]) {
   }> = [];
 
   for (let i = 0; i < Math.min(3, lines.length); i++) {
-    const uci = lines[i]?.pvUci[0];
+    const line = lines[i];
+    if (!line) continue;
+    if (i > 0 && pv1WinProb !== null) {
+      const lineWinProb = scoreToSideWinProbability(line.score, sideToMove);
+      if (pv1WinProb - lineWinProb > MAX_ARROW_WIN_PROB_DROP) {
+        continue;
+      }
+    }
+
+    const uci = line.pvUci[0];
     if (!uci || uci.length < 4) continue;
     const key = uci.slice(0, 4);
     if (seen.has(key)) continue;
@@ -112,7 +131,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
 
     // Check IndexedDB position cache first
     const cached = await getCachedPositionEval(fen, depth, multipv, engineVariant);
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) return;
 
     if (cached) {
       set({
@@ -121,7 +140,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
         liveLines: cached.lines,
       });
       if (showArrows) {
-        syncArrowsFromLines(cached.lines);
+        syncArrowsFromLines(cached.lines, fen);
       }
       return;
     }
@@ -147,16 +166,18 @@ export const useEngineStore = create<EngineState>((set, get) => ({
           hashMb: hashMb || caps.recommendedHashMB,
         },
         (partial) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) {
+            return;
+          }
           set({ liveLines: partial });
           if (showArrows) {
-            syncArrowsFromLines(partial);
+            syncArrowsFromLines(partial, fen);
           }
         },
         controller.signal
       );
 
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) return;
 
       set({
         status: 'idle',
@@ -164,7 +185,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
         liveLines: result.lines,
       });
       if (showArrows) {
-        syncArrowsFromLines(result.lines);
+        syncArrowsFromLines(result.lines, fen);
       }
       void setCachedPositionEval(result, multipv, engineVariant);
     } catch (err) {
