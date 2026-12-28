@@ -4,7 +4,11 @@ import type { GameResult, Side } from '@chesslens/shared-types';
 import { saveGame } from '@/database/gameRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
-import { getBotConfigForElo } from '../constants';
+import {
+  getBotConfigForElo,
+  getTimeControlById,
+  type BotTimeControlId,
+} from '../constants';
 
 export type BotMatchStatus = 'setup' | 'playing' | 'finished';
 
@@ -12,6 +16,10 @@ interface PlayBotState {
   status: BotMatchStatus;
   playerSide: Side;
   targetElo: number;
+  timeControlId: BotTimeControlId;
+  whiteTimeMs: number | null;
+  blackTimeMs: number | null;
+  activeClockSide: Side | null;
   isBotThinking: boolean;
   result: GameResult | null;
   resultReason: string | null;
@@ -19,7 +27,9 @@ interface PlayBotState {
   error: string | null;
 
   setTargetElo: (elo: number) => void;
-  startMatch: (sideChoice: Side | 'random', elo: number) => void;
+  setTimeControl: (id: BotTimeControlId) => void;
+  startMatch: (sideChoice: Side | 'random', elo: number, timeControlId?: BotTimeControlId) => void;
+  tickClock: (elapsedMs: number) => void;
   handlePlayerMove: (from: Square, to: Square, promotion?: 'q' | 'r' | 'b' | 'n') => boolean;
   takeback: () => void;
   resign: () => void;
@@ -35,6 +45,7 @@ function syncBoardFromMatch(playerSide: Side) {
   board.loadPgn(activeChess.pgn(), {
     orientation: playerSide === 'b' ? 'black' : 'white',
   });
+  board.lastMove();
   board.setArrows([]);
 }
 
@@ -53,11 +64,17 @@ function resolveGameOver(chess: Chess): { result: GameResult; reason: string } |
 async function persistFinishedMatch(
   playerSide: Side,
   targetElo: number,
+  timeControlId: BotTimeControlId,
   result: GameResult
 ): Promise<number> {
   const whiteName = playerSide === 'w' ? 'You' : `Stockfish (${targetElo})`;
   const blackName = playerSide === 'b' ? 'You' : `Stockfish (${targetElo})`;
+  const tc = getTimeControlById(timeControlId);
+  if (tc.pgnTimeControl !== '-') {
+    activeChess.setHeader('TimeControl', tc.pgnTimeControl);
+  }
   const pgn = activeChess.pgn();
+  const tags = tc.category === 'untimed' ? ['vs-bot'] : ['vs-bot', tc.category];
   return saveGame({
     source: 'manual',
     whiteName,
@@ -70,7 +87,7 @@ async function persistFinishedMatch(
     pgn,
     initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     userSide: playerSide,
-    tags: ['vs-bot'],
+    tags,
   });
 }
 
@@ -136,17 +153,31 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
     syncBoardFromMatch(playerSide);
 
     const over = resolveGameOver(activeChess);
+    const { timeControlId, whiteTimeMs, blackTimeMs } = get();
+    const tc = getTimeControlById(timeControlId);
+    const botSide: Side = playerSide === 'w' ? 'b' : 'w';
+
     if (over) {
-      const savedId = await persistFinishedMatch(playerSide, targetElo, over.result);
+      const savedId = await persistFinishedMatch(playerSide, targetElo, timeControlId, over.result);
       set({
         status: 'finished',
         isBotThinking: false,
+        activeClockSide: null,
         result: over.result,
         resultReason: over.reason,
         savedGameId: savedId,
       });
     } else {
-      set({ isBotThinking: false });
+      const nextWhite =
+        whiteTimeMs !== null && botSide === 'w' ? whiteTimeMs + tc.incrementMs : whiteTimeMs;
+      const nextBlack =
+        blackTimeMs !== null && botSide === 'b' ? blackTimeMs + tc.incrementMs : blackTimeMs;
+      set({
+        isBotThinking: false,
+        whiteTimeMs: nextWhite,
+        blackTimeMs: nextBlack,
+        activeClockSide: tc.initialMs > 0 ? playerSide : null,
+      });
     }
   } catch (err) {
     if ((err as Error).name === 'AbortError') return;
@@ -161,6 +192,10 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
   status: 'setup',
   playerSide: 'w',
   targetElo: 1400,
+  timeControlId: 'untimed',
+  whiteTimeMs: null,
+  blackTimeMs: null,
+  activeClockSide: null,
   isBotThinking: false,
   result: null,
   resultReason: null,
@@ -168,17 +203,25 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
   error: null,
 
   setTargetElo: (targetElo) => set({ targetElo }),
+  setTimeControl: (timeControlId) => set({ timeControlId }),
 
-  startMatch: (sideChoice, elo) => {
+  startMatch: (sideChoice, elo, timeControlIdArg) => {
     botAbortController?.abort();
     activeChess = new Chess();
     const playerSide: Side =
       sideChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : sideChoice;
+    const tcId = timeControlIdArg ?? get().timeControlId;
+    const tc = getTimeControlById(tcId);
+    const isTimed = tc.initialMs > 0;
 
     set({
       status: 'playing',
       playerSide,
       targetElo: elo,
+      timeControlId: tcId,
+      whiteTimeMs: isTimed ? tc.initialMs : null,
+      blackTimeMs: isTimed ? tc.initialMs : null,
+      activeClockSide: isTimed ? 'w' : null,
       isBotThinking: false,
       result: null,
       resultReason: null,
@@ -193,8 +236,63 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
     }
   },
 
+  tickClock: (elapsedMs) => {
+    const { status, activeClockSide, whiteTimeMs, blackTimeMs, playerSide, targetElo, timeControlId } =
+      get();
+    if (status !== 'playing' || !activeClockSide || elapsedMs <= 0) return;
+
+    if (activeClockSide === 'w' && whiteTimeMs !== null) {
+      const next = Math.max(0, whiteTimeMs - elapsedMs);
+      if (next <= 0) {
+        botAbortController?.abort();
+        set({
+          status: 'finished',
+          isBotThinking: false,
+          whiteTimeMs: 0,
+          activeClockSide: null,
+          result: '0-1',
+          resultReason: 'White ran out of time',
+        });
+        void persistFinishedMatch(playerSide, targetElo, timeControlId, '0-1').then((savedId) => {
+          set({ savedGameId: savedId });
+        });
+      } else {
+        set({ whiteTimeMs: next });
+      }
+      return;
+    }
+
+    if (activeClockSide === 'b' && blackTimeMs !== null) {
+      const next = Math.max(0, blackTimeMs - elapsedMs);
+      if (next <= 0) {
+        botAbortController?.abort();
+        set({
+          status: 'finished',
+          isBotThinking: false,
+          blackTimeMs: 0,
+          activeClockSide: null,
+          result: '1-0',
+          resultReason: 'Black ran out of time',
+        });
+        void persistFinishedMatch(playerSide, targetElo, timeControlId, '1-0').then((savedId) => {
+          set({ savedGameId: savedId });
+        });
+      } else {
+        set({ blackTimeMs: next });
+      }
+    }
+  },
+
   handlePlayerMove: (from, to, promotion) => {
-    const { status, playerSide, targetElo, isBotThinking } = get();
+    const {
+      status,
+      playerSide,
+      targetElo,
+      timeControlId,
+      whiteTimeMs,
+      blackTimeMs,
+      isBotThinking,
+    } = get();
     if (status !== 'playing' || isBotThinking) return false;
     if (activeChess.turn() !== playerSide) return false;
 
@@ -209,15 +307,31 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
 
     const over = resolveGameOver(activeChess);
     if (over) {
-      void persistFinishedMatch(playerSide, targetElo, over.result).then((savedId) => {
-        set({
-          status: 'finished',
-          result: over.result,
-          resultReason: over.reason,
-          savedGameId: savedId,
-        });
+      set({
+        status: 'finished',
+        activeClockSide: null,
+        result: over.result,
+        resultReason: over.reason,
       });
+      void persistFinishedMatch(playerSide, targetElo, timeControlId, over.result).then(
+        (savedId) => {
+          set({ savedGameId: savedId });
+        }
+      );
       return true;
+    }
+
+    const tc = getTimeControlById(timeControlId);
+    if (tc.initialMs > 0) {
+      const nextWhite =
+        whiteTimeMs !== null && playerSide === 'w' ? whiteTimeMs + tc.incrementMs : whiteTimeMs;
+      const nextBlack =
+        blackTimeMs !== null && playerSide === 'b' ? blackTimeMs + tc.incrementMs : blackTimeMs;
+      set({
+        whiteTimeMs: nextWhite,
+        blackTimeMs: nextBlack,
+        activeClockSide: playerSide === 'w' ? 'b' : 'w',
+      });
     }
 
     void triggerBotMove(get, set);
@@ -241,18 +355,19 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
   },
 
   resign: () => {
-    const { status, playerSide, targetElo } = get();
+    const { status, playerSide, targetElo, timeControlId } = get();
     if (status !== 'playing') return;
     botAbortController?.abort();
     const result: GameResult = playerSide === 'w' ? '0-1' : '1-0';
-    void persistFinishedMatch(playerSide, targetElo, result).then((savedId) => {
-      set({
-        status: 'finished',
-        isBotThinking: false,
-        result,
-        resultReason: 'Resignation',
-        savedGameId: savedId,
-      });
+    set({
+      status: 'finished',
+      isBotThinking: false,
+      activeClockSide: null,
+      result,
+      resultReason: 'Resignation',
+    });
+    void persistFinishedMatch(playerSide, targetElo, timeControlId, result).then((savedId) => {
+      set({ savedGameId: savedId });
     });
   },
 
@@ -261,6 +376,9 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
     activeChess = new Chess();
     set({
       status: 'setup',
+      whiteTimeMs: null,
+      blackTimeMs: null,
+      activeClockSide: null,
       isBotThinking: false,
       result: null,
       resultReason: null,

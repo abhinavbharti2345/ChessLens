@@ -1,3 +1,53 @@
+export type BotTimeControlId =
+  | 'untimed'
+  | 'bullet_1_0'
+  | 'bullet_2_1'
+  | 'blitz_3_0'
+  | 'blitz_3_2'
+  | 'blitz_5_0'
+  | 'rapid_10_0'
+  | 'rapid_10_5'
+  | 'rapid_15_10';
+
+export interface BotTimeControl {
+  id: BotTimeControlId;
+  label: string;
+  category: 'untimed' | 'bullet' | 'blitz' | 'rapid';
+  initialMs: number;
+  incrementMs: number;
+  pgnTimeControl: string;
+}
+
+export const BOT_TIME_CONTROLS: BotTimeControl[] = [
+  { id: 'untimed', label: 'No Clock', category: 'untimed', initialMs: 0, incrementMs: 0, pgnTimeControl: '-' },
+  { id: 'bullet_1_0', label: '1 min', category: 'bullet', initialMs: 60_000, incrementMs: 0, pgnTimeControl: '60' },
+  { id: 'bullet_2_1', label: '2 + 1', category: 'bullet', initialMs: 120_000, incrementMs: 1_000, pgnTimeControl: '120+1' },
+  { id: 'blitz_3_0', label: '3 min', category: 'blitz', initialMs: 180_000, incrementMs: 0, pgnTimeControl: '180' },
+  { id: 'blitz_3_2', label: '3 + 2', category: 'blitz', initialMs: 180_000, incrementMs: 2_000, pgnTimeControl: '180+2' },
+  { id: 'blitz_5_0', label: '5 min', category: 'blitz', initialMs: 300_000, incrementMs: 0, pgnTimeControl: '300' },
+  { id: 'rapid_10_0', label: '10 min', category: 'rapid', initialMs: 600_000, incrementMs: 0, pgnTimeControl: '600' },
+  { id: 'rapid_10_5', label: '10 + 5', category: 'rapid', initialMs: 600_000, incrementMs: 5_000, pgnTimeControl: '600+5' },
+  { id: 'rapid_15_10', label: '15 + 10', category: 'rapid', initialMs: 900_000, incrementMs: 10_000, pgnTimeControl: '900+10' },
+];
+
+export function getTimeControlById(id: BotTimeControlId): BotTimeControl {
+  return BOT_TIME_CONTROLS.find((t) => t.id === id) ?? BOT_TIME_CONTROLS[0]!;
+}
+
+export function formatClockMs(ms: number): string {
+  const clamped = Math.max(0, ms);
+  if (clamped < 20_000) {
+    const tenths = Math.floor(clamped / 100);
+    const secs = Math.floor(tenths / 10);
+    const d = tenths % 10;
+    return `0:${String(secs).padStart(2, '0')}.${d}`;
+  }
+  const totalSeconds = Math.ceil(clamped / 1000);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 export interface BotEloPreset {
   id: string;
   label: string;

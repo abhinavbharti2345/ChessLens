@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bot,
+  Clock,
   Cpu,
   Flag,
+  Flame,
   FlipVertical2,
   Play,
   RotateCcw,
   SearchCode,
   Shuffle,
+  Timer,
   Undo2,
+  Zap,
 } from 'lucide-react';
 import type { Side } from '@chesslens/shared-types';
 import { Button } from '@/components/ui/Button';
@@ -20,7 +24,12 @@ import {
   useBoardStore,
   useResponsiveBoardSize,
 } from '@/features/chessboard';
-import { BOT_ELO_PRESETS, usePlayBotStore } from '@/features/play-bot';
+import {
+  BOT_ELO_PRESETS,
+  BOT_TIME_CONTROLS,
+  formatClockMs,
+  usePlayBotStore,
+} from '@/features/play-bot';
 import { cn } from '@/utils/cn';
 
 export function PlayPage() {
@@ -36,13 +45,19 @@ export function PlayPage() {
     status,
     playerSide,
     targetElo,
+    timeControlId,
+    whiteTimeMs,
+    blackTimeMs,
+    activeClockSide,
     isBotThinking,
     result,
     resultReason,
     savedGameId,
     error,
     setTargetElo,
+    setTimeControl,
     startMatch,
+    tickClock,
     handlePlayerMove,
     takeback,
     resign,
@@ -55,6 +70,18 @@ export function PlayPage() {
     }
   }, [status, resetBoard]);
 
+  useEffect(() => {
+    if (status !== 'playing' || !activeClockSide) return;
+    let last = performance.now();
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      const elapsed = now - last;
+      last = now;
+      tickClock(elapsed);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [status, activeClockSide, tickClock]);
+
   const botName = `Stockfish 19 Lite (${targetElo})`;
   const topPlayer =
     playerSide === 'w'
@@ -64,6 +91,11 @@ export function PlayPage() {
     playerSide === 'w'
       ? { name: 'You', isBot: false, color: 'w' as const }
       : { name: botName, isBot: true, color: 'b' as const };
+
+  const topClockMs = topPlayer.color === 'w' ? whiteTimeMs : blackTimeMs;
+  const bottomClockMs = bottomPlayer.color === 'w' ? whiteTimeMs : blackTimeMs;
+  const topClockActive = status === 'playing' && activeClockSide === topPlayer.color;
+  const bottomClockActive = status === 'playing' && activeClockSide === bottomPlayer.color;
 
   return (
     <div className="grid gap-3 lg:h-[calc(100vh-1rem)] lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -84,10 +116,24 @@ export function PlayPage() {
                 {topPlayer.isBot ? <Bot className="h-3.5 w-3.5" /> : 'Y'}
               </span>
               <span className="font-semibold text-white">{topPlayer.name}</span>
+              {status === 'playing' && isBotThinking && topPlayer.isBot && (
+                <span className="font-mono text-[11px] text-accentPrimary animate-pulse">
+                  Thinking...
+                </span>
+              )}
             </div>
-            {status === 'playing' && isBotThinking && topPlayer.isBot && (
-              <span className="font-mono text-[11px] text-accentPrimary animate-pulse">
-                Thinking...
+            {topClockMs !== null && (
+              <span
+                className={cn(
+                  'rounded-control px-2.5 py-1 font-mono text-sm font-bold tabular-nums',
+                  topClockMs < 20_000 && topClockActive
+                    ? 'bg-[#ca3431] text-white'
+                    : topClockActive
+                      ? 'bg-[#ffffff] text-[#21201d]'
+                      : 'bg-[#262522] text-textSecondary'
+                )}
+              >
+                {formatClockMs(topClockMs)}
               </span>
             )}
           </div>
@@ -112,10 +158,24 @@ export function PlayPage() {
                 {bottomPlayer.isBot ? <Bot className="h-3.5 w-3.5" /> : 'Y'}
               </span>
               <span className="font-semibold text-white">{bottomPlayer.name}</span>
+              {status === 'playing' && isBotThinking && bottomPlayer.isBot && (
+                <span className="font-mono text-[11px] text-accentPrimary animate-pulse">
+                  Thinking...
+                </span>
+              )}
             </div>
-            {status === 'playing' && isBotThinking && bottomPlayer.isBot && (
-              <span className="font-mono text-[11px] text-accentPrimary animate-pulse">
-                Thinking...
+            {bottomClockMs !== null && (
+              <span
+                className={cn(
+                  'rounded-control px-2.5 py-1 font-mono text-sm font-bold tabular-nums',
+                  bottomClockMs < 20_000 && bottomClockActive
+                    ? 'bg-[#ca3431] text-white'
+                    : bottomClockActive
+                      ? 'bg-[#ffffff] text-[#21201d]'
+                      : 'bg-[#262522] text-textSecondary'
+                )}
+              >
+                {formatClockMs(bottomClockMs)}
               </span>
             )}
           </div>
@@ -137,106 +197,180 @@ export function PlayPage() {
           <span className="font-mono text-[11px] text-textSecondary">Elo {targetElo}</span>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
-          {status === 'setup' && (
-            <Card className="space-y-4 bg-[#21201d]">
-              {/* Side Selector */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
-                  Play As
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      { id: 'w', label: 'White' },
-                      { id: 'random', label: 'Random' },
-                      { id: 'b', label: 'Black' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setSideChoice(opt.id)}
-                      className={cn(
-                        'flex items-center justify-center gap-1.5 rounded-control border py-2 text-xs font-semibold transition-colors',
-                        sideChoice === opt.id
-                          ? 'border-accentPrimary bg-accentPrimary/15 text-white'
-                          : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
-                      )}
-                    >
-                      {opt.id === 'random' && <Shuffle className="h-3.5 w-3.5" />}
-                      <span>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 flex flex-col">
+          {status === 'setup' && (() => {
+            const activePreset =
+              BOT_ELO_PRESETS.reduce((best, cur) =>
+                Math.abs(cur.elo - targetElo) < Math.abs(best.elo - targetElo) ? cur : best
+              );
+            const activeTc =
+              BOT_TIME_CONTROLS.find((t) => t.id === timeControlId) ?? BOT_TIME_CONTROLS[0]!;
+            const timeGroups = [
+              { id: 'untimed', label: 'No Clock', icon: Clock, color: 'text-textSecondary' },
+              { id: 'bullet', label: 'Bullet', icon: Flame, color: 'text-[#e6912c]' },
+              { id: 'blitz', label: 'Blitz', icon: Zap, color: 'text-[#f5c242]' },
+              { id: 'rapid', label: 'Rapid', icon: Timer, color: 'text-[#81b64c]' },
+            ] as const;
+            const categoryControls = BOT_TIME_CONTROLS.filter(
+              (t) => t.category === activeTc.category
+            );
 
-              {/* Elo Presets */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
-                    Bot Difficulty (Elo)
-                  </span>
-                  <span className="font-mono text-xs font-bold text-accentPrimary">
-                    {targetElo}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  {BOT_ELO_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setTargetElo(preset.elo)}
-                      className={cn(
-                        'rounded-control border p-2 text-left transition-colors',
-                        targetElo === preset.elo
-                          ? 'border-accentPrimary bg-accentPrimary/15 text-white'
-                          : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
-                      )}
-                    >
-                      <div className="flex items-center justify-between text-xs font-bold">
-                        <span>{preset.label}</span>
-                        <span className="font-mono text-[11px] text-accentPrimary">
-                          {preset.elo}
+            return (
+              <div className="flex flex-1 flex-col justify-between gap-5">
+                <div className="space-y-5">
+                  {/* Opponent Identity Banner */}
+                  <div className="flex items-center gap-3.5 border-b border-borderSubtle/70 pb-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#81b64c]/15 text-[#81b64c]">
+                      <Bot className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-base font-bold text-white">Stockfish 19</span>
+                        <span className="rounded bg-[#302e2b] px-2 py-0.5 font-mono text-xs font-bold text-[#81b64c]">
+                          {targetElo}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate text-[10px] text-textSecondary">
-                        {preset.description}
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                      <p className="mt-0.5 truncate text-xs text-textSecondary">
+                        {activePreset.label} • {activePreset.description}
+                      </p>
+                    </div>
+                  </div>
 
-                <div className="pt-2">
-                  <input
-                    aria-label="Custom Elo slider"
-                    type="range"
-                    min={400}
-                    max={3200}
-                    step={50}
-                    value={targetElo}
-                    onChange={(e) => setTargetElo(Number(e.target.value))}
-                    className="w-full accent-accentPrimary"
-                  />
-                  <div className="flex justify-between font-mono text-[10px] text-textSecondary">
-                    <span>400</span>
-                    <span>1400</span>
-                    <span>2400</span>
-                    <span>3200+</span>
+                  {/* Elo Slider + Compact Quick Ticks */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-textSecondary">Strength</span>
+                      <span className="font-mono text-xs text-white">{targetElo} Elo</span>
+                    </div>
+                    <input
+                      aria-label="Custom Elo slider"
+                      type="range"
+                      min={400}
+                      max={3200}
+                      step={50}
+                      value={targetElo}
+                      onChange={(e) => setTargetElo(Number(e.target.value))}
+                      className="w-full accent-[#81b64c] cursor-pointer"
+                    />
+                    <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                      {[
+                        { label: 'Beginner', elo: 800 },
+                        { label: 'Club', elo: 1400 },
+                        { label: 'Master', elo: 2400 },
+                        { label: 'Max', elo: 3200 },
+                      ].map((tier) => (
+                        <button
+                          key={tier.elo}
+                          type="button"
+                          onClick={() => setTargetElo(tier.elo)}
+                          className={cn(
+                            'rounded py-1.5 text-[11px] font-semibold transition-colors',
+                            targetElo === tier.elo
+                              ? 'bg-[#302e2b] text-white'
+                              : 'bg-transparent text-textSecondary hover:bg-[#2a2926] hover:text-white'
+                          )}
+                        >
+                          {tier.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Time Control: Segmented Category + Sub-options */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-textSecondary">Time Control</div>
+                    <div className="grid grid-cols-4 rounded-lg bg-[#181715] p-1">
+                      {timeGroups.map(({ id, label, icon: Icon, color }) => {
+                        const selected = activeTc.category === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => {
+                              const first = BOT_TIME_CONTROLS.find((t) => t.category === id);
+                              if (first) setTimeControl(first.id);
+                            }}
+                            className={cn(
+                              'flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-colors',
+                              selected
+                                ? 'bg-[#302e2b] text-white shadow-sm'
+                                : 'text-textSecondary hover:text-white'
+                            )}
+                          >
+                            <Icon className={cn('h-3.5 w-3.5', selected ? color : 'text-textSecondary')} />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {categoryControls.length > 1 && (
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {categoryControls.map((tc) => (
+                          <button
+                            key={tc.id}
+                            type="button"
+                            onClick={() => setTimeControl(tc.id)}
+                            className={cn(
+                              'rounded-md py-1.5 font-mono text-xs font-semibold transition-colors',
+                              timeControlId === tc.id
+                                ? 'bg-[#81b64c]/20 text-[#81b64c]'
+                                : 'bg-[#181715] text-textSecondary hover:bg-[#2a2926] hover:text-white'
+                            )}
+                          >
+                            {tc.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Side Selector: Clean Segmented Pill */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-textSecondary">I Play As</div>
+                    <div className="grid grid-cols-3 rounded-lg bg-[#181715] p-1">
+                      {(
+                        [
+                          { id: 'w', label: 'White', swatch: 'bg-[#f4f3ef]' },
+                          { id: 'random', label: 'Random', swatch: null },
+                          { id: 'b', label: 'Black', swatch: 'bg-[#403d39] border border-[#57544f]' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSideChoice(opt.id)}
+                          className={cn(
+                            'flex items-center justify-center gap-2 rounded-md py-2 text-xs font-semibold transition-colors',
+                            sideChoice === opt.id
+                              ? 'bg-[#302e2b] text-white shadow-sm'
+                              : 'text-textSecondary hover:text-white'
+                          )}
+                        >
+                          {opt.swatch ? (
+                            <span className={cn('h-3.5 w-3.5 rounded-[3px]', opt.swatch)} />
+                          ) : (
+                            <Shuffle className="h-3.5 w-3.5" />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <Button
-                className="w-full"
-                onClick={() => startMatch(sideChoice, targetElo)}
-              >
-                <Play className="h-4 w-4" />
-                <span>Start Match</span>
-              </Button>
-            </Card>
-          )}
+                {/* Primary Play CTA */}
+                <button
+                  type="button"
+                  onClick={() => startMatch(sideChoice, targetElo)}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#81b64c] py-3.5 text-base font-bold text-white shadow-[0_4px_0_0_#5d8734] transition-all hover:bg-[#95c95e] active:translate-y-0.5"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>Play</span>
+                </button>
+              </div>
+            );
+          })()}
 
           {status !== 'setup' && (
             <div className="flex h-full flex-col gap-3">
