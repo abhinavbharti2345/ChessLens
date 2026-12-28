@@ -1,0 +1,204 @@
+import { normalizeFen, uciListToSan } from '@chesslens/chess-core';
+import {
+  buildGoDepthCommand,
+  buildPositionFenCommand,
+  buildSetOptionCommand,
+  parseBestMoveLine,
+  parseUciInfoLine,
+  type EngineAnalysisOptions,
+  type IEngineAdapter,
+} from '@chesslens/engine-core';
+import type { EngineVariant, EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
+
+const WORKER_PATHS: Record<EngineVariant, Record<'wasm-mt' | 'wasm-st', string>> = {
+  lite: {
+    'wasm-mt': '/engines/stockfish-19-lite.js',
+    'wasm-st': '/engines/stockfish-19-lite-single.js',
+  },
+  full: {
+    'wasm-mt': '/engines/stockfish-19.js',
+    'wasm-st': '/engines/stockfish-19-single.js',
+  },
+};
+
+export class StockfishWasmAdapter implements IEngineAdapter {
+  private worker: Worker | null = null;
+  private isInitialized = false;
+  private activeAbort: (() => void) | null = null;
+
+  constructor(
+    public readonly variant: 'wasm-mt' | 'wasm-st',
+    public readonly engineVariant: EngineVariant = 'lite'
+  ) {}
+
+  async init(): Promise<void> {
+    if (this.isInitialized && this.worker) return;
+
+    const scriptUrl = WORKER_PATHS[this.engineVariant][this.variant];
+    this.worker = new Worker(scriptUrl);
+
+    await new Promise<void>((resolve, reject) => {
+      if (!this.worker) {
+        reject(new Error('Worker failed to instantiate'));
+        return;
+      }
+
+      const timeout = window.setTimeout(() => {
+        reject(new Error('Stockfish WASM initialization timed out'));
+      }, 30_000);
+
+      const onMessage = (ev: MessageEvent<string>) => {
+        const line = typeof ev.data === 'string' ? ev.data : String(ev.data);
+        if (line === 'uciok') {
+          this.worker?.postMessage('isready');
+        } else if (line === 'readyok') {
+          window.clearTimeout(timeout);
+          this.worker?.removeEventListener('message', onMessage);
+          this.isInitialized = true;
+          resolve();
+        }
+      };
+
+      const onError = (err: ErrorEvent) => {
+        window.clearTimeout(timeout);
+        this.worker?.removeEventListener('message', onMessage);
+        reject(new Error(err.message || 'Stockfish Worker error'));
+      };
+
+      this.worker.addEventListener('message', onMessage);
+      this.worker.addEventListener('error', onError, { once: true });
+      this.worker.postMessage('uci');
+    });
+  }
+
+  async analyzePosition(
+    fen: string,
+    options: EngineAnalysisOptions,
+    onProgress?: (partial: PrincipalVariation[]) => void,
+    signal?: AbortSignal
+  ): Promise<EvalResult> {
+    if (!this.worker || !this.isInitialized) {
+      await this.init();
+    }
+    const worker = this.worker!;
+
+    // Cancel any previous in-flight search
+    this.stop();
+
+    const sideToMove: Side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+    const pvMap = new Map<number, PrincipalVariation>();
+    let lastEmit = 0;
+
+    return new Promise<EvalResult>((resolve, reject) => {
+      let settled = false;
+
+      const cleanup = () => {
+        worker.removeEventListener('message', onMessage);
+        signal?.removeEventListener('abort', onAbort);
+        this.activeAbort = null;
+      };
+
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        worker.postMessage('stop');
+        cleanup();
+        reject(new DOMException('Analysis aborted', 'AbortError'));
+      };
+
+      this.activeAbort = onAbort;
+
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      const buildSortedLines = (): PrincipalVariation[] =>
+        Array.from(pvMap.values()).sort((a, b) => a.multipv - b.multipv);
+
+      const onMessage = (ev: MessageEvent<string>) => {
+        if (settled) return;
+        const line = typeof ev.data === 'string' ? ev.data : String(ev.data);
+
+        if (line.startsWith('info ')) {
+          const parsed = parseUciInfoLine(line, sideToMove);
+          if (parsed && parsed.score && parsed.pvUci && parsed.pvUci.length > 0) {
+            const multipv = parsed.multipv ?? 1;
+            const pvUci = parsed.pvUci;
+            pvMap.set(multipv, {
+              multipv,
+              depth: parsed.depth ?? 0,
+              score: parsed.score,
+              pvUci,
+              pvSan: uciListToSan(fen, pvUci.slice(0, 8)),
+              nodes: parsed.nodes ?? 0,
+              nps: parsed.nps ?? 0,
+            });
+
+            const now = performance.now();
+            if (onProgress && now - lastEmit >= 100) {
+              lastEmit = now;
+              onProgress(buildSortedLines());
+            }
+          }
+          return;
+        }
+
+        const bestMoveUci = parseBestMoveLine(line);
+        if (bestMoveUci) {
+          settled = true;
+          cleanup();
+          const lines = buildSortedLines();
+          const bestMoveSan =
+            lines[0]?.pvSan[0] ?? uciListToSan(fen, [bestMoveUci])[0] ?? bestMoveUci;
+
+          resolve({
+            fen,
+            normalizedFen: normalizeFen(fen),
+            depth: lines[0]?.depth ?? options.depth,
+            lines,
+            bestMoveUci,
+            bestMoveSan,
+            timestamp: Date.now(),
+            source: this.variant,
+          });
+        }
+      };
+
+      worker.addEventListener('message', onMessage);
+
+      if (this.variant === 'wasm-mt' && options.threads) {
+        worker.postMessage(buildSetOptionCommand('Threads', options.threads));
+      }
+      if (options.hashMb) {
+        worker.postMessage(buildSetOptionCommand('Hash', options.hashMb));
+      }
+      worker.postMessage(
+        buildSetOptionCommand('UCI_LimitStrength', options.limitStrength ? 'true' : 'false')
+      );
+      if (options.limitStrength && options.uciElo !== undefined) {
+        worker.postMessage(buildSetOptionCommand('UCI_Elo', options.uciElo));
+      }
+      worker.postMessage(buildSetOptionCommand('Skill Level', options.skillLevel ?? 20));
+      worker.postMessage(buildSetOptionCommand('MultiPV', options.multipv));
+      worker.postMessage(buildPositionFenCommand(fen));
+      worker.postMessage(buildGoDepthCommand(options.depth));
+    });
+  }
+
+  stop(): void {
+    if (this.activeAbort) {
+      this.activeAbort();
+    } else {
+      this.worker?.postMessage('stop');
+    }
+  }
+
+  dispose(): void {
+    this.stop();
+    this.worker?.terminate();
+    this.worker = null;
+    this.isInitialized = false;
+  }
+}

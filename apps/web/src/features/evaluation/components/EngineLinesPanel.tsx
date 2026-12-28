@@ -1,0 +1,91 @@
+import { Cpu, Pause, Play } from 'lucide-react';
+import { formatEngineScore } from '@chesslens/engine-core';
+import { Button } from '@/components/ui/Button';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { cn } from '@/utils/cn';
+import { useEngineStore } from '../store/useEngineStore';
+
+export function EngineLinesPanel() {
+  const { status, capabilities, liveLines, currentEval, error, autoAnalyze, setAutoAnalyze } =
+    useEngineStore();
+  const { depth: targetDepth } = useSettingsStore();
+
+  const displayDepth = liveLines[0]?.depth ?? currentEval?.depth ?? 0;
+
+  return (
+    <div className="space-y-2 rounded-control border border-borderSubtle bg-[#21201d] p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs">
+          <Cpu className="h-3.5 w-3.5 text-accentPrimary" />
+          <span className="font-semibold text-white">Analysis</span>
+          <span className="text-[11px] text-textSecondary font-mono">
+            depth={status === 'analyzing' ? `${displayDepth}/${targetDepth}` : displayDepth || targetDepth} | Stockfish 19 Lite
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-mono text-textSecondary">
+            {capabilities.activeVariant === 'wasm-mt'
+              ? `${capabilities.recommendedThreads}T`
+              : '1T'}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-6 w-6 p-0"
+            onClick={() => setAutoAnalyze(!autoAnalyze)}
+            aria-label={autoAnalyze ? 'Pause engine' : 'Resume engine'}
+          >
+            {autoAnalyze ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+          </Button>
+        </div>
+      </div>
+
+      {error && <p className="text-xs text-classification-blunder">{error}</p>}
+
+      {liveLines.length === 0 ? (
+        <p className="text-xs text-textSecondary">
+          {status === 'initializing'
+            ? 'Loading Stockfish 19 WASM...'
+            : autoAnalyze
+              ? 'Evaluating position...'
+              : 'Engine paused.'}
+        </p>
+      ) : (
+        <div className="divide-y divide-borderSubtle/50">
+          {liveLines.slice(0, 3).map((line) => {
+            const isPositive =
+              line.score.type === 'mate' ? line.score.value > 0 : line.score.value >= 0;
+            const isBest = line.multipv === 1;
+            return (
+              <div
+                key={line.multipv}
+                className={cn(
+                  'flex items-center gap-2 py-1.5 text-xs',
+                  isBest && 'border-l-2 border-accentPrimary pl-1.5'
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-12 shrink-0 rounded-[3px] px-1.5 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums',
+                    isPositive ? 'bg-[#ffffff] text-[#262522]' : 'bg-[#403d39] text-[#ffffff]'
+                  )}
+                >
+                  {formatEngineScore(line.score)}
+                </span>
+                {isBest && (
+                  <span className="shrink-0 rounded bg-accentPrimary/20 px-1 py-0.5 text-[9px] font-bold uppercase text-accentSecondary">
+                    Best
+                  </span>
+                )}
+                <span className="truncate font-mono text-[12px] text-[#e5e4e0]">
+                  {line.pvSan.length > 0 ? line.pvSan.join(' ') : line.pvUci.slice(0, 6).join(' ')}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

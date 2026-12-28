@@ -1,0 +1,36 @@
+filters:
+  and:
+    - 'file.inFolder("docs")'
+    - 'file.ext == "md"'
+
+properties:
+  file.name:
+    displayName: "Document"
+  type:
+    displayName: "Type"
+  domain:
+    displayName: "Domain"
+  status:
+    displayName: "Status"
+  updated:
+    displayName: "Updated"
+
+views:
+  - type: table
+    name: "All Documentation"
+    order:
+      - file.name
+      - type
+      - domain
+      - status
+      - updated
+
+  - type: cards
+    name: "By Domain"
+    groupBy:
+      property: domain
+      direction: ASC
+    order:
+      - file.name
+      - type
+      - status

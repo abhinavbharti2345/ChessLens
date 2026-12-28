@@ -1,0 +1,42 @@
+:root {
+  /* Core Surfaces (Deep Dark Black Theme) */
+  --bg-canvas: #0a0a0a;
+  --bg-sidebar: #111111;
+  --bg-surface: #141414;
+  --bg-elevated: #1f1f1f;
+  --bg-recessed: #0e0e0e;
+  --border-subtle: #262626;
+
+  /* Typography */
+  --text-primary: #ffffff;
+  --text-secondary: #a3a3a3;
+
+  /* Brand & Engine Accents */
+  --accent-primary: #81b64c;
+  --accent-secondary: #95cc5e;
+
+  /* Evaluation Bar */
+  --eval-white: #ffffff;
+  --eval-black: #2e2e2e;
+
+  /* Classic Green & Cream Chessboard */
+  --board-light: #eeeed2;
+  --board-dark: #769656;
+
+  /* Move Classification Colors */
+  --cls-brilliant: #26c2a3;
+  --cls-great: #5c8bb0;
+  --cls-best: #81b64c;
+  --cls-excellent: #96bc4b;
+  --cls-good: #989795;
+  --cls-book: #a88865;
+  --cls-inaccuracy: #f0c15c;
+  --cls-mistake: #e6912c;
+  --cls-blunder: #ca3431;
+  --cls-forced: #7c6bc4;
+
+  /* Radii & Shadows */
+  --radius-card: 0.5rem;
+  --radius-control: 0.375rem;
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.65);
+}

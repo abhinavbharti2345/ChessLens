@@ -1,0 +1,51 @@
+---
+type: moc
+project: ChessLens
+domain: Index
+status: specification
+updated: 2026-12-28
+---
+
+# ChessLens Documentation Index
+
+> [!info] Project Status
+> **Architecture & Planning Complete (Pre-Implementation)** — Last Updated: `2026-12-28`
+
+Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source, privacy-first chess analysis and AI coaching platform powered by **Stockfish** (WASM & optional native) and **Qwen3 8B** via **Ollama**.
+
+---
+
+## Visual Maps & Views
+
+- **Architecture & Docs Map:** [[ChessLens Architecture.canvas|ChessLens Architecture Canvas]]
+- **Documentation Database:** [[ChessLens Docs.base|ChessLens Docs Base]]
+
+---
+
+## Documentation Directory
+
+| Document | Description |
+|---|---|
+| [[PROJECT_OVERVIEW]] | Vision, problem statement, core principles, target personas, and non-goals |
+| [[PROJECT_STRUCTURE]] | Monorepo directory tree, module boundaries, naming conventions, and extension guide |
+| [[TECH_STACK]] | Verified technology stack, React 19 compatibility, GPL-3.0 licensing, and open decisions |
+| [[SYSTEM_ARCHITECTURE]] | High-level Mermaid architecture, data flow diagrams, module boundaries, and AI provider abstraction |
+| [[FEATURE_SPECIFICATION]] | Detailed functional requirements for imports, analysis, coaching, and all 9 application pages |
+| [[UI_UX_GUIDELINES]] | Original dark visual identity, design tokens, wireframes, responsive layouts, and accessibility |
+| [[CHESS_ENGINE]] | Stockfish WASM/native integration, 4 performance presets, hardware detection, and COOP/COEP headers |
+| [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
+| [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
+| [[DATA_STORAGE]] | Local-first IndexedDB + Dexie.js schema, caching, LRU eviction, and backup/export |
+| [[API_SPECIFICATION]] | Optional FastAPI REST/SSE contracts and Chess.com/Lichess rate-limited client specs |
+| [[PERFORMANCE]] | Performance targets, Web Worker pooling, two-tier caching, and UI rendering optimizations |
+| [[TESTING_STRATEGY]] | Vitest, Playwright, and Pytest verification strategy, golden-game suite, and CI gates |
+| [[DEPLOYMENT]] | Static SPA & Docker Compose self-hosting, COOP/COEP headers, env vars, and security checklist |
+| [[DEVELOPMENT_ROADMAP]] | 9-phase implementation plan with deliverables, dependencies, and acceptance criteria |
+
+---
+
+## Single Source of Truth Conventions
+
+- **Evaluations & Math:** [[CHESS_ENGINE]] & [[ANALYSIS_ALGORITHMS]] are authoritative for score normalization, classification thresholds, and accuracy formulas.
+- **AI Contracts:** [[AI_COACH]] & [[API_SPECIFICATION]] are authoritative for prompt payloads and SSE endpoints.
+- **Unresolved Decisions:** Tracked explicitly in [[TECH_STACK#4. Unresolved Technical Decisions|TECH_STACK §4]].

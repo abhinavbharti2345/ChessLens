@@ -1,0 +1,187 @@
+{
+  "nodes": [
+    {
+      "id": "1000000000000001",
+      "type": "group",
+      "x": -80,
+      "y": -60,
+      "width": 1220,
+      "height": 860,
+      "label": "ChessLens Architecture & Documentation Map"
+    },
+    {
+      "id": "2000000000000001",
+      "type": "text",
+      "x": 380,
+      "y": -20,
+      "width": 320,
+      "height": 110,
+      "color": "5",
+      "text": "# ChessLens\nLocal-First Chess Analysis & AI Coaching\n\n[[README|Documentation Index]]"
+    },
+    {
+      "id": "3000000000000001",
+      "type": "file",
+      "x": -40,
+      "y": 140,
+      "width": 320,
+      "height": 160,
+      "color": "4",
+      "file": "docs/PROJECT_OVERVIEW.md"
+    },
+    {
+      "id": "3000000000000002",
+      "type": "file",
+      "x": 380,
+      "y": 140,
+      "width": 320,
+      "height": 160,
+      "color": "5",
+      "file": "docs/SYSTEM_ARCHITECTURE.md"
+    },
+    {
+      "id": "3000000000000003",
+      "type": "file",
+      "x": 780,
+      "y": 140,
+      "width": 320,
+      "height": 160,
+      "color": "6",
+      "file": "docs/TECH_STACK.md"
+    },
+    {
+      "id": "3000000000000004",
+      "type": "file",
+      "x": -40,
+      "y": 350,
+      "width": 320,
+      "height": 160,
+      "color": "4",
+      "file": "docs/CHESS_ENGINE.md"
+    },
+    {
+      "id": "3000000000000005",
+      "type": "file",
+      "x": 380,
+      "y": 350,
+      "width": 320,
+      "height": 160,
+      "color": "4",
+      "file": "docs/ANALYSIS_ALGORITHMS.md"
+    },
+    {
+      "id": "3000000000000006",
+      "type": "file",
+      "x": 780,
+      "y": 350,
+      "width": 320,
+      "height": 160,
+      "color": "1",
+      "file": "docs/AI_COACH.md"
+    },
+    {
+      "id": "3000000000000007",
+      "type": "file",
+      "x": -40,
+      "y": 560,
+      "width": 320,
+      "height": 160,
+      "color": "3",
+      "file": "docs/DATA_STORAGE.md"
+    },
+    {
+      "id": "3000000000000008",
+      "type": "file",
+      "x": 380,
+      "y": 560,
+      "width": 320,
+      "height": 160,
+      "color": "2",
+      "file": "docs/UI_UX_GUIDELINES.md"
+    },
+    {
+      "id": "3000000000000009",
+      "type": "file",
+      "x": 780,
+      "y": 560,
+      "width": 320,
+      "height": 160,
+      "color": "6",
+      "file": "docs/DEVELOPMENT_ROADMAP.md"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e000000000000001",
+      "fromNode": "2000000000000001",
+      "fromSide": "bottom",
+      "toNode": "3000000000000002",
+      "toSide": "top",
+      "label": "Architecture"
+    },
+    {
+      "id": "e000000000000002",
+      "fromNode": "3000000000000001",
+      "fromSide": "right",
+      "toNode": "3000000000000002",
+      "toSide": "left",
+      "label": "Principles"
+    },
+    {
+      "id": "e000000000000003",
+      "fromNode": "3000000000000002",
+      "fromSide": "right",
+      "toNode": "3000000000000003",
+      "toSide": "left",
+      "label": "Stack"
+    },
+    {
+      "id": "e000000000000004",
+      "fromNode": "3000000000000002",
+      "fromSide": "bottom",
+      "toNode": "3000000000000004",
+      "toSide": "top",
+      "label": "Stockfish"
+    },
+    {
+      "id": "e000000000000005",
+      "fromNode": "3000000000000004",
+      "fromSide": "right",
+      "toNode": "3000000000000005",
+      "toSide": "left",
+      "label": "Evaluations"
+    },
+    {
+      "id": "e000000000000006",
+      "fromNode": "3000000000000005",
+      "fromSide": "right",
+      "toNode": "3000000000000006",
+      "toSide": "left",
+      "label": "Context Payload"
+    },
+    {
+      "id": "e000000000000007",
+      "fromNode": "3000000000000005",
+      "fromSide": "bottom",
+      "toNode": "3000000000000007",
+      "toSide": "top",
+      "label": "Persist"
+    },
+    {
+      "id": "e000000000000008",
+      "fromNode": "3000000000000005",
+      "fromSide": "bottom",
+      "toNode": "3000000000000008",
+      "toSide": "top",
+      "label": "Render"
+    },
+    {
+      "id": "e000000000000009",
+      "fromNode": "3000000000000006",
+      "fromSide": "bottom",
+      "toNode": "3000000000000009",
+      "toSide": "top",
+      "label": "Phases 1-9"
+    }
+  ]
+}

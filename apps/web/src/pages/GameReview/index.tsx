@@ -1,0 +1,539 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Bot, ChevronRight, Cpu, Play, SearchCode, Sparkles, Square as StopIcon, Star } from 'lucide-react';
+import type { MoveClassification } from '@chesslens/shared-types';
+import { ENGINE_PRESETS } from '@chesslens/shared-config';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import type { StoredGameRecord } from '@/database/db';
+import { getGameById, getLatestGame } from '@/database/gameRepository';
+import {
+  BoardPlaybackControls,
+  ChessboardPanel,
+  MoveList,
+  useBoardStore,
+  useResponsiveBoardSize,
+} from '@/features/chessboard';
+import { EngineLinesPanel, EvaluationBar, useEngineStore } from '@/features/evaluation';
+import {
+  AccuracySummaryCards,
+  ClassificationBadge,
+  EvaluationGraph,
+  ReviewSetupCard,
+  useGameReviewStore,
+} from '@/features/game-review';
+import { ReviewCoachCard } from '@/features/ai-coach';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { cn } from '@/utils/cn';
+
+type RightPanelTab = 'analysis' | 'review' | 'coach';
+
+export function GameReviewPage() {
+  const { gameId } = useParams();
+  const [game, setGame] = useState<StoredGameRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<RightPanelTab>('analysis');
+  const [showSetup, setShowSetup] = useState(false);
+  const { boardAreaRef, boardSize } = useResponsiveBoardSize({
+    reservedWidth: 40,
+    reservedHeight: 88,
+  });
+
+  const {
+    loadPgn,
+    orientation,
+    currentPly,
+    mainlineMoves,
+    variation,
+    goToPly,
+    nextMove,
+    setArrows,
+    getCurrentFen,
+    getLastMoveSquares,
+  } = useBoardStore();
+  const { capabilities, liveLines, currentEval, analyzeFen, stopAnalysis } = useEngineStore();
+  const { preset, engineVariant, depth, setPreset, setEngineVariant } = useSettingsStore();
+  const {
+    isAnalyzing,
+    progress,
+    analyzedPlies,
+    whiteAccuracy,
+    blackAccuracy,
+    whiteEPR,
+    blackEPR,
+    opening,
+    error: reviewError,
+    hydrateFromCache,
+    runFullAnalysis,
+    stopFullAnalysis,
+  } = useGameReviewStore();
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const load = async () => {
+      const record = gameId
+        ? await getGameById(Number(gameId))
+        : await getLatestGame();
+      if (!active) return;
+      if (record) {
+        setGame(record);
+        loadPgn(record.pgn, {
+          gameId: record.id,
+          orientation: record.userSide === 'b' ? 'black' : 'white',
+        });
+        await hydrateFromCache(record);
+        if (active && useGameReviewStore.getState().analyzedPlies.length === 0) {
+          setShowSetup(true);
+          setActiveTab('review');
+        } else if (active) {
+          setShowSetup(false);
+        }
+      } else {
+        setGame(null);
+      }
+      setLoading(false);
+    };
+    void load();
+    return () => {
+      active = false;
+      stopAnalysis();
+      stopFullAnalysis();
+    };
+  }, [gameId, loadPgn, hydrateFromCache, runFullAnalysis, stopAnalysis, stopFullAnalysis]);
+
+  const currentFen = getCurrentFen();
+  const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
+
+  useEffect(() => {
+    if (!game || isAnalyzing) return;
+
+    const atStartingSquare = currentPly === 0 && !variation;
+    const isReviewOrCoach = activeTab === 'review' || activeTab === 'coach';
+
+    if (showSetup || atStartingSquare) {
+      setArrows([]);
+      if (!showSetup) {
+        void analyzeFen(currentFen, { showArrows: false });
+      }
+      return;
+    }
+
+    if (isReviewOrCoach) {
+      void analyzeFen(currentFen, { showArrows: false });
+      if (
+        activePlyAnalysis &&
+        (activePlyAnalysis.classification === 'inaccuracy' ||
+          activePlyAnalysis.classification === 'mistake' ||
+          activePlyAnalysis.classification === 'blunder') &&
+        activePlyAnalysis.bestMoveUci.length >= 4
+      ) {
+        setArrows([
+          {
+            from: activePlyAnalysis.bestMoveUci.slice(0, 2) as Parameters<typeof setArrows>[0][number]['from'],
+            to: activePlyAnalysis.bestMoveUci.slice(2, 4) as Parameters<typeof setArrows>[0][number]['to'],
+            color: '#4ea832',
+            opacity: 0.9,
+            strokeWidth: 16,
+          },
+        ]);
+      } else {
+        setArrows([]);
+      }
+      return;
+    }
+
+    void analyzeFen(currentFen, { showArrows: true });
+  }, [
+    game,
+    currentFen,
+    currentPly,
+    variation,
+    activeTab,
+    showSetup,
+    isAnalyzing,
+    activePlyAnalysis,
+    analyzeFen,
+    setArrows,
+  ]);
+
+  const classificationsByPly = useMemo(() => {
+    const map: Record<number, MoveClassification> = {};
+    for (const p of analyzedPlies) {
+      map[p.ply] = p.classification;
+    }
+    return map;
+  }, [analyzedPlies]);
+
+  if (loading) {
+    return <p className="text-sm text-textSecondary">Loading game...</p>;
+  }
+
+  if (!game) {
+    return (
+      <Card className="max-w-xl space-y-4">
+        <h1 className="text-xl font-semibold">No Game Selected</h1>
+        <p className="text-sm text-textSecondary">
+          Import a game from Chess.com, Lichess, or a PGN file to start reviewing.
+        </p>
+        <Link to="/import">
+          <Button>Import a Game</Button>
+        </Link>
+      </Card>
+    );
+  }
+
+  const lastMoveSquares = getLastMoveSquares();
+  const activeSquareBadge =
+    activePlyAnalysis && lastMoveSquares
+      ? {
+          square: lastMoveSquares.to,
+          badge: <ClassificationBadge classification={activePlyAnalysis.classification} size={22} />,
+        }
+      : null;
+  const topScore =
+    activePlyAnalysis?.evalAfter ??
+    liveLines[0]?.score ??
+    currentEval?.lines[0]?.score ??
+    null;
+
+  const topPlayer =
+    orientation === 'white'
+      ? { name: game.blackName, elo: game.blackElo, color: 'b' as const }
+      : { name: game.whiteName, elo: game.whiteElo, color: 'w' as const };
+  const bottomPlayer =
+    orientation === 'white'
+      ? { name: game.whiteName, elo: game.whiteElo, color: 'w' as const }
+      : { name: game.blackName, elo: game.blackElo, color: 'b' as const };
+
+  return (
+    <div className="grid gap-3 lg:h-[calc(100vh-1rem)] lg:grid-cols-[minmax(0,1fr)_440px]">
+      {/* Center-Left Full-Height Board Workspace */}
+      <div ref={boardAreaRef} className="flex min-w-0 items-center justify-center">
+        <div className="flex flex-col gap-1.5">
+          {/* Top Player Banner aligned flush with chessboard */}
+          <div className="flex items-center justify-between pl-10 pr-0.5 py-0.5 text-xs">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  'inline-flex h-6 w-6 items-center justify-center rounded-[3px] border text-[11px] font-bold',
+                  topPlayer.color === 'w'
+                    ? 'bg-[#ffffff] text-[#262522] border-borderSubtle'
+                    : 'bg-[#403d39] text-white border-[#57544f]'
+                )}
+              >
+                {topPlayer.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="font-semibold text-white">{topPlayer.name}</span>
+              {topPlayer.elo && (
+                <span className="font-mono text-textSecondary">({topPlayer.elo})</span>
+              )}
+            </div>
+            <div className="rounded-[3px] bg-[#262522] px-2.5 py-0.5 font-mono text-xs font-bold text-textSecondary">
+              {game.result}
+            </div>
+          </div>
+
+          {/* Winning Chances Bar flush to chessboard */}
+          <div className="flex items-stretch gap-2">
+            <EvaluationBar score={topScore} orientation={orientation} />
+            <ChessboardPanel
+              boardWidth={boardSize}
+              showControlsBar={false}
+              squareBadge={activeSquareBadge}
+            />
+          </div>
+
+          {/* Bottom Player Banner aligned flush with chessboard */}
+          <div className="flex items-center justify-between pl-10 pr-0.5 py-0.5 text-xs">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  'inline-flex h-6 w-6 items-center justify-center rounded-[3px] border text-[11px] font-bold',
+                  bottomPlayer.color === 'w'
+                    ? 'bg-[#ffffff] text-[#262522] border-borderSubtle'
+                    : 'bg-[#403d39] text-white border-[#57544f]'
+                )}
+              >
+                {bottomPlayer.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="font-semibold text-white">{bottomPlayer.name}</span>
+              {bottomPlayer.elo && (
+                <span className="font-mono text-textSecondary">({bottomPlayer.elo})</span>
+              )}
+            </div>
+            {whiteAccuracy !== null && blackAccuracy !== null && (
+              <div className="flex items-center gap-2 font-mono text-[11px] text-textSecondary tabular-nums">
+                <span>W: {whiteAccuracy.toFixed(1)}%</span>
+                <span>B: {blackAccuracy.toFixed(1)}%</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Right-Hand Panel (#262522) — Exact Reference Proportions */}
+      <div className="flex min-h-0 flex-col justify-between rounded-card border border-borderSubtle bg-surface overflow-hidden">
+        {/* Top Header + 3-Tab Icon Bar */}
+        <div className="shrink-0 bg-[#21201d] border-b border-borderSubtle">
+          <div className="flex items-center justify-center gap-2 py-2 border-b border-borderSubtle/60">
+            <SearchCode className="h-4 w-4 text-accentPrimary" />
+            <span
+              className="text-sm font-bold text-white"
+              style={{ fontFamily: 'Montserrat, Inter, sans-serif' }}
+            >
+              Game Review
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3">
+            {(
+              [
+                { id: 'analysis', label: 'Analysis', icon: Cpu },
+                { id: 'review', label: 'Review', icon: Star },
+                { id: 'coach', label: 'Coach', icon: Bot },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors border-b-2',
+                  activeTab === id
+                    ? 'bg-[#262522] text-white border-accentPrimary'
+                    : 'text-textSecondary border-transparent hover:text-white'
+                )}
+              >
+                {id === 'review' ? (
+                  <span
+                    className={cn(
+                      'inline-flex h-4 w-4 items-center justify-center rounded-full text-[#21201d]',
+                      activeTab === 'review' ? 'bg-white' : 'bg-[#b3b1ad]'
+                    )}
+                  >
+                    <Star className="h-2.5 w-2.5 fill-current" />
+                  </span>
+                ) : (
+                  <Icon className="h-4 w-4" />
+                )}
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Engine Status & Analyze Bar */}
+        <div className="shrink-0 space-y-1.5 border-b border-borderSubtle px-3 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-textSecondary font-mono">
+              SF 19 {engineVariant === 'full' ? 'Full' : 'Lite'} | d={depth} |{' '}
+              {ENGINE_PRESETS[preset === 'custom' ? 'standard' : preset].label}
+            </span>
+
+            {isAnalyzing ? (
+              <Button size="sm" variant="secondary" onClick={stopFullAnalysis}>
+                <StopIcon className="h-3.5 w-3.5" />
+                <span>Stop ({progress}%)</span>
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setShowSetup(true);
+                  setActiveTab('review');
+                }}
+              >
+                <Play className="h-3.5 w-3.5" />
+                <span>{analyzedPlies.length > 0 ? 'Re-Analyze' : 'Analyze Game'}</span>
+              </Button>
+            )}
+          </div>
+
+          {isAnalyzing && (
+            <div className="h-1 w-full overflow-hidden rounded-full bg-[#21201d]">
+              <div
+                className="h-full bg-accentPrimary transition-all duration-200"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
+
+          {reviewError && <p className="text-xs text-classification-blunder">{reviewError}</p>}
+        </div>
+
+        {/* Middle Content Area */}
+        <div className="flex min-h-0 flex-1 flex-col p-2.5">
+          {activeTab === 'analysis' && (
+            <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+              <div className="shrink-0 space-y-2">
+                {activePlyAnalysis && (
+                  <div className="flex items-center justify-between gap-2 rounded-control border border-borderSubtle bg-[#21201d] px-2.5 py-1.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ClassificationBadge
+                        classification={activePlyAnalysis.classification}
+                        showLabel
+                        size={20}
+                      />
+                      <span className="font-mono font-semibold text-white truncate">
+                        {activePlyAnalysis.moveNumber}
+                        {activePlyAnalysis.side === 'w' ? '.' : '...'} {activePlyAnalysis.san}
+                      </span>
+                    </div>
+                    {(activePlyAnalysis.classification === 'inaccuracy' ||
+                      activePlyAnalysis.classification === 'mistake' ||
+                      activePlyAnalysis.classification === 'blunder') && (
+                      <span className="shrink-0 font-mono text-[11px] text-classification-best">
+                        Best: {activePlyAnalysis.bestMoveSan}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <EngineLinesPanel />
+
+                <div className="flex items-center justify-between rounded-control bg-[#21201d] px-2.5 py-1.5 text-xs border border-borderSubtle">
+                  <span className="truncate text-textSecondary">
+                    {opening ? `${opening.eco} ${opening.name}` : 'Opening Position'}
+                  </span>
+                  <span className="font-mono text-[11px] text-white shrink-0">
+                    {game.whiteName} – {game.blackName}
+                  </span>
+                </div>
+              </div>
+
+              <MoveList
+                classificationsByPly={classificationsByPly}
+                renderBadge={(cls) => <ClassificationBadge classification={cls} />}
+              />
+            </div>
+          )}
+
+          {activeTab === 'review' && (
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
+              {showSetup && !isAnalyzing ? (
+                <ReviewSetupCard
+                  plyCount={mainlineMoves.length}
+                  engineVariant={engineVariant}
+                  preset={preset}
+                  isMultiThreaded={capabilities.activeVariant === 'wasm-mt'}
+                  hasExistingReview={analyzedPlies.length > 0}
+                  onChangeEngineVariant={setEngineVariant}
+                  onChangePreset={setPreset}
+                  onStartReview={() => {
+                    setShowSetup(false);
+                    void runFullAnalysis(game);
+                  }}
+                  onCancel={() => setShowSetup(false)}
+                />
+              ) : (
+                <>
+                  {isAnalyzing && (
+                    <Card className="bg-[#21201d] text-xs text-textSecondary">
+                      Analyzing with Stockfish 19 {engineVariant === 'full' ? 'Full' : 'Lite'} (d=
+                      {depth})... <strong className="text-white">{progress}%</strong>
+                    </Card>
+                  )}
+
+                  <AccuracySummaryCards
+                    whiteName={game.whiteName}
+                    blackName={game.blackName}
+                    whiteAccuracy={whiteAccuracy}
+                    blackAccuracy={blackAccuracy}
+                    whiteEPR={whiteEPR}
+                    blackEPR={blackEPR}
+                    plies={analyzedPlies}
+                  />
+
+                  <EvaluationGraph
+                    plies={analyzedPlies}
+                    currentPly={currentPly}
+                    onSelectPly={goToPly}
+                  />
+
+                  {analyzedPlies.length === 0 && !isAnalyzing && (
+                    <Card className="bg-[#21201d] text-xs text-textSecondary">
+                      Click <strong>Analyze Game</strong> above to choose an engine model and start
+                      your review.
+                    </Card>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'coach' && (
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
+              {game.id !== undefined && (
+                <ReviewCoachCard
+                  gameId={game.id}
+                  whiteName={game.whiteName}
+                  blackName={game.blackName}
+                  result={game.result}
+                  whiteAccuracy={whiteAccuracy}
+                  blackAccuracy={blackAccuracy}
+                  analyzedPlies={analyzedPlies}
+                  activePly={activePlyAnalysis}
+                  isGameAnalyzing={isAnalyzing}
+                  principalVariations={liveLines}
+                  opening={opening}
+                  onJumpToPly={goToPly}
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Docked Bottom Controls (always visible) */}
+        <div className="shrink-0 space-y-1.5 border-t border-borderSubtle bg-[#21201d] p-2">
+          {analyzedPlies.length > 0 && !showSetup && !isAnalyzing && (
+            <div className="flex items-center gap-1.5">
+              {(() => {
+                const isKey = (c: MoveClassification) =>
+                  c === 'brilliant' ||
+                  c === 'great' ||
+                  c === 'inaccuracy' ||
+                  c === 'mistake' ||
+                  c === 'blunder';
+                const nextKey =
+                  analyzedPlies.find((p) => p.ply > currentPly && isKey(p.classification)) ??
+                  analyzedPlies.find((p) => isKey(p.classification));
+                return nextKey ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => goToPly(nextKey.ply)}
+                    title="Jump to next key moment"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-accentPrimary" />
+                    <span>Key Moment</span>
+                  </Button>
+                ) : null;
+              })()}
+
+              <Button
+                size="sm"
+                className="flex-1 font-bold"
+                onClick={nextMove}
+                disabled={!variation && currentPly >= mainlineMoves.length}
+              >
+                <span>{currentPly === 0 ? 'Start Review' : 'Next'}</span>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+
+          <BoardPlaybackControls />
+          <div className="flex items-center justify-around pt-0.5 text-xs font-semibold text-textSecondary">
+            <Link to="/import" className="hover:text-white">
+              + Import
+            </Link>
+            <Link to="/trainer" className="hover:text-white">
+              Puzzles
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

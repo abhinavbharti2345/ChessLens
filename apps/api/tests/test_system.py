@@ -1,0 +1,32 @@
+from unittest.mock import AsyncMock
+
+from fastapi.testclient import TestClient
+
+from app.api.v1 import system as system_router
+from app.main import app
+
+
+def test_shutdown_unloads_or_stops_ollama_and_schedules_exit(monkeypatch) -> None:
+    mock_ollama = AsyncMock(return_value={"ollama": "unloaded"})
+    exit_calls: list[bool] = []
+
+    monkeypatch.setattr(system_router, "handle_ollama_on_shutdown", mock_ollama)
+    monkeypatch.setattr(system_router, "schedule_process_exit", lambda: exit_calls.append(True))
+
+    client = TestClient(app)
+    res = client.post("/api/v1/system/shutdown", json={"ollama_action": "unload"})
+    assert res.status_code == 200
+    assert res.json() == {"status": "shutting_down", "ollama": "unloaded"}
+    assert exit_calls == [True]
+    mock_ollama.assert_awaited_once_with("unload", None)
+
+
+def test_start_ollama_endpoint(monkeypatch) -> None:
+    mock_start = AsyncMock(return_value={"status": "running", "already_running": False})
+    monkeypatch.setattr(system_router, "start_ollama_service", mock_start)
+
+    client = TestClient(app)
+    res = client.post("/api/v1/system/ollama/start")
+    assert res.status_code == 200
+    assert res.json() == {"status": "running", "already_running": False}
+    mock_start.assert_awaited_once()
