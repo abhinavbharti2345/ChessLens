@@ -242,16 +242,39 @@ export function PlayPage() {
                       <span className="font-semibold text-textSecondary">Strength</span>
                       <span className="font-mono text-xs text-white">{targetElo} Elo</span>
                     </div>
-                    <input
-                      aria-label="Custom Elo slider"
-                      type="range"
-                      min={400}
-                      max={3200}
-                      step={50}
-                      value={targetElo}
-                      onChange={(e) => setTargetElo(Number(e.target.value))}
-                      className="w-full accent-[#81b64c] cursor-pointer"
-                    />
+                    {(() => {
+                      const pct = ((targetElo - 400) / (3200 - 400)) * 100;
+                      return (
+                        <div className="relative flex h-6 items-center">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#181715]">
+                            <div
+                              className="h-full rounded-full bg-[#81b64c] transition-[width] duration-75"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <div
+                            className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 rounded-full border-2 border-[#81b64c] bg-white shadow-md transition-[left] duration-75"
+                            style={{ left: `${pct}%` }}
+                          />
+                          <input
+                            aria-label="Custom Elo slider"
+                            type="range"
+                            min={400}
+                            max={3200}
+                            step={50}
+                            value={targetElo}
+                            onChange={(e) => setTargetElo(Number(e.target.value))}
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
+                        </div>
+                      );
+                    })()}
+                    <div className="flex justify-between font-mono text-[10px] text-textSecondary">
+                      <span>400</span>
+                      <span>1400</span>
+                      <span>2400</span>
+                      <span>3200</span>
+                    </div>
                     <div className="grid grid-cols-4 gap-1.5 pt-0.5">
                       {[
                         { label: 'Beginner', elo: 800 },
