@@ -72,4 +72,60 @@ describe('usePlayBotStore board sync', () => {
     expect(usePlayBotStore.getState().resultReason).toBe('White ran out of time');
     expect(usePlayBotStore.getState().whiteTimeMs).toBe(0);
   });
+
+  it('cancels pending bot search and artificial delay on quit, resign, and takeback', async () => {
+    vi.spyOn(StockfishWasmAdapter.prototype, 'init').mockResolvedValue(undefined);
+    const analyzeSpy = vi
+      .spyOn(StockfishWasmAdapter.prototype, 'analyzePosition')
+      .mockResolvedValue({
+        fen: STANDARD_START_FEN,
+        normalizedFen: STANDARD_START_FEN,
+        depth: 10,
+        bestMoveUci: 'e2e4',
+        bestMoveSan: 'e4',
+        timestamp: 0,
+        source: 'wasm-st',
+        lines: [
+          {
+            multipv: 1,
+            depth: 10,
+            nodes: 100,
+            nps: 1000,
+            score: { type: 'cp', value: 25 },
+            pvUci: ['e2e4'],
+            pvSan: ['e4'],
+          },
+        ],
+      });
+
+    // Quit while bot is thinking/delaying
+    usePlayBotStore
+      .getState()
+      .startMatch('b', 2000, 'rapid_10_0', { thinkingSpeed: 'human', seed: 7 });
+    await Promise.resolve();
+    usePlayBotStore.getState().resetToSetup();
+    expect(usePlayBotStore.getState().status).toBe('setup');
+    expect(usePlayBotStore.getState().isBotThinking).toBe(false);
+    expect(useBoardStore.getState().mainlineMoves).toHaveLength(0);
+
+    // Resign while bot is thinking
+    usePlayBotStore
+      .getState()
+      .startMatch('b', 1800, 'blitz_3_2', { thinkingSpeed: 'human', seed: 7 });
+    await Promise.resolve();
+    usePlayBotStore.getState().resign();
+    expect(usePlayBotStore.getState().status).toBe('finished');
+    expect(usePlayBotStore.getState().isBotThinking).toBe(false);
+
+    // Takeback while bot is thinking after player's move
+    usePlayBotStore
+      .getState()
+      .startMatch('w', 1800, 'rapid_10_0', { thinkingSpeed: 'human', seed: 7 });
+    expect(usePlayBotStore.getState().handlePlayerMove('e2', 'e4')).toBe(true);
+    await Promise.resolve();
+    expect(analyzeSpy).toHaveBeenCalled();
+    usePlayBotStore.getState().takeback();
+    expect(usePlayBotStore.getState().isBotThinking).toBe(false);
+    expect(useBoardStore.getState().mainlineMoves).toHaveLength(0);
+  });
 });

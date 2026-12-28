@@ -156,3 +156,23 @@ export interface EvalResult {
 
 > [!note] Score Normalization Rule
 > Stockfish's UCI `score` is always from the **side-to-move's** perspective. `EngineManager` immediately normalizes all scores to **White's perspective** (`+` favors White, `-` favors Black) upon parsing so all downstream classification, eval bar, and graph math remain consistent.
+
+---
+
+## 5. Humanized Bot Engine V2 (Play vs Stockfish)
+
+The **Play vs Stockfish** feature (`apps/web/src/features/play-bot/`) uses Stockfish 19 Lite exclusively for move generation and evaluation, layered with deterministic humanization:
+
+1. **Strength Calibration (No Double-Weakening):**
+   - `1320–3189` Elo: Uses Stockfish native `UCI_LimitStrength = true` with `UCI_Elo` and `Skill Level = 20`. `MultiPV = 3` is requested so complexity and tie-breaking (`<= 18 cp`) work without weakening the target Elo.
+   - `< 1320` Elo: Uses `Skill Level` (`0–6`), calibrated search depth (`2–6`), and weighted MultiPV sampling across `humanizeTopN` lines.
+   - `3190+` Elo: Full Stockfish 19 Lite strength (`Skill Level = 20`, `depth = 18`).
+2. **Position Complexity Detection (`complexity.ts`):**
+   - Classifies every position into `forced`, `obvious_recapture`, `familiar_opening`, `quiet`, `tactical`, or `critical` using MultiPV eval gaps (`PV1 - PV2`), mate threats, checks/captures, king safety heuristics, legal-move count, and game phase (`opening`, `middlegame`, `endgame`).
+3. **Dynamic Clock Budgeting (`clockBudget.ts`):**
+   - Estimates remaining moves, reserves an execution/render buffer (`140–220 ms`), and scales per-move budget by position complexity and time-control category (`bullet`, `blitz`, `rapid`, `untimed`).
+   - Passes `movetimeMs` into `StockfishWasmAdapter` (`go depth <d> movetime <ms>`) so searches are strictly bounded by available clock budget.
+4. **Personalities & Thinking Speeds (`candidateSelection.ts`, `constants.ts`):**
+   - **Personalities:** `balanced`, `aggressive`, `defensive`, `tactical`, and `positional` (affecting opening preferences, narrow-tolerance tie-breaking, and thinking rhythm).
+   - **Thinking Speeds:** `human` (default), `fast` (`~0.42x`), and `instant` (`0 ms` artificial delay), all abortable on quit, resign, takeback, or restart.
+   - **Seeded RNG (`rng.ts`):** Optional `seed` parameter for deterministic testing and reproducible matches.

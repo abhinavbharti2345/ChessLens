@@ -5,11 +5,17 @@ import { saveGame } from '@/database/gameRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
 import {
+  BOT_TIME_CONTROLS,
   computeBotThinkDelayMs,
   getBotConfigForElo,
   getTimeControlById,
+  type BotThinkingSpeed,
   type BotTimeControlId,
 } from '../constants';
+import { allocateBotClockBudget } from '../clockBudget';
+import { analyzeBotPositionComplexity, detectGamePhase } from '../complexity';
+import { selectBotCandidateMove, type BotPersonality } from '../candidateSelection';
+import { createSeededRng } from '../rng';
 
 export type BotMatchStatus = 'setup' | 'playing' | 'finished';
 
@@ -18,6 +24,8 @@ interface PlayBotState {
   playerSide: Side;
   targetElo: number;
   timeControlId: BotTimeControlId;
+  personality: BotPersonality;
+  thinkingSpeed: BotThinkingSpeed;
   whiteTimeMs: number | null;
   blackTimeMs: number | null;
   activeClockSide: Side | null;
@@ -29,7 +37,14 @@ interface PlayBotState {
 
   setTargetElo: (elo: number) => void;
   setTimeControl: (id: BotTimeControlId) => void;
-  startMatch: (sideChoice: Side | 'random', elo: number, timeControlId?: BotTimeControlId) => void;
+  setPersonality: (personality: BotPersonality) => void;
+  setThinkingSpeed: (speed: BotThinkingSpeed) => void;
+  startMatch: (
+    sideChoice: Side | 'random',
+    elo: number,
+    timeControlId?: BotTimeControlId,
+    options?: { personality?: BotPersonality; thinkingSpeed?: BotThinkingSpeed; seed?: number }
+  ) => void;
   tickClock: (elapsedMs: number) => void;
   handlePlayerMove: (from: Square, to: Square, promotion?: 'q' | 'r' | 'b' | 'n') => boolean;
   takeback: () => void;
@@ -40,6 +55,7 @@ interface PlayBotState {
 let botAdapter: StockfishWasmAdapter | null = null;
 let activeChess = new Chess();
 let botAbortController: AbortController | null = null;
+let matchRng: () => number = Math.random;
 
 function waitAbortable(ms: number, signal: AbortSignal): Promise<void> {
   if (ms <= 0 || signal.aborted) return Promise.resolve();
@@ -120,9 +136,27 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
   set({ isBotThinking: true, error: null });
 
   const thinkStartMs = Date.now();
-  const plyBeforeMove = activeChess.history().length;
+  const historyVerbose = activeChess.history({ verbose: true });
+  const plyBeforeMove = historyVerbose.length;
+  const lastOpponentMove = historyVerbose.length > 0 ? historyVerbose[historyVerbose.length - 1]! : null;
   const verboseMoves = activeChess.moves({ verbose: true });
   const inCheckBeforeMove = activeChess.inCheck();
+
+  const botSideForClock: Side = playerSide === 'w' ? 'b' : 'w';
+  const preState = get();
+  const preBotRemainingMs =
+    botSideForClock === 'w' ? preState.whiteTimeMs : preState.blackTimeMs;
+  const preTc = getTimeControlById(preState.timeControlId);
+  const prePhase = detectGamePhase(activeChess, plyBeforeMove);
+  const preBudget = allocateBotClockBudget({
+    remainingMs: preBotRemainingMs,
+    incrementMs: preTc.incrementMs,
+    timeControlId: preState.timeControlId,
+    ply: plyBeforeMove,
+    gamePhase: prePhase,
+    situation: verboseMoves.length <= 1 ? 'forced' : inCheckBeforeMove ? 'tactical' : 'quiet',
+    complexityScore: inCheckBeforeMove ? 0.6 : 0.35,
+  });
 
   try {
     const caps = detectEngineCapabilities();
@@ -134,11 +168,13 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
     if (controller.signal.aborted || get().status !== 'playing') return;
 
     const cfg = getBotConfigForElo(targetElo);
+    const effectiveMultiPv = preBudget.inTimeTrouble ? 1 : cfg.multipv;
     const evalRes = await botAdapter.analyzePosition(
       activeChess.fen(),
       {
         depth: cfg.depth,
-        multipv: cfg.multipv,
+        multipv: effectiveMultiPv,
+        movetimeMs: preBudget.engineSearchMs,
         threads: variant === 'wasm-mt' ? caps.recommendedThreads : 1,
         hashMb: 32,
         skillLevel: cfg.skillLevel,
@@ -151,18 +187,24 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
 
     if (controller.signal.aborted || get().status !== 'playing') return;
 
-    // Pick move (with light human-like randomness on beginner levels)
-    let chosenUci = evalRes.bestMoveUci;
-    if (cfg.humanizeTopN > 1 && evalRes.lines.length > 1) {
-      const topScore = evalRes.lines[0]?.score;
-      const isForcedMate = topScore?.type === 'mate' && topScore.value > 0;
-      if (!isForcedMate) {
-        const pool = evalRes.lines.slice(0, cfg.humanizeTopN);
-        const r = Math.random();
-        const idx = r < 0.6 ? 0 : r < 0.88 ? Math.min(1, pool.length - 1) : pool.length - 1;
-        chosenUci = pool[idx]?.pvUci[0] ?? chosenUci;
-      }
-    }
+    const currentState = get();
+    const complexity = analyzeBotPositionComplexity({
+      chess: activeChess,
+      lines: evalRes.lines,
+      verboseMoves,
+      lastOpponentMove,
+    });
+
+    const chosenUci =
+      selectBotCandidateMove({
+        chess: activeChess,
+        lines: evalRes.lines,
+        elo: targetElo,
+        personality: currentState.personality,
+        humanizeTopN: cfg.humanizeTopN,
+        limitStrength: cfg.limitStrength,
+        rng: matchRng,
+      }) || evalRes.bestMoveUci;
 
     const matchedVerboseMove = chosenUci
       ? verboseMoves.find(
@@ -179,10 +221,18 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
           matchedVerboseMove.san.includes('#'))
     );
 
-    const botSideForClock: Side = playerSide === 'w' ? 'b' : 'w';
-    const currentState = get();
     const botRemainingMs =
       botSideForClock === 'w' ? currentState.whiteTimeMs : currentState.blackTimeMs;
+    const postBudget = allocateBotClockBudget({
+      remainingMs: botRemainingMs,
+      incrementMs: preTc.incrementMs,
+      timeControlId: currentState.timeControlId,
+      ply: plyBeforeMove,
+      gamePhase: complexity.gamePhase,
+      situation: complexity.situation,
+      complexityScore: complexity.score,
+    });
+
     const targetDelayMs = computeBotThinkDelayMs({
       elo: targetElo,
       ply: plyBeforeMove,
@@ -191,6 +241,12 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
       isCaptureOrCheck,
       timeControlId: currentState.timeControlId,
       botRemainingMs,
+      complexity,
+      personality: currentState.personality,
+      thinkingSpeed: currentState.thinkingSpeed,
+      clockBudgetMs: postBudget.targetBudgetMs,
+      randomValue: matchRng(),
+      deepThinkRoll: matchRng(),
     });
     const remainingDelayMs = targetDelayMs - (Date.now() - thinkStartMs);
     if (remainingDelayMs > 0) {
@@ -250,6 +306,8 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
   playerSide: 'w',
   targetElo: 1400,
   timeControlId: 'untimed',
+  personality: 'balanced',
+  thinkingSpeed: 'human',
   whiteTimeMs: null,
   blackTimeMs: null,
   activeClockSide: null,
@@ -261,13 +319,18 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
 
   setTargetElo: (targetElo) => set({ targetElo }),
   setTimeControl: (timeControlId) => set({ timeControlId }),
+  setPersonality: (personality) => set({ personality }),
+  setThinkingSpeed: (thinkingSpeed) => set({ thinkingSpeed }),
 
-  startMatch: (sideChoice, elo, timeControlIdArg) => {
+  startMatch: (sideChoice, elo, timeControlIdArg, options) => {
     botAbortController?.abort();
     activeChess = new Chess();
+    matchRng = options?.seed !== undefined ? createSeededRng(options.seed) : Math.random;
     const playerSide: Side =
-      sideChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : sideChoice;
+      sideChoice === 'random' ? (matchRng() < 0.5 ? 'w' : 'b') : sideChoice;
     const tcId = timeControlIdArg ?? get().timeControlId;
+    const personality = options?.personality ?? get().personality;
+    const thinkingSpeed = options?.thinkingSpeed ?? get().thinkingSpeed;
     const tc = getTimeControlById(tcId);
     const isTimed = tc.initialMs > 0;
 
@@ -276,6 +339,8 @@ export const usePlayBotStore = create<PlayBotState>((set, get) => ({
       playerSide,
       targetElo: elo,
       timeControlId: tcId,
+      personality,
+      thinkingSpeed,
       whiteTimeMs: isTimed ? tc.initialMs : null,
       blackTimeMs: isTimed ? tc.initialMs : null,
       activeClockSide: isTimed ? 'w' : null,

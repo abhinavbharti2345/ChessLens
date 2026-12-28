@@ -27,6 +27,8 @@ import {
 } from '@/features/chessboard';
 import {
   BOT_ELO_PRESETS,
+  BOT_PERSONALITIES,
+  BOT_THINKING_SPEEDS,
   BOT_TIME_CONTROLS,
   formatClockMs,
   usePlayBotStore,
@@ -47,6 +49,8 @@ export function PlayPage() {
     playerSide,
     targetElo,
     timeControlId,
+    personality,
+    thinkingSpeed,
     whiteTimeMs,
     blackTimeMs,
     activeClockSide,
@@ -57,6 +61,8 @@ export function PlayPage() {
     error,
     setTargetElo,
     setTimeControl,
+    setPersonality,
+    setThinkingSpeed,
     startMatch,
     tickClock,
     handlePlayerMove,
@@ -347,6 +353,53 @@ export function PlayPage() {
                         ))}
                       </div>
                     )}
+                  </div>
+
+                  {/* Personality & Thinking Speed */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="bot-personality-select"
+                        className="block text-xs font-semibold text-textSecondary"
+                      >
+                        Style
+                      </label>
+                      <select
+                        id="bot-personality-select"
+                        value={personality}
+                        onChange={(e) => setPersonality(e.target.value as typeof personality)}
+                        className="w-full rounded-lg border border-borderSubtle bg-[#181715] px-2.5 py-2 text-xs font-semibold text-white focus:border-[#81b64c] focus:outline-none"
+                        title={BOT_PERSONALITIES.find((p) => p.id === personality)?.description}
+                      >
+                        {BOT_PERSONALITIES.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="bot-speed-select"
+                        className="block text-xs font-semibold text-textSecondary"
+                      >
+                        Thinking Speed
+                      </label>
+                      <select
+                        id="bot-speed-select"
+                        value={thinkingSpeed}
+                        onChange={(e) => setThinkingSpeed(e.target.value as typeof thinkingSpeed)}
+                        className="w-full rounded-lg border border-borderSubtle bg-[#181715] px-2.5 py-2 text-xs font-semibold text-white focus:border-[#81b64c] focus:outline-none"
+                        title={BOT_THINKING_SPEEDS.find((s) => s.id === thinkingSpeed)?.description}
+                      >
+                        {BOT_THINKING_SPEEDS.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   {/* Side Selector: Clean Segmented Pill */}
