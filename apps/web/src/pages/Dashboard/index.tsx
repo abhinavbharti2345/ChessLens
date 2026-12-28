@@ -2,12 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bookmark, FileText, Search, Swords, Upload, X } from 'lucide-react';
 import { ENGINE_PRESETS } from '@chesslens/shared-config';
+import { GameHistoryTable } from '@/components/GameHistoryTable';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { listAllAnalyses } from '@/database/analysisRepository';
 import type { StoredGameRecord } from '@/database/db';
-import { countGames, listGames, saveGame, saveGamesBulk } from '@/database/gameRepository';
+import {
+  countGames,
+  listAnalysisAccuracies,
+  listGames,
+  saveGame,
+  saveGamesBulk,
+  toggleFavoriteGame,
+  type AccuracyPair,
+} from '@/database/gameRepository';
 import { countDuePuzzles } from '@/database/puzzleRepository';
 import {
   fetchChessComArchives,
@@ -45,30 +54,38 @@ export function DashboardPage() {
   const [duePuzzles, setDuePuzzles] = useState(0);
   const [avgAccuracy, setAvgAccuracy] = useState<number | null>(null);
   const [recentGames, setRecentGames] = useState<StoredGameRecord[]>([]);
+  const [accuraciesByGameId, setAccuraciesByGameId] = useState<Record<number, AccuracyPair>>({});
+  const [accuraciesByExternalId, setAccuraciesByExternalId] = useState<
+    Record<string, AccuracyPair>
+  >({});
   const navigate = useNavigate();
 
   const crossOriginReady = typeof window !== 'undefined' ? window.crossOriginIsolated : false;
 
+  const loadDashboard = async () => {
+    const [gCount, pCount, recent, analyses, accMaps] = await Promise.all([
+      countGames(),
+      countDuePuzzles(),
+      listGames(6),
+      listAllAnalyses(),
+      listAnalysisAccuracies(),
+    ]);
+    setGameCount(gCount);
+    setDuePuzzles(pCount);
+    setRecentGames(recent);
+    setAccuraciesByGameId(accMaps.byGameId);
+    setAccuraciesByExternalId(accMaps.byExternalId);
+    if (analyses.length > 0) {
+      const total = analyses.reduce(
+        (acc, a) => acc + (a.whiteAccuracy + a.blackAccuracy) / 2,
+        0
+      );
+      setAvgAccuracy(Number((total / analyses.length).toFixed(1)));
+    }
+  };
+
   useEffect(() => {
-    const load = async () => {
-      const [gCount, pCount, recent, analyses] = await Promise.all([
-        countGames(),
-        countDuePuzzles(),
-        listGames(6),
-        listAllAnalyses(),
-      ]);
-      setGameCount(gCount);
-      setDuePuzzles(pCount);
-      setRecentGames(recent);
-      if (analyses.length > 0) {
-        const total = analyses.reduce(
-          (acc, a) => acc + (a.whiteAccuracy + a.blackAccuracy) / 2,
-          0
-        );
-        setAvgAccuracy(Number((total / analyses.length).toFixed(1)));
-      }
-    };
-    void load();
+    void loadDashboard();
   }, []);
 
   const runFetch = async (targetSource: SourceTab, targetUser: string) => {
@@ -154,9 +171,9 @@ export function DashboardPage() {
       </div>
 
       {/* Hero Game Review Launcher Card */}
-      <div className="relative mx-auto mt-4 rounded-xl border border-[#eab308]/80 bg-[#121212] px-6 pb-7 pt-9 shadow-2xl sm:px-10">
+      <div className="relative mx-auto mt-4 rounded-xl border border-[#81b64c]/80 bg-[#121212] px-6 pb-7 pt-9 shadow-2xl sm:px-10">
         {/* Floating Top Pill */}
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-md bg-[#f5c242] px-5 py-1.5 text-sm font-bold text-[#0a0a0a] shadow">
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-md bg-[#81b64c] px-5 py-1.5 text-sm font-bold text-white shadow">
           Game Review
         </div>
 
@@ -171,7 +188,7 @@ export function DashboardPage() {
             className={cn(
               'flex flex-col items-center justify-center gap-2.5 rounded-lg border bg-[#0c0c0c] py-5 transition-all',
               source === 'chesscom'
-                ? 'border-[#eab308] shadow-[0_3px_0_0_#eab308]'
+                ? 'border-[#81b64c] shadow-[0_3px_0_0_#81b64c]'
                 : 'border-borderSubtle hover:border-[#404040]'
             )}
           >
@@ -190,7 +207,7 @@ export function DashboardPage() {
             className={cn(
               'flex flex-col items-center justify-center gap-2.5 rounded-lg border bg-[#181818] py-5 transition-all',
               source === 'lichess'
-                ? 'border-[#eab308] bg-[#0c0c0c] shadow-[0_3px_0_0_#eab308]'
+                ? 'border-[#81b64c] bg-[#0c0c0c] shadow-[0_3px_0_0_#81b64c]'
                 : 'border-borderSubtle hover:border-[#404040]'
             )}
           >
@@ -209,11 +226,11 @@ export function DashboardPage() {
             className={cn(
               'flex flex-col items-center justify-center gap-2.5 rounded-lg border bg-[#181818] py-5 transition-all',
               source === 'pgn'
-                ? 'border-[#eab308] bg-[#0c0c0c] shadow-[0_3px_0_0_#eab308]'
+                ? 'border-[#81b64c] bg-[#0c0c0c] shadow-[0_3px_0_0_#81b64c]'
                 : 'border-borderSubtle hover:border-[#404040]'
             )}
           >
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#1f1f1f] text-[#f5c242]">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#1f1f1f] text-[#81b64c]">
               <FileText className="h-6 w-6" />
             </span>
             <span className="text-sm font-semibold text-white">PGN</span>
@@ -240,7 +257,7 @@ export function DashboardPage() {
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                         isSaved(source, username)
-                          ? 'border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]'
+                          ? 'border-[#81b64c]/60 bg-[#81b64c]/15 text-[#81b64c]'
                           : 'border-borderSubtle bg-[#1f1f1f] text-textSecondary hover:text-white'
                       )}
                     >
@@ -276,7 +293,7 @@ export function DashboardPage() {
                     ? 'Enter Chess.com username (e.g. zer1x_04)'
                     : 'Enter Lichess username (e.g. DrNykterstein)'
                 }
-                className="w-full rounded-lg border border-borderSubtle bg-[#0a0a0a] px-4 py-3.5 text-base text-white placeholder:text-[#666666] focus:border-[#eab308] focus:outline-none"
+                className="w-full rounded-lg border border-borderSubtle bg-[#0a0a0a] px-4 py-3.5 text-base text-white placeholder:text-[#666666] focus:border-[#81b64c] focus:outline-none"
               />
             </div>
           ) : (
@@ -294,7 +311,7 @@ export function DashboardPage() {
                 value={pgnInput}
                 onChange={(e) => setPgnInput(e.target.value)}
                 placeholder="1. e4 e5 2. Nf3 Nc6 ..."
-                className="w-full rounded-lg border border-borderSubtle bg-[#0a0a0a] p-3.5 font-mono text-sm text-white placeholder:text-[#666666] focus:border-[#eab308] focus:outline-none"
+                className="w-full rounded-lg border border-borderSubtle bg-[#0a0a0a] p-3.5 font-mono text-sm text-white placeholder:text-[#666666] focus:border-[#81b64c] focus:outline-none"
               />
             </div>
           )}
@@ -304,7 +321,7 @@ export function DashboardPage() {
           <button
             type="submit"
             disabled={loading || (source === 'pgn' ? !pgnInput.trim() : !username.trim())}
-            className="flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#f5c242] py-3.5 text-base font-bold text-[#0a0a0a] shadow-[0_4px_0_0_#c9971c] transition-all hover:bg-[#ffd059] active:translate-y-0.5 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#81b64c] py-3.5 text-base font-bold text-white shadow-[0_4px_0_0_#5d8734] transition-all hover:bg-[#95c95e] active:translate-y-0.5 disabled:opacity-50"
           >
             <Search className="h-5 w-5" />
             <span>{loading ? 'Fetching Games...' : 'Review Games'}</span>
@@ -318,7 +335,7 @@ export function DashboardPage() {
             {savedUsernames.map((item) => (
               <div
                 key={`${item.platform}-${item.username}`}
-                className="inline-flex items-center overflow-hidden rounded-full border border-[#eab308]/40 bg-[#1a1a1a]"
+                className="inline-flex items-center overflow-hidden rounded-full border border-[#81b64c]/40 bg-[#1a1a1a]"
               >
                 <button
                   type="button"
@@ -329,7 +346,7 @@ export function DashboardPage() {
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#222222]"
                 >
-                  <span className="text-[10px] uppercase text-[#eab308]">
+                  <span className="text-[10px] uppercase text-[#81b64c]">
                     {item.platform === 'chesscom' ? 'CC' : 'LI'}
                   </span>
                   <span>{item.username}</span>
@@ -358,7 +375,7 @@ export function DashboardPage() {
                 setUsername(p.username);
                 void runFetch(p.source, p.username);
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-borderSubtle bg-[#1a1a1a] px-4 py-2 text-sm font-medium text-textPrimary hover:border-[#eab308]/60 hover:bg-[#222222]"
+              className="inline-flex items-center gap-2 rounded-full border border-borderSubtle bg-[#1a1a1a] px-4 py-2 text-sm font-medium text-textPrimary hover:border-[#81b64c]/60 hover:bg-[#222222]"
             >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#2a2a2a] text-xs font-bold">
                 {p.label.slice(0, 1)}
@@ -374,27 +391,12 @@ export function DashboardPage() {
             <div className="text-sm font-semibold text-textSecondary">
               Select a game to review ({fetchedGames.length} found)
             </div>
-            <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-              {fetchedGames.map((g, idx) => (
-                <div
-                  key={g.externalId ?? idx}
-                  className="flex items-center justify-between gap-3 rounded-control border border-borderSubtle bg-[#0a0a0a] px-4 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate font-medium text-white">
-                      {g.whiteName} {g.whiteElo ? `(${g.whiteElo})` : ''} vs {g.blackName}{' '}
-                      {g.blackElo ? `(${g.blackElo})` : ''}
-                    </div>
-                    <div className="text-xs text-textSecondary">
-                      {g.result} {g.tags.length > 0 ? `• ${g.tags.join(', ')}` : ''}
-                    </div>
-                  </div>
-                  <Button size="sm" onClick={() => void handleReviewFetched(g)}>
-                    Review
-                  </Button>
-                </div>
-              ))}
-            </div>
+            <GameHistoryTable
+              games={fetchedGames}
+              accuraciesByExternalId={accuraciesByExternalId}
+              maxHeightClassName="max-h-80"
+              onSelectGame={(g) => void handleReviewFetched(g)}
+            />
           </div>
         )}
       </div>
@@ -444,30 +446,23 @@ export function DashboardPage() {
       </div>
 
       {recentGames.length > 0 && (
-        <Card className="space-y-3 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">Recent Games</h2>
-            <Link to="/library" className="text-sm text-accentPrimary hover:underline">
-              View all
-            </Link>
-          </div>
-          <div className="grid gap-2.5 md:grid-cols-2">
-            {recentGames.map((g) => (
-              <div
-                key={g.id}
-                className="flex items-center justify-between gap-3 rounded-control border border-borderSubtle bg-[#0e0e0e] px-4 py-2.5 text-sm"
-              >
-                <div className="truncate font-medium">
-                  {g.whiteName} vs {g.blackName}{' '}
-                  <span className="font-mono text-textSecondary">({g.result})</span>
-                </div>
-                <Button size="sm" variant="secondary" onClick={() => navigate(`/review/${g.id}`)}>
-                  Review
-                </Button>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="space-y-3">
+          <h2 className="text-base font-semibold">Recent Games</h2>
+          <GameHistoryTable
+            games={recentGames}
+            accuraciesByGameId={accuraciesByGameId}
+            onSelectGame={(g) => {
+              if (g.id !== undefined) navigate(`/review/${g.id}`);
+            }}
+            onToggleFavorite={async (g) => {
+              if (g.id !== undefined) {
+                await toggleFavoriteGame(g.id);
+                await loadDashboard();
+              }
+            }}
+            footerLink={{ label: 'View All Games', to: '/library' }}
+          />
+        </div>
       )}
     </div>
   );

@@ -10,6 +10,8 @@ vi.mock('@/database/gameRepository', () => ({
   saveGame: vi.fn().mockResolvedValue(1),
   saveGamesBulk: vi.fn().mockResolvedValue([1]),
   deleteGame: vi.fn().mockResolvedValue(undefined),
+  toggleFavoriteGame: vi.fn().mockResolvedValue(true),
+  listAnalysisAccuracies: vi.fn().mockResolvedValue({ byGameId: {}, byExternalId: {} }),
 }));
 
 vi.mock('@/database/puzzleRepository', () => ({

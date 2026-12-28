@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Search, Trash2 } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import type { GameResult, GameSource } from '@chesslens/shared-types';
-import { Badge } from '@/components/ui/Badge';
+import { GameHistoryTable } from '@/components/GameHistoryTable';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { StoredGameRecord } from '@/database/db';
-import { deleteGame, listGames } from '@/database/gameRepository';
+import {
+  deleteGame,
+  listAnalysisAccuracies,
+  listGames,
+  toggleFavoriteGame,
+  type AccuracyPair,
+} from '@/database/gameRepository';
 
 function triggerDownload(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -20,13 +26,16 @@ function triggerDownload(filename: string, content: string, mime: string) {
 
 export function GameLibraryPage() {
   const [games, setGames] = useState<StoredGameRecord[]>([]);
+  const [accuraciesByGameId, setAccuraciesByGameId] = useState<Record<number, AccuracyPair>>({});
   const [query, setQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'all' | GameSource>('all');
   const [resultFilter, setResultFilter] = useState<'all' | GameResult>('all');
   const navigate = useNavigate();
 
   const refresh = async () => {
-    setGames(await listGames(500));
+    const [loaded, acc] = await Promise.all([listGames(500), listAnalysisAccuracies()]);
+    setGames(loaded);
+    setAccuraciesByGameId(acc.byGameId);
   };
 
   useEffect(() => {
@@ -149,43 +158,22 @@ export function GameLibraryPage() {
           )}
         </Card>
       ) : (
-        <div className="space-y-2">
-          {filteredGames.map((g) => (
-            <Card
-              key={g.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
-              <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
-                  {g.whiteName} {g.whiteElo ? `(${g.whiteElo})` : ''} vs {g.blackName}{' '}
-                  {g.blackElo ? `(${g.blackElo})` : ''}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-textSecondary">
-                  <Badge>{g.source}</Badge>
-                  <span>{g.result}</span>
-                  {g.eco && <span className="font-mono">ECO {g.eco}</span>}
-                  {g.openingName && <span>{g.openingName}</span>}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button size="sm" onClick={() => navigate(`/review/${g.id}`)}>
-                  Review
-                </Button>
-                {g.id !== undefined && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label="Delete game"
-                    onClick={() => void handleDelete(g.id!)}
-                  >
-                    <Trash2 className="h-4 w-4 text-classification-blunder" />
-                  </Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <GameHistoryTable
+          games={filteredGames}
+          accuraciesByGameId={accuraciesByGameId}
+          onSelectGame={(g) => {
+            if (g.id !== undefined) navigate(`/review/${g.id}`);
+          }}
+          onToggleFavorite={async (g) => {
+            if (g.id !== undefined) {
+              await toggleFavoriteGame(g.id);
+              await refresh();
+            }
+          }}
+          onDeleteGame={(g) => {
+            if (g.id !== undefined) void handleDelete(g.id);
+          }}
+        />
       )}
     </div>
   );
