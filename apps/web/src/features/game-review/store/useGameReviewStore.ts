@@ -19,6 +19,7 @@ import {
 } from '@/database/positionCacheRepository';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { buildBackwardsChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
 
 interface GameReviewState {
   gameId: number | null;
@@ -140,7 +141,8 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
     const controller = new AbortController();
     reviewAbortController = controller;
 
-    const { preset, depth, multipv, threads, hashMb, engineVariant } = useSettingsStore.getState();
+    const { preset, depth, multipv, engineVariant } = useSettingsStore.getState();
+    const reviewMultipv = Math.min(multipv, 2);
     const caps = detectEngineCapabilities();
     const parsed = parsePgnGame(game.pgn);
     const moves = parsed.moves;
@@ -160,68 +162,123 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         : null,
     });
 
-    const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
-    const adapter = new StockfishWasmAdapter(variant, engineVariant);
+    const legalCounts = moves.map((m) => getLegalMoveCount(m.fenBefore));
+    const requiredPositions = computeRequiredEvalPlies(
+      parsed.initialFen,
+      moves,
+      bookPlies,
+      legalCounts
+    );
 
-    const evalPosition = async (fen: string): Promise<EvalResult> => {
-      const cached = await getCachedPositionEval(fen, depth, multipv);
-      if (cached) return cached;
-      const res = await adapter.analyzePosition(
-        fen,
-        {
-          depth,
-          multipv,
-          threads: variant === 'wasm-mt' ? Math.max(threads, caps.recommendedThreads) : 1,
-          hashMb: hashMb || caps.recommendedHashMB,
-        },
-        undefined,
-        controller.signal
-      );
-      void setCachedPositionEval(res, multipv);
-      return res;
-    };
+    const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
+    const cores = Math.max(1, caps.hardwareConcurrency || 2);
+    const desiredPool =
+      engineVariant === 'full'
+        ? cores >= 6
+          ? 2
+          : 1
+        : Math.min(3, Math.max(2, Math.floor(cores / 2)));
+    const poolSize = Math.max(1, Math.min(desiredPool, requiredPositions.length || 1));
+    const chunks = buildBackwardsChunks(requiredPositions, poolSize);
+
+    const evalsByPly = new Map<number, EvalResult>();
+    const adapters = Array.from(
+      { length: chunks.length },
+      () => new StockfishWasmAdapter(variant, engineVariant)
+    );
+    let completed = 0;
 
     try {
-      await adapter.init();
+      await Promise.all(
+        chunks.map(async (chunk, workerIdx) => {
+          const adapter = adapters[workerIdx]!;
+          await adapter.init();
+          await adapter.newGame();
+
+          for (const pos of chunk) {
+            if (controller.signal.aborted) break;
+            const cached = await getCachedPositionEval(pos.fen, depth, reviewMultipv);
+            if (cached) {
+              evalsByPly.set(pos.ply, cached);
+            } else {
+              const res = await adapter.analyzePosition(
+                pos.fen,
+                {
+                  depth,
+                  multipv: reviewMultipv,
+                  threads: 1,
+                  hashMb: 32,
+                },
+                undefined,
+                controller.signal
+              );
+              evalsByPly.set(pos.ply, res);
+              void setCachedPositionEval(res, reviewMultipv);
+            }
+            completed += 1;
+            set({
+              progress: Math.min(99, Math.round((completed / requiredPositions.length) * 100)),
+            });
+          }
+        })
+      );
+
+      if (controller.signal.aborted) return;
+
+      const neutralEval = (fen: string): EvalResult => ({
+        fen,
+        normalizedFen: fen,
+        depth: 0,
+        lines: [
+          {
+            multipv: 1,
+            depth: 0,
+            score: { type: 'cp', value: 0 },
+            pvUci: [],
+            pvSan: [],
+            nodes: 0,
+            nps: 0,
+          },
+        ],
+        bestMoveUci: '',
+        bestMoveSan: '',
+        timestamp: Date.now(),
+        source: variant,
+      });
+
       const plies: AnalyzedPly[] = [];
-      let prevEval = await evalPosition(parsed.initialFen);
-
       for (let i = 0; i < moves.length; i++) {
-        if (controller.signal.aborted) break;
         const move = moves[i]!;
-        const currEval = await evalPosition(move.fenAfter);
-        if (controller.signal.aborted) break;
-
-        const legalCount = getLegalMoveCount(move.fenBefore);
+        const legalCount = legalCounts[i]!;
         const isBook = move.ply <= bookPlies;
+        const evalBefore = evalsByPly.get(move.ply - 1) ?? neutralEval(move.fenBefore);
+        const evalAfter = evalsByPly.get(move.ply) ?? neutralEval(move.fenAfter);
 
-        const analyzed = analyzePly({
-          move,
-          evalBefore: prevEval,
-          evalAfter: currEval,
-          isBook,
-          legalMoveCount: legalCount,
-        });
-
-        plies.push(analyzed);
-        prevEval = currEval;
-
-        const stats = computeSummaryStats(plies, game);
-        set({
-          analyzedPlies: [...plies],
-          progress: Math.round(((i + 1) / moves.length) * 100),
-          ...stats,
-        });
+        plies.push(
+          analyzePly({
+            move,
+            evalBefore,
+            evalAfter,
+            isBook,
+            legalMoveCount: legalCount,
+          })
+        );
       }
 
-      if (!controller.signal.aborted && game.id !== undefined) {
-        const finalStats = computeSummaryStats(plies, game);
+      const finalStats = computeSummaryStats(plies, game);
+      set({
+        analyzedPlies: plies,
+        progress: 100,
+        ...finalStats,
+      });
+
+      if (game.id !== undefined) {
         await saveGameAnalysis({
           gameId: game.id,
           analyzedAt: Date.now(),
           preset,
           depth,
-          multipv,
+          multipv: reviewMultipv,
           eco: detectedOpening?.eco ?? game.eco,
           openingName: detectedOpening?.name ?? game.openingName,
           plies,
@@ -236,7 +293,9 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         });
       }
     } finally {
-      adapter.dispose();
+      for (const adapter of adapters) {
+        adapter.dispose();
+      }
       set({ isAnalyzing: false });
     }
   },

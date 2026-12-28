@@ -25,11 +25,38 @@ export class StockfishWasmAdapter implements IEngineAdapter {
   private worker: Worker | null = null;
   private isInitialized = false;
   private activeAbort: (() => void) | null = null;
+  private appliedOptions: {
+    threads?: number;
+    hashMb?: number;
+    limitStrength: boolean;
+    uciElo?: number;
+    skillLevel: number;
+    multipv?: number;
+  } | null = null;
 
   constructor(
     public readonly variant: 'wasm-mt' | 'wasm-st',
     public readonly engineVariant: EngineVariant = 'lite'
   ) {}
+
+  async newGame(): Promise<void> {
+    if (!this.worker || !this.isInitialized) {
+      await this.init();
+    }
+    const worker = this.worker!;
+    await new Promise<void>((resolve) => {
+      const onReady = (ev: MessageEvent<string>) => {
+        const line = typeof ev.data === 'string' ? ev.data : String(ev.data);
+        if (line === 'readyok') {
+          worker.removeEventListener('message', onReady);
+          resolve();
+        }
+      };
+      worker.addEventListener('message', onReady);
+      worker.postMessage('ucinewgame');
+      worker.postMessage('isready');
+    });
+  }
 
   async init(): Promise<void> {
     if (this.isInitialized && this.worker) return;
@@ -168,20 +195,40 @@ export class StockfishWasmAdapter implements IEngineAdapter {
 
       worker.addEventListener('message', onMessage);
 
-      if (this.variant === 'wasm-mt' && options.threads) {
+      const nextLimitStrength = Boolean(options.limitStrength);
+      const nextSkill = options.skillLevel ?? 20;
+      const prev = this.appliedOptions;
+
+      if (this.variant === 'wasm-mt' && options.threads && prev?.threads !== options.threads) {
         worker.postMessage(buildSetOptionCommand('Threads', options.threads));
       }
-      if (options.hashMb) {
+      if (options.hashMb && prev?.hashMb !== options.hashMb) {
         worker.postMessage(buildSetOptionCommand('Hash', options.hashMb));
       }
-      worker.postMessage(
-        buildSetOptionCommand('UCI_LimitStrength', options.limitStrength ? 'true' : 'false')
-      );
-      if (options.limitStrength && options.uciElo !== undefined) {
+      if (!prev || prev.limitStrength !== nextLimitStrength) {
+        worker.postMessage(
+          buildSetOptionCommand('UCI_LimitStrength', nextLimitStrength ? 'true' : 'false')
+        );
+      }
+      if (nextLimitStrength && options.uciElo !== undefined && prev?.uciElo !== options.uciElo) {
         worker.postMessage(buildSetOptionCommand('UCI_Elo', options.uciElo));
       }
-      worker.postMessage(buildSetOptionCommand('Skill Level', options.skillLevel ?? 20));
-      worker.postMessage(buildSetOptionCommand('MultiPV', options.multipv));
+      if (!prev || prev.skillLevel !== nextSkill) {
+        worker.postMessage(buildSetOptionCommand('Skill Level', nextSkill));
+      }
+      if (!prev || prev.multipv !== options.multipv) {
+        worker.postMessage(buildSetOptionCommand('MultiPV', options.multipv));
+      }
+
+      this.appliedOptions = {
+        threads: options.threads,
+        hashMb: options.hashMb,
+        limitStrength: nextLimitStrength,
+        uciElo: options.uciElo,
+        skillLevel: nextSkill,
+        multipv: options.multipv,
+      };
+
       worker.postMessage(buildPositionFenCommand(fen));
       worker.postMessage(buildGoDepthCommand(options.depth));
     });

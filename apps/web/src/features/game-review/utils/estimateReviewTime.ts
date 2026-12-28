@@ -1,10 +1,10 @@
 import type { EngineVariant, PerformancePreset } from '@chesslens/shared-types';
 
 const BASE_MS_PER_PLY: Record<Exclude<PerformancePreset, 'custom'>, number> = {
-  quick: 140,
-  standard: 420,
-  deep: 1250,
-  maximum: 3600,
+  quick: 70,
+  standard: 200,
+  deep: 550,
+  maximum: 1600,
 };
 
 export interface ReviewTimeEstimate {
