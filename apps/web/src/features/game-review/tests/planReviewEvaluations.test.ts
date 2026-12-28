@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParsedMove } from '@chesslens/chess-core';
-import { buildBackwardsChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
+import { buildWorkerChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
 
 function makeMove(ply: number): ParsedMove {
   return {
@@ -29,20 +29,20 @@ describe('planReviewEvaluations', () => {
     expect(required[0]!.fen).toBe('fen-3');
   });
 
-  it('splits into contiguous chunks and reverses each chunk for backwards analysis', () => {
+  it('splits into contiguous forward chunks for parallel workers', () => {
     const positions = [1, 2, 3, 4, 5, 6].map((ply) => ({ ply, fen: `fen-${ply}` }));
-    const chunks = buildBackwardsChunks(positions, 2);
+    const chunks = buildWorkerChunks(positions, 2);
 
     expect(chunks).toHaveLength(2);
-    expect(chunks[0]!.map((p) => p.ply)).toEqual([3, 2, 1]);
-    expect(chunks[1]!.map((p) => p.ply)).toEqual([6, 5, 4]);
+    expect(chunks[0]!.map((p) => p.ply)).toEqual([1, 2, 3]);
+    expect(chunks[1]!.map((p) => p.ply)).toEqual([4, 5, 6]);
   });
 
   it('returns empty list when all moves are book or forced', () => {
     const moves = [makeMove(1), makeMove(2), makeMove(3)];
     const required = computeRequiredEvalPlies('fen-0', moves, 2, [20, 20, 1]);
     expect(required).toEqual([]);
-    expect(buildBackwardsChunks(required, 3)).toEqual([]);
+    expect(buildWorkerChunks(required, 3)).toEqual([]);
   });
 
   it('skips consecutive forced moves while preserving boundary evals', () => {

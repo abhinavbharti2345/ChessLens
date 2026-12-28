@@ -19,7 +19,7 @@ import { useBoardStore } from '@/features/chessboard';
 import { ClassificationBadge } from '@/features/game-review';
 import { useOllamaStatusStore } from '@/stores/useOllamaStatusStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import { parseAndValidateCoachMoves } from '../services/moveValidator';
+import { CoachMarkdown } from './CoachMarkdown';
 import {
   buildCoachMoveContext,
   isKeyMomentClassification,
@@ -231,37 +231,21 @@ export function ReviewCoachCard({
           </div>
 
           {isStreaming && !currentExplanation ? (
-            <p className="text-xs text-textPrimary leading-relaxed">
+            <div className="text-[13.5px] text-textPrimary leading-relaxed">
               {isThinking ? (
                 <span className="italic text-textSecondary">Coach is thinking...</span>
               ) : (
-                <span>{activeStreamText || 'Analyzing move...'}</span>
-              )}
-            </p>
-          ) : currentExplanation ? (
-            <div className="text-xs text-textPrimary leading-relaxed">
-              {parseAndValidateCoachMoves(
-                currentExplanation.text,
-                currentExplanation.validationFen
-              ).map((seg, i) =>
-                seg.type === 'move' ? (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() =>
-                      handleMovePillClick(seg.content, currentExplanation.validationFen)
-                    }
-                    className="mx-0.5 inline-block rounded bg-accentPrimary/20 px-1 py-0.5 font-mono text-[11px] font-semibold text-accentPrimary hover:bg-accentPrimary/30"
-                  >
-                    {seg.content}
-                  </button>
-                ) : (
-                  <span key={i}>{seg.content}</span>
-                )
+                <CoachMarkdown text={activeStreamText || 'Analyzing move...'} />
               )}
             </div>
+          ) : currentExplanation ? (
+            <CoachMarkdown
+              text={currentExplanation.text}
+              validationFen={currentExplanation.validationFen}
+              onMoveClick={handleMovePillClick}
+            />
           ) : (
-            <p className="text-xs text-textSecondary">
+            <p className="text-[13px] text-textSecondary">
               Stockfish best move:{' '}
               <strong className="font-mono text-textPrimary">{activePly.bestMoveSan}</strong>. Click{' '}
               <strong>Explain</strong> for Qwen3 commentary.
@@ -324,9 +308,11 @@ export function ReviewCoachCard({
       {analyzedPlies.length > 0 && !isGameAnalyzing && (
         <div className="space-y-2">
           {gameSummaryText ? (
-            <div className="rounded-control border border-accentPrimary/30 bg-accentPrimary/10 p-2.5 text-xs text-textPrimary leading-relaxed">
-              <div className="mb-1 font-semibold text-accentPrimary">Game Summary</div>
-              {gameSummaryText}
+            <div className="rounded-control border border-accentPrimary/30 bg-accentPrimary/10 p-3">
+              <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-accentPrimary">
+                Game Summary
+              </div>
+              <CoachMarkdown text={gameSummaryText} />
             </div>
           ) : (
             <Button
@@ -355,17 +341,17 @@ export function ReviewCoachCard({
 
       {/* Recent Follow-up Q&A */}
       {messages.length > 0 && (
-        <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-control border border-borderSubtle bg-canvas/60 p-2 text-xs">
+        <div className="max-h-48 space-y-2 overflow-y-auto rounded-control border border-borderSubtle bg-canvas/60 p-2.5">
           {messages.slice(-4).map((m) => (
             <div
               key={m.id}
               className={
                 m.role === 'user'
-                  ? 'ml-4 rounded bg-accentPrimary/15 px-2 py-1 text-textPrimary'
-                  : 'mr-2 rounded bg-elevated px-2 py-1 text-textPrimary'
+                  ? 'ml-4 rounded bg-accentPrimary/15 px-2.5 py-1.5 text-[13px] text-textPrimary'
+                  : 'mr-2 rounded bg-elevated px-2.5 py-2 text-textPrimary'
               }
             >
-              {m.content}
+              {m.role === 'user' ? m.content : <CoachMarkdown text={m.content} />}
             </div>
           ))}
         </div>

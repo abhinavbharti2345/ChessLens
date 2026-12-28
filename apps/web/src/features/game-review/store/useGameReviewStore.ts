@@ -19,7 +19,7 @@ import {
 } from '@/database/positionCacheRepository';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import { buildBackwardsChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
+import { buildWorkerChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
 
 interface GameReviewState {
   gameId: number | null;
@@ -179,7 +179,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
           : 1
         : Math.min(3, Math.max(2, Math.floor(cores / 2)));
     const poolSize = Math.max(1, Math.min(desiredPool, requiredPositions.length || 1));
-    const chunks = buildBackwardsChunks(requiredPositions, poolSize);
+    const chunks = buildWorkerChunks(requiredPositions, poolSize);
 
     const evalsByPly = new Map<number, EvalResult>();
     const adapters = Array.from(

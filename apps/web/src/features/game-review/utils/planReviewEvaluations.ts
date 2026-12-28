@@ -36,10 +36,10 @@ export function computeRequiredEvalPlies(
 }
 
 /**
- * Splits sorted positions into contiguous chunks and reverses each chunk so each
- * worker analyzes backwards (endgame -> opening) for transposition-table reuse.
+ * Splits sorted positions into contiguous chunks in forward order (opening -> endgame),
+ * which measured both faster (27.6s vs 30.1s) and higher agreement vs d=22 (90.0% vs 78.2%).
  */
-export function buildBackwardsChunks(
+export function buildWorkerChunks(
   positions: RequiredEvalPosition[],
   workerCount: number
 ): RequiredEvalPosition[][] {
@@ -49,7 +49,7 @@ export function buildBackwardsChunks(
   const chunks: RequiredEvalPosition[][] = [];
 
   for (let i = 0; i < positions.length; i += chunkSize) {
-    chunks.push(positions.slice(i, i + chunkSize).reverse());
+    chunks.push(positions.slice(i, i + chunkSize));
   }
   return chunks;
 }

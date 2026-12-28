@@ -234,7 +234,7 @@ async function runModeOnGame(
 }
 
 const MODES: ModeConfig[] = [
-  { id: 'ref_d22', depth: 22, multipv: 3, workers: 1, resetPerMove: true, backwards: false, skipBookForced: false },
+  { id: 'ref_d22', depth: 22, multipv: 3, workers: 6, resetPerMove: true, backwards: false, skipBookForced: false },
   { id: 'old_d18', depth: 18, multipv: 3, workers: 1, resetPerMove: true, backwards: false, skipBookForced: false },
   { id: 'ab_mpv2', depth: 18, multipv: 2, workers: 1, resetPerMove: true, backwards: false, skipBookForced: false },
   { id: 'ab_hash', depth: 18, multipv: 3, workers: 1, resetPerMove: false, backwards: false, skipBookForced: false },
@@ -247,12 +247,14 @@ const summary: Record<string, { totalMs: number; agree: number; total: number; n
 for (const m of MODES) summary[m.id] = { totalMs: 0, agree: 0, total: 0, notable: [] };
 
 for (const game of GAMES) {
+  console.error(`[bench] running ref_d22 on ${game.name}...`);
   const ref = await runModeOnGame(game, MODES[0]!);
   summary.ref_d22!.totalMs += ref.ms;
   summary.ref_d22!.agree += ref.plies.length;
   summary.ref_d22!.total += ref.plies.length;
 
   for (const mode of MODES.slice(1)) {
+    console.error(`[bench] running ${mode.id} on ${game.name}...`);
     const res = await runModeOnGame(game, mode);
     const bucket = summary[mode.id]!;
     bucket.totalMs += res.ms;
