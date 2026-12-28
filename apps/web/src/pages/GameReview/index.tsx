@@ -265,7 +265,12 @@ export function GameReviewPage() {
     activePlyAnalysis && lastMoveSquares
       ? {
           square: lastMoveSquares.to,
-          badge: <ClassificationBadge classification={activePlyAnalysis.classification} size={22} />,
+          badge: (
+            <ClassificationBadge
+              classification={activePlyAnalysis.classification}
+              size={Math.max(28, Math.round(boardSize * 0.044))}
+            />
+          ),
         }
       : null;
   const topScore =

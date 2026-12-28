@@ -39,8 +39,8 @@ function squareBadgePosition(square: string, orientation: 'white' | 'black') {
   const col = orientation === 'white' ? file : 7 - file;
   const row = orientation === 'white' ? 7 - rank : rank;
   return {
-    left: `${col * 12.5 + 8.8}%`,
-    top: `${row * 12.5 + 0.5}%`,
+    left: `${col * 12.5 + 8.0}%`,
+    top: `${row * 12.5 + 0.35}%`,
   };
 }
 
