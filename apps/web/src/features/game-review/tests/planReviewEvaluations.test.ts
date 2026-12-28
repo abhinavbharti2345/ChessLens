@@ -37,4 +37,18 @@ describe('planReviewEvaluations', () => {
     expect(chunks[0]!.map((p) => p.ply)).toEqual([3, 2, 1]);
     expect(chunks[1]!.map((p) => p.ply)).toEqual([6, 5, 4]);
   });
+
+  it('returns empty list when all moves are book or forced', () => {
+    const moves = [makeMove(1), makeMove(2), makeMove(3)];
+    const required = computeRequiredEvalPlies('fen-0', moves, 2, [20, 20, 1]);
+    expect(required).toEqual([]);
+    expect(buildBackwardsChunks(required, 3)).toEqual([]);
+  });
+
+  it('skips consecutive forced moves while preserving boundary evals', () => {
+    const moves = [makeMove(1), makeMove(2), makeMove(3), makeMove(4)];
+    // Plies 2 and 3 are consecutive forced moves; plies 1 and 4 are normal
+    const required = computeRequiredEvalPlies('fen-0', moves, 0, [20, 1, 1, 20]);
+    expect(required.map((r) => r.ply)).toEqual([0, 1, 3, 4]);
+  });
 });

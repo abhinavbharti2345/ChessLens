@@ -1,20 +1,25 @@
 import { normalizeFen } from '@chesslens/chess-core';
 import { CACHE_LIMITS } from '@chesslens/shared-config';
-import type { EvalResult } from '@chesslens/shared-types';
+import type { EngineVariant, EvalResult } from '@chesslens/shared-types';
 import { db } from '@/database/db';
 
-function buildCacheKey(normalizedFen: string, multipv: number): string {
-  return `${normalizedFen}::mpv${multipv}`;
+export function buildPositionCacheKey(
+  normalizedFen: string,
+  multipv: number,
+  engineVariant: EngineVariant = 'lite'
+): string {
+  return `${normalizedFen}::${engineVariant}::mpv${multipv}`;
 }
 
 export async function getCachedPositionEval(
   fen: string,
   minDepth: number,
-  minMultiPV: number
+  minMultiPV: number,
+  engineVariant: EngineVariant = 'lite'
 ): Promise<EvalResult | null> {
   try {
     const norm = normalizeFen(fen);
-    const key = buildCacheKey(norm, minMultiPV);
+    const key = buildPositionCacheKey(norm, minMultiPV, engineVariant);
     const record = await db.positionCache.get(key);
     if (!record || record.depth < minDepth) return null;
 
@@ -28,10 +33,14 @@ export async function getCachedPositionEval(
   }
 }
 
-export async function setCachedPositionEval(result: EvalResult, multipv: number): Promise<void> {
+export async function setCachedPositionEval(
+  result: EvalResult,
+  multipv: number,
+  engineVariant: EngineVariant = 'lite'
+): Promise<void> {
   try {
     const norm = normalizeFen(result.fen);
-    const key = buildCacheKey(norm, multipv);
+    const key = buildPositionCacheKey(norm, multipv, engineVariant);
     await db.positionCache.put({
       cacheKey: key,
       normalizedFen: norm,

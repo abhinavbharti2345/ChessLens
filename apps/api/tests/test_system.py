@@ -30,3 +30,18 @@ def test_start_ollama_endpoint(monkeypatch) -> None:
     assert res.status_code == 200
     assert res.json() == {"status": "running", "already_running": False}
     mock_start.assert_awaited_once()
+
+
+def test_system_endpoints_reject_foreign_origin() -> None:
+    client = TestClient(app)
+    headers = {"Origin": "https://evil.example"}
+
+    res_shutdown = client.post(
+        "/api/v1/system/shutdown",
+        json={"ollama_action": "unload"},
+        headers=headers,
+    )
+    res_ollama = client.post("/api/v1/system/ollama/start", headers=headers)
+
+    assert res_shutdown.status_code == 403
+    assert res_ollama.status_code == 403

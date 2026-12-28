@@ -197,7 +197,12 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
 
           for (const pos of chunk) {
             if (controller.signal.aborted) break;
-            const cached = await getCachedPositionEval(pos.fen, depth, reviewMultipv);
+            const cached = await getCachedPositionEval(
+              pos.fen,
+              depth,
+              reviewMultipv,
+              engineVariant
+            );
             if (cached) {
               evalsByPly.set(pos.ply, cached);
             } else {
@@ -213,7 +218,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
                 controller.signal
               );
               evalsByPly.set(pos.ply, res);
-              void setCachedPositionEval(res, reviewMultipv);
+              void setCachedPositionEval(res, reviewMultipv, engineVariant);
             }
             completed += 1;
             set({

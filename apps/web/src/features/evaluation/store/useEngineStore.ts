@@ -111,7 +111,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     set({ activeFen: fen, error: null });
 
     // Check IndexedDB position cache first
-    const cached = await getCachedPositionEval(fen, depth, multipv);
+    const cached = await getCachedPositionEval(fen, depth, multipv, engineVariant);
     if (controller.signal.aborted) return;
 
     if (cached) {
@@ -166,7 +166,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
       if (showArrows) {
         syncArrowsFromLines(result.lines);
       }
-      void setCachedPositionEval(result, multipv);
+      void setCachedPositionEval(result, multipv, engineVariant);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
