@@ -17,7 +17,12 @@ import {
 } from '@/database/aiCacheRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import { formatCoachEvalText, formatNumberedSanLine } from '../services/coachContextLabels';
+import {
+  describePlayedMove,
+  formatCoachEvalText,
+  formatContinuationType,
+  formatNumberedSanLine,
+} from '../services/coachContextLabels';
 import { CoachOrchestrator } from '../services/coachOrchestrator';
 
 export interface ChatMessage {
@@ -83,6 +88,8 @@ export function buildCoachMoveContext(params: {
           ? [ply.bestMoveSan]
           : [];
 
+  const played = describePlayedMove(ply.san, ply.moveNumber, ply.side);
+
   return {
     fenBefore: ply.fenBefore,
     fenAfter: ply.fenAfter,
@@ -93,6 +100,9 @@ export function buildCoachMoveContext(params: {
     opponentSide,
     playerMoveSan: ply.san,
     playerMoveUci: ply.uci,
+    playedMoveSummary: played.summary,
+    isCapture: played.isCapture,
+    isCheck: played.isCheck,
     bestMoveSan: ply.bestMoveSan,
     bestMoveUci: ply.bestMoveUci,
     bestLine: resolvedBestLine,
@@ -113,6 +123,7 @@ export function buildCoachMoveContext(params: {
         multipv: pv.multipv,
         score: pv.score,
         scoreText: formatCoachEvalText(pv.score),
+        continuationType: formatContinuationType(pv.score),
         pvSan: pvMoves,
         pvNumbered: formatNumberedSanLine(pvMoves, afterMoveNumber, afterSide),
       };

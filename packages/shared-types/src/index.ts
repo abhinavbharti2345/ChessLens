@@ -79,13 +79,16 @@ export interface CoachMoveContext {
   opponentSide: 'White' | 'Black';
   playerMoveSan: string;
   playerMoveUci: string;
+  playedMoveSummary?: string;
+  isCapture?: boolean;
+  isCheck?: boolean;
   bestMoveSan: string;
   bestMoveUci: string;
   bestLine?: string[];
   bestLineNumbered?: string;
   classification: MoveClassification;
-  evalBefore: EngineScore;
-  evalAfter: EngineScore;
+  evalBefore?: EngineScore;
+  evalAfter?: EngineScore;
   evalBeforeText: string;
   evalAfterText: string;
   winProbBefore: number;
@@ -95,8 +98,9 @@ export interface CoachMoveContext {
   winProbLoss: number;
   principalVariations: Array<{
     multipv: number;
-    score: EngineScore;
+    score?: EngineScore;
     scoreText?: string;
+    continuationType?: 'forced mate' | 'one possible continuation, not forced';
     pvSan: string[];
     pvNumbered?: string;
   }>;

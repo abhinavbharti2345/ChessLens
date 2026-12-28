@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  analyzePly,
   classifyMove,
   computeEstimatedPerformanceRating,
   computeGameAccuracy,
@@ -93,5 +94,60 @@ describe('analysis-core', () => {
     });
     expect(epr).toBeGreaterThanOrEqual(400);
     expect(epr).toBeLessThanOrEqual(3000);
+  });
+
+  it('classifies a delivered checkmate with empty evalAfter lines as best with 100% win prob', () => {
+    const res = analyzePly({
+      move: {
+        ply: 4,
+        moveNumber: 2,
+        side: 'b',
+        san: 'Qh4#',
+        uci: 'd8h4',
+        from: 'd8',
+        to: 'h4',
+        fenBefore: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',
+        fenAfter: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3',
+        isCapture: false,
+        isCheck: true,
+      },
+      evalBefore: {
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',
+        normalizedFen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            nodes: 100,
+            nps: 1000,
+            score: { type: 'mate', value: -1 },
+            pvUci: ['d8h4'],
+            pvSan: ['Qh4#'],
+          },
+        ],
+        bestMoveUci: 'd8h4',
+        bestMoveSan: 'Qh4#',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      evalAfter: {
+        fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3',
+        normalizedFen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3',
+        depth: 14,
+        lines: [],
+        bestMoveUci: '',
+        bestMoveSan: '',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      isBook: false,
+      legalMoveCount: 20,
+    });
+
+    expect(res.classification).toBe('best');
+    expect(res.winProbAfter).toBe(100);
+    expect(res.winProbLoss).toBe(0);
+    expect(res.evalAfter).toEqual({ type: 'mate', value: -1 });
   });
 });

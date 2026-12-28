@@ -1,24 +1,52 @@
-import type { EngineScore, Side } from '@chesslens/shared-types';
+import type { CoachMoveContext, EngineScore, Side } from '@chesslens/shared-types';
 
 /**
- * Format a White-perspective EngineScore into explicit human-readable text
- * so an 8B model never confuses +/- signs or mate sides.
+ * Format a White-perspective EngineScore into explicit plain-word text
+ * so an 8B model never confuses +/- signs, sides, or forced mates.
  */
 export function formatCoachEvalText(score: EngineScore): string {
   if (score.type === 'mate') {
     const abs = Math.abs(score.value);
-    if (score.value > 0) return `Mate in ${abs} for White`;
-    if (score.value < 0) return `Mate in ${abs} for Black`;
+    if (score.value > 0) return `White has a forced mate in ${abs}`;
+    if (score.value < 0) return `Black has a forced mate in ${abs}`;
     return 'Checkmate';
   }
+  const abs = Math.abs(score.value);
   const pawns = (score.value / 100).toFixed(2);
-  if (Math.abs(score.value) < 15) {
-    return `${score.value >= 0 ? '+' : ''}${pawns} (Equal)`;
-  }
+  const signed = `${score.value >= 0 ? '+' : ''}${pawns}`;
+
+  if (abs < 20) return `Position is equal (${signed})`;
   if (score.value > 0) {
-    return `+${pawns} (White advantage)`;
+    if (abs < 80) return `White is slightly better (${signed})`;
+    if (abs < 200) return `White is clearly better (${signed})`;
+    return `White is winning (${signed})`;
   }
-  return `${pawns} (Black advantage)`;
+  if (abs < 80) return `Black is slightly better (${signed})`;
+  if (abs < 200) return `Black is clearly better (${signed})`;
+  return `Black is winning (${signed})`;
+}
+
+export function formatContinuationType(
+  score: EngineScore
+): 'forced mate' | 'one possible continuation, not forced' {
+  return score.type === 'mate' ? 'forced mate' : 'one possible continuation, not forced';
+}
+
+export function describePlayedMove(
+  san: string,
+  moveNumber: number,
+  side: Side
+): { isCapture: boolean; isCheck: boolean; summary: string } {
+  const isCapture = san.includes('x');
+  const isCheck = san.includes('+') || san.includes('#');
+  const prefix = `${moveNumber}${side === 'w' ? '.' : '...'}`;
+  const captureText = isCapture ? 'capture' : 'not a capture';
+  const checkText = isCheck ? 'check' : 'not a check';
+  return {
+    isCapture,
+    isCheck,
+    summary: `${prefix} ${san} (${captureText}, ${checkText})`,
+  };
 }
 
 /**
@@ -52,4 +80,39 @@ export function formatNumberedSanLine(
     }
   }
   return parts.join(' ');
+}
+
+/**
+ * Strip raw numeric evals/scores before sending moveContext to the LLM
+ * so Qwen3 relies strictly on pre-computed word labels.
+ */
+export function serializeMoveContextForLlm(
+  ctx?: CoachMoveContext
+): Record<string, unknown> | undefined {
+  if (!ctx) return undefined;
+  return {
+    moveNumber: ctx.moveNumber,
+    movingSide: ctx.movingSide,
+    opponentSide: ctx.opponentSide,
+    playedMoveSummary: ctx.playedMoveSummary,
+    playerMoveSan: ctx.playerMoveSan,
+    isCapture: ctx.isCapture,
+    isCheck: ctx.isCheck,
+    classification: ctx.classification,
+    bestMoveSan: ctx.bestMoveSan,
+    bestLineNumbered: ctx.bestLineNumbered,
+    evalBeforeText: ctx.evalBeforeText,
+    evalAfterText: ctx.evalAfterText,
+    winChanceSummary: ctx.winChanceSummary,
+    principalVariations: ctx.principalVariations.map((pv) => ({
+      multipv: pv.multipv,
+      scoreText: pv.scoreText,
+      continuationType: pv.continuationType,
+      pvNumbered: pv.pvNumbered,
+    })),
+    tacticalPatterns: ctx.tacticalPatterns,
+    openingName: ctx.openingName,
+    ecoCode: ctx.ecoCode,
+    recentMoveHistorySan: ctx.recentMoveHistorySan,
+  };
 }

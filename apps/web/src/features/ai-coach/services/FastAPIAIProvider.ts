@@ -6,6 +6,7 @@ import type {
   CoachPromptRequest,
 } from '@chesslens/shared-types';
 import { APP_ENV } from '@/config/env';
+import { serializeMoveContextForLlm } from './coachContextLabels';
 
 export class FastAPIAIProvider implements AIProvider {
   readonly id = 'fastapi-proxy';
@@ -58,7 +59,7 @@ export class FastAPIAIProvider implements AIProvider {
         mode: request.mode,
         skill_level: request.skillLevel,
         user_message: request.userMessage,
-        move_context: request.moveContext,
+        move_context: serializeMoveContextForLlm(request.moveContext),
         conversation_history: request.conversationHistory ?? [],
       }),
       signal,

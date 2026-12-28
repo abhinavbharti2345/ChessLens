@@ -7,6 +7,7 @@ import type {
 } from '@chesslens/shared-types';
 import { COACH_PROMPTS, buildCoachSystemPrompt } from '@chesslens/shared-config';
 import { APP_ENV } from '@/config/env';
+import { serializeMoveContextForLlm } from '@/features/ai-coach/services/coachContextLabels';
 
 export class OllamaDirectProvider implements AIProvider {
   readonly id = 'ollama-direct';
@@ -63,7 +64,7 @@ export class OllamaDirectProvider implements AIProvider {
         content: JSON.stringify({
           mode: request.mode,
           userMessage: request.userMessage,
-          moveContext: request.moveContext,
+          moveContext: serializeMoveContextForLlm(request.moveContext),
         }),
       },
     ];
@@ -75,7 +76,7 @@ export class OllamaDirectProvider implements AIProvider {
         model: this.model,
         stream: true,
         think: false,
-        options: { temperature: COACH_PROMPTS.temperature },
+        options: { temperature: COACH_PROMPTS.temperature, num_ctx: 4096 },
         messages,
       }),
       signal,

@@ -178,8 +178,11 @@ export function analyzePly(params: {
   legalMoveCount: number;
 }): AnalyzedPly {
   const { move, evalBefore, evalAfter, isBook, legalMoveCount } = params;
+  const isDeliveredCheckmate = move.san.endsWith('#');
   const scoreBefore = evalBefore.lines[0]?.score ?? { type: 'cp', value: 0 };
-  const scoreAfter = evalAfter.lines[0]?.score ?? { type: 'cp', value: 0 };
+  const scoreAfter: EngineScore = isDeliveredCheckmate
+    ? { type: 'mate', value: move.side === 'w' ? 1 : -1 }
+    : (evalAfter.lines[0]?.score ?? { type: 'cp', value: 0 });
 
   const winProbBefore = scoreToSideWinProbability(scoreBefore, move.side);
   const winProbAfter = scoreToSideWinProbability(scoreAfter, move.side);

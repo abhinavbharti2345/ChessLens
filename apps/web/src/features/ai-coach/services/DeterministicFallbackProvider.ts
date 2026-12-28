@@ -32,8 +32,8 @@ export class DeterministicFallbackProvider implements AIProvider {
       text =
         'Ollama (Qwen3 8B) is currently offline. Stockfish remains active for position evaluation and best-move arrows.';
     } else {
-      const beforeStr = formatEngineScore(ctx.evalBefore);
-      const afterStr = formatEngineScore(ctx.evalAfter);
+      const beforeStr = ctx.evalBefore ? formatEngineScore(ctx.evalBefore) : ctx.evalBeforeText;
+      const afterStr = ctx.evalAfter ? formatEngineScore(ctx.evalAfter) : ctx.evalAfterText;
       const pvText =
         ctx.principalVariations[0]?.pvSan.slice(0, 5).join(' ') ?? ctx.bestMoveSan;
       const tacticsText =

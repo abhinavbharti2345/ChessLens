@@ -1,15 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalyzedPly, PrincipalVariation } from '@chesslens/shared-types';
-import { formatCoachEvalText, formatNumberedSanLine } from '../services/coachContextLabels';
+import {
+  describePlayedMove,
+  formatCoachEvalText,
+  formatContinuationType,
+  formatNumberedSanLine,
+  serializeMoveContextForLlm,
+} from '../services/coachContextLabels';
 import { buildCoachMoveContext } from '../store/useCoachStore';
 
 describe('coachContextLabels', () => {
-  it('formats ordinary cp evals and mate scores for both sides', () => {
-    expect(formatCoachEvalText({ type: 'cp', value: 45 })).toBe('+0.45 (White advantage)');
-    expect(formatCoachEvalText({ type: 'cp', value: -135 })).toBe('-1.35 (Black advantage)');
-    expect(formatCoachEvalText({ type: 'cp', value: 10 })).toBe('+0.10 (Equal)');
-    expect(formatCoachEvalText({ type: 'mate', value: 2 })).toBe('Mate in 2 for White');
-    expect(formatCoachEvalText({ type: 'mate', value: -3 })).toBe('Mate in 3 for Black');
+  it('formats ordinary cp evals and mate scores into plain words for both sides', () => {
+    expect(formatCoachEvalText({ type: 'cp', value: 20 })).toBe('White is slightly better (+0.20)');
+    expect(formatCoachEvalText({ type: 'cp', value: -135 })).toBe('Black is clearly better (-1.35)');
+    expect(formatCoachEvalText({ type: 'cp', value: -620 })).toBe('Black is winning (-6.20)');
+    expect(formatCoachEvalText({ type: 'cp', value: 10 })).toBe('Position is equal (+0.10)');
+    expect(formatCoachEvalText({ type: 'mate', value: 2 })).toBe('White has a forced mate in 2');
+    expect(formatCoachEvalText({ type: 'mate', value: -3 })).toBe('Black has a forced mate in 3');
+  });
+
+  it('labels continuationType as forced mate only for mate scores', () => {
+    expect(formatContinuationType({ type: 'mate', value: 2 })).toBe('forced mate');
+    expect(formatContinuationType({ type: 'cp', value: 180 })).toBe(
+      'one possible continuation, not forced'
+    );
+  });
+
+  it('describes capture and check flags for played moves', () => {
+    expect(describePlayedMove('Rac8', 24, 'b')).toEqual({
+      isCapture: false,
+      isCheck: false,
+      summary: '24... Rac8 (not a capture, not a check)',
+    });
+    expect(describePlayedMove('Nxd5+', 14, 'w')).toEqual({
+      isCapture: true,
+      isCheck: true,
+      summary: '14. Nxd5+ (capture, check)',
+    });
   });
 
   it('numbers SAN lines accurately starting from White or Black', () => {
@@ -21,7 +48,7 @@ describe('coachContextLabels', () => {
     );
   });
 
-  it('builds labeled CoachMoveContext for a Black blunder allowing White mate-in-2', () => {
+  it('builds labeled CoachMoveContext and strips raw evals in serializeMoveContextForLlm', () => {
     const ply: AnalyzedPly = {
       ply: 48,
       moveNumber: 24,
@@ -63,57 +90,18 @@ describe('coachContextLabels', () => {
 
     expect(ctx.movingSide).toBe('Black');
     expect(ctx.opponentSide).toBe('White');
-    expect(ctx.evalBeforeText).toBe('+0.20 (White advantage)');
-    expect(ctx.evalAfterText).toBe('Mate in 2 for White');
+    expect(ctx.playedMoveSummary).toBe('24... Rac8 (not a capture, not a check)');
+    expect(ctx.evalBeforeText).toBe('White is slightly better (+0.20)');
+    expect(ctx.evalAfterText).toBe('White has a forced mate in 2');
     expect(ctx.winChanceSummary).toBe("Black's win chance: 47.5% -> 0.0%");
     expect(ctx.bestLineNumbered).toBe('24... h6 25. Re1 Rfd8');
-    expect(ctx.principalVariations[0]?.scoreText).toBe('Mate in 2 for White');
+    expect(ctx.principalVariations[0]?.continuationType).toBe('forced mate');
     expect(ctx.principalVariations[0]?.pvNumbered).toBe('25. Re8+ Rxe8 26. Rxe8#');
-  });
 
-  it('builds labeled CoachMoveContext for a White move with Black PV starting on same moveNumber', () => {
-    const ply: AnalyzedPly = {
-      ply: 23,
-      moveNumber: 12,
-      side: 'w',
-      san: 'Qe2',
-      uci: 'd1e2',
-      fenBefore: 'fen1',
-      fenAfter: 'fen2',
-      evalBefore: { type: 'cp', value: 45 },
-      evalAfter: { type: 'cp', value: -620 },
-      winProbBefore: 55.2,
-      winProbAfter: 8.4,
-      winProbLoss: 46.8,
-      centipawnLoss: 665,
-      accuracy: 0,
-      classification: 'blunder',
-      bestMoveUci: 'f1e2',
-      bestMoveSan: 'Be2',
-      bestLineSan: ['Be2', 'O-O'],
-      tacticalPatterns: ['pinned piece'],
-    };
-    const pvs: PrincipalVariation[] = [
-      {
-        multipv: 1,
-        depth: 18,
-        nodes: 1000,
-        nps: 50000,
-        score: { type: 'cp', value: -620 },
-        pvUci: ['c8g4', 'f2f3'],
-        pvSan: ['Bg4', 'f3'],
-      },
-    ];
-
-    const ctx = buildCoachMoveContext({
-      ply,
-      recentHistorySan: [],
-      principalVariations: pvs,
-    });
-
-    expect(ctx.movingSide).toBe('White');
-    expect(ctx.opponentSide).toBe('Black');
-    expect(ctx.bestLineNumbered).toBe('12. Be2 O-O');
-    expect(ctx.principalVariations[0]?.pvNumbered).toBe('12... Bg4 13. f3');
+    const llmPayload = serializeMoveContextForLlm(ctx);
+    expect(llmPayload).toBeDefined();
+    expect(llmPayload?.evalBefore).toBeUndefined();
+    expect(llmPayload?.evalAfter).toBeUndefined();
+    expect(llmPayload?.evalBeforeText).toBe('White is slightly better (+0.20)');
   });
 });

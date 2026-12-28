@@ -430,11 +430,31 @@ export function ReviewCoachCard({
               )}
             </div>
           ) : currentExplanation ? (
-            <CoachMarkdown
-              text={currentExplanation.text}
-              validationFen={currentExplanation.validationFen}
-              onMoveClick={handleMovePillClick}
-            />
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-1.5 text-[11px]">
+                <span className="font-semibold uppercase tracking-wide text-textSecondary">
+                  Best:
+                </span>
+                <span className="font-mono font-semibold text-classification-best">
+                  {activePly.bestMoveSan}
+                </span>
+                {(activePly.bestLineSan ?? []).slice(1, 5).map((san, idx) => (
+                  <button
+                    key={`${san}-${idx}`}
+                    type="button"
+                    onClick={() => handleMovePillClick(san, activePly.fenBefore)}
+                    className="rounded bg-elevated px-1.5 py-0.5 font-mono text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
+                  >
+                    {san}
+                  </button>
+                ))}
+              </div>
+              <CoachMarkdown
+                text={currentExplanation.text}
+                validationFen={currentExplanation.validationFen}
+                onMoveClick={handleMovePillClick}
+              />
+            </div>
           ) : (
             <p className="text-[13px] text-textSecondary">
               Stockfish best move:{' '}

@@ -42,7 +42,8 @@ class OllamaProvider(AIProviderBase):
         payload = {
             "model": self.model,
             "stream": True,
-            "options": {"temperature": COACH_TEMPERATURE},
+            "think": False,
+            "options": {"temperature": COACH_TEMPERATURE, "num_ctx": 4096},
             "messages": messages,
         }
         async with (
