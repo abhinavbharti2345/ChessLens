@@ -17,6 +17,7 @@ vi.mock('@/database/gameRepository', () => ({
 vi.mock('@/database/puzzleRepository', () => ({
   countDuePuzzles: vi.fn().mockResolvedValue(0),
   listDuePuzzles: vi.fn().mockResolvedValue([]),
+  listPuzzlesWithGames: vi.fn().mockResolvedValue({ puzzles: [], gamesById: {} }),
   savePuzzlesForGame: vi.fn().mockResolvedValue(0),
   markPuzzleAttempt: vi.fn().mockResolvedValue(undefined),
 }));

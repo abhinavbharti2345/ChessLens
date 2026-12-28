@@ -53,6 +53,8 @@ export interface AiCacheRecord {
   isFallback: boolean;
 }
 
+export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
+
 export interface MistakePuzzleRecord {
   id?: number;
   gameId: number;
@@ -62,6 +64,7 @@ export interface MistakePuzzleRecord {
   bestMoveSan: string;
   bestMoveUci: string;
   wpl: number;
+  difficulty?: PuzzleDifficulty;
   theme: string[];
   status: 'new' | 'learning' | 'solved';
   attempts: number;

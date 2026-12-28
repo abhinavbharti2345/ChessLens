@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STANDARD_START_FEN } from '@chesslens/chess-core';
 import type { AnalyzedPly } from '@chesslens/shared-types';
-import { extractMistakePuzzles } from '@/database/puzzleRepository';
+import {
+  classifyPuzzleDifficulty,
+  extractMistakePuzzles,
+} from '@/database/puzzleRepository';
 
 describe('puzzleRepository.extractMistakePuzzles', () => {
-  it('extracts only mistake/blunder plies with WPL >= 8 and matching userSide', () => {
+  it('extracts easy, medium, and hard puzzles matching userSide', () => {
     const basePly: AnalyzedPly = {
       ply: 1,
       moveNumber: 1,
@@ -38,15 +41,46 @@ describe('puzzleRepository.extractMistakePuzzles', () => {
       classification: 'blunder',
     };
 
+    const mistakeWhite: AnalyzedPly = {
+      ...basePly,
+      ply: 7,
+      side: 'w',
+      san: 'a3',
+      uci: 'a2a3',
+      bestMoveUci: 'd2d4',
+      bestMoveSan: 'd4',
+      winProbLoss: 13.0,
+      classification: 'mistake',
+    };
+
+    const inaccuracyWhite: AnalyzedPly = {
+      ...basePly,
+      ply: 9,
+      side: 'w',
+      san: 'h3',
+      uci: 'h2h3',
+      bestMoveUci: 'c2c3',
+      bestMoveSan: 'c3',
+      winProbLoss: 6.5,
+      classification: 'inaccuracy',
+    };
+
     const blunderBlack: AnalyzedPly = {
       ...blunderWhite,
       ply: 6,
       side: 'b',
     };
 
-    const puzzles = extractMistakePuzzles(1, [basePly, blunderWhite, blunderBlack], 'w');
-    expect(puzzles).toHaveLength(1);
-    expect(puzzles[0]?.ply).toBe(5);
-    expect(puzzles[0]?.bestMoveSan).toBe('Nf3');
+    expect(classifyPuzzleDifficulty(blunderWhite)).toBe('easy');
+    expect(classifyPuzzleDifficulty(mistakeWhite)).toBe('medium');
+    expect(classifyPuzzleDifficulty(inaccuracyWhite)).toBe('hard');
+
+    const puzzles = extractMistakePuzzles(
+      1,
+      [basePly, blunderWhite, mistakeWhite, inaccuracyWhite, blunderBlack],
+      'w'
+    );
+    expect(puzzles).toHaveLength(3);
+    expect(puzzles.map((p) => p.difficulty)).toEqual(['easy', 'medium', 'hard']);
   });
 });
