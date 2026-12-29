@@ -146,7 +146,7 @@ interface CoachState {
   activeMoveExplanation: ActiveMoveExplanation | null;
   activeWhatIfExplanation: ActiveWhatIfExplanation | null;
   activeHintExplanation: ActiveHintExplanation | null;
-  hintLevel: 0 | 1 | 2 | 3;
+  hintLevel: 0 | 1 | 2 | 3 | 4;
   hintFen: string | null;
   gameSummaryText: string | null;
   autoExplainKeyMoments: boolean;
@@ -173,7 +173,7 @@ interface CoachState {
     isStillCurrent?: () => boolean;
   }) => Promise<void>;
   clearWhatIfExplanation: () => void;
-  setHintLevel: (level: 0 | 1 | 2 | 3, fen: string | null) => void;
+  setHintLevel: (level: 0 | 1 | 2 | 3 | 4, fen: string | null) => void;
   resetHint: () => void;
   explainHintMove: (params: {
     fen: string;
@@ -226,7 +226,7 @@ export const useCoachStore = create<CoachState>((set, get) => ({
     set({
       hintLevel,
       hintFen,
-      activeHintExplanation: hintLevel < 3 ? null : undefined,
+      activeHintExplanation: hintLevel < 4 ? null : undefined,
     }),
 
   resetHint: () =>

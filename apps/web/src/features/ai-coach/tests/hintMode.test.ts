@@ -31,16 +31,22 @@ describe('Hint Mode (useCoachStore)', () => {
     useCoachStore.getState().clearMessages();
   });
 
-  it('tracks progressive hint levels 1 -> 2 -> 3 and resets on navigation', () => {
+  it('tracks progressive 4-level hint state 1 -> 2 -> 3 -> 4 and resets cleanly', () => {
     useCoachStore.getState().setHintLevel(1, sampleFen);
     expect(useCoachStore.getState().hintLevel).toBe(1);
     expect(useCoachStore.getState().hintFen).toBe(sampleFen);
+    expect(useCoachStore.getState().activeHintExplanation).toBeNull();
 
     useCoachStore.getState().setHintLevel(2, sampleFen);
     expect(useCoachStore.getState().hintLevel).toBe(2);
+    expect(useCoachStore.getState().activeHintExplanation).toBeNull();
 
     useCoachStore.getState().setHintLevel(3, sampleFen);
     expect(useCoachStore.getState().hintLevel).toBe(3);
+    expect(useCoachStore.getState().activeHintExplanation).toBeNull();
+
+    useCoachStore.getState().setHintLevel(4, sampleFen);
+    expect(useCoachStore.getState().hintLevel).toBe(4);
 
     useCoachStore.getState().resetHint();
     expect(useCoachStore.getState().hintLevel).toBe(0);
@@ -48,7 +54,7 @@ describe('Hint Mode (useCoachStore)', () => {
     expect(useCoachStore.getState().activeHintExplanation).toBeNull();
   });
 
-  it('calls AI coach at Level 3 Reveal with bestMoveSan and discards stale responses', async () => {
+  it('calls AI coach at Level 4 Reveal with bestMoveSan and discards stale responses', async () => {
     const spy = vi
       .spyOn(CoachOrchestrator.prototype, 'streamWithFallback')
       .mockImplementation(async (req, onChunk) => {

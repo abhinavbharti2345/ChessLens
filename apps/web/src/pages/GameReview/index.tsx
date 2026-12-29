@@ -116,9 +116,9 @@ export function GameReviewPage() {
   const currentFen = getCurrentFen();
   const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
   const isHintActive = hintLevel > 0 && hintFen === currentFen;
-  const isHintHidingAnswers = isHintActive && hintLevel < 3;
+  const isHintHidingAnswers = isHintActive && hintLevel < 4;
   const hintOriginSquare =
-    isHintActive && hintLevel === 2 && currentEval?.fen === currentFen
+    isHintActive && (hintLevel === 2 || hintLevel === 3) && currentEval?.fen === currentFen
       ? (generateDeterministicHint({ fen: currentFen, evalResult: currentEval }).pieceHint
           ?.originSquare ?? null)
       : null;
@@ -149,7 +149,7 @@ export function GameReviewPage() {
       return;
     }
 
-    if (isHintActive && hintLevel === 3 && currentEval?.fen === currentFen && currentEval.bestMoveUci.length >= 4) {
+    if (isHintActive && hintLevel === 4 && currentEval?.fen === currentFen && currentEval.bestMoveUci.length >= 4) {
       setArrows([
         {
           from: currentEval.bestMoveUci.slice(0, 2) as Square,

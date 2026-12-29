@@ -139,6 +139,7 @@ export interface HintPositionInspection {
     from: Square;
     to: Square;
     piece: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+    captured?: 'p' | 'n' | 'b' | 'r' | 'q';
     promotion?: 'q' | 'r' | 'b' | 'n';
     fenAfter: string;
     isCapture: boolean;
@@ -178,6 +179,7 @@ export function inspectPositionForHint(
         from: played.from,
         to: played.to,
         piece: played.piece,
+        captured: played.captured as 'p' | 'n' | 'b' | 'r' | 'q' | undefined,
         promotion: played.promotion as 'q' | 'r' | 'b' | 'n' | undefined,
         fenAfter: chess.fen(),
         isCapture: played.isCapture() || played.isEnPassant(),

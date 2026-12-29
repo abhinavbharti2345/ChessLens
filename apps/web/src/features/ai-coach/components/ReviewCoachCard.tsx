@@ -215,42 +215,8 @@ export function ReviewCoachCard({
     };
 
     void runWhatIf();
-    const activeHint =
-    currentFen && hintLevel > 0 && hintFen === currentFen
-      ? generateDeterministicHint({
-          fen: currentFen,
-          evalResult: currentEval?.fen === currentFen ? currentEval : null,
-        })
-      : null;
-  const isHintHidingAnswers = Boolean(activeHint && hintLevel < 3);
-  const currentHintExplanation =
-    currentFen && activeHintExplanation?.fen === currentFen ? activeHintExplanation : null;
 
-  const handleStartOrAdvanceHint = () => {
-    if (!currentFen) return;
-    const nextLevel = hintFen !== currentFen || hintLevel === 0 ? 1 : Math.min(3, hintLevel + 1);
-    setHintLevel(nextLevel as 1 | 2 | 3, currentFen);
-    if (nextLevel === 3 && currentEval && currentEval.fen === currentFen) {
-      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
-    }
-  };
-
-  useEffect(() => {
-    if (
-      currentFen &&
-      hintLevel === 3 &&
-      hintFen === currentFen &&
-      currentEval?.fen === currentFen &&
-      !currentHintExplanation &&
-      !isStreaming &&
-      !activeHint?.isTerminal
-    ) {
-      void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hintLevel, hintFen, currentFen, currentEval?.fen]);
-
-  return () => {
+    return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -325,15 +291,15 @@ export function ReviewCoachCard({
           evalResult: currentEval?.fen === currentFen ? currentEval : null,
         })
       : null;
-  const isHintHidingAnswers = Boolean(activeHint && hintLevel < 3);
+  const isHintHidingAnswers = Boolean(activeHint && hintLevel < 4);
   const currentHintExplanation =
     currentFen && activeHintExplanation?.fen === currentFen ? activeHintExplanation : null;
 
   const handleStartOrAdvanceHint = () => {
     if (!currentFen) return;
-    const nextLevel = hintFen !== currentFen || hintLevel === 0 ? 1 : Math.min(3, hintLevel + 1);
-    setHintLevel(nextLevel as 1 | 2 | 3, currentFen);
-    if (nextLevel === 3 && currentEval && currentEval.fen === currentFen) {
+    const nextLevel = hintFen !== currentFen || hintLevel === 0 ? 1 : Math.min(4, hintLevel + 1);
+    setHintLevel(nextLevel as 1 | 2 | 3 | 4, currentFen);
+    if (nextLevel === 4 && currentEval && currentEval.fen === currentFen) {
       void explainHintMove({ fen: currentFen, evalResult: currentEval, opening });
     }
   };
@@ -341,7 +307,7 @@ export function ReviewCoachCard({
   useEffect(() => {
     if (
       currentFen &&
-      hintLevel === 3 &&
+      hintLevel === 4 &&
       hintFen === currentFen &&
       currentEval?.fen === currentFen &&
       !currentHintExplanation &&
@@ -418,7 +384,15 @@ export function ReviewCoachCard({
             <div className="flex items-center gap-2">
               <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
               <span className="text-xs font-semibold text-white">
-                Hint ({hintLevel === 1 ? '1/3 Theme' : hintLevel === 2 ? '2/3 Piece' : '3/3 Reveal'})
+                Hint (
+                {hintLevel === 1
+                  ? '1/4 Direction'
+                  : hintLevel === 2
+                    ? '2/4 Piece'
+                    : hintLevel === 3
+                      ? '3/4 Tactical Idea'
+                      : '4/4 Reveal'}
+                )
               </span>
             </div>
             <Button size="sm" variant="ghost" onClick={resetHint}>
@@ -435,7 +409,7 @@ export function ReviewCoachCard({
           ) : (
             <div className="space-y-2">
               <div className="rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-2 text-[13px] text-textPrimary">
-                <span className="font-semibold text-amber-300">Theme: </span>
+                <span className="font-semibold text-amber-300">Direction: </span>
                 {activeHint.themeHint}
               </div>
 
@@ -446,7 +420,14 @@ export function ReviewCoachCard({
                 </div>
               )}
 
-              {hintLevel >= 3 && activeHint.reveal && (
+              {hintLevel >= 3 && (
+                <div className="rounded-control border border-amber-400/30 bg-canvas/70 px-2.5 py-2 text-[13px] text-textPrimary">
+                  <span className="font-semibold text-amber-300">Idea: </span>
+                  {activeHint.tacticalIdeaHint}
+                </div>
+              )}
+
+              {hintLevel >= 4 && activeHint.reveal && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-classification-best/40 bg-classification-best/10 px-2.5 py-2 text-xs">
                     <span className="font-mono font-bold text-classification-best">
@@ -458,23 +439,36 @@ export function ReviewCoachCard({
                     </span>
                   </div>
 
-                  {activeHint.reveal.pvSan.length > 0 && currentFen && (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-1.5">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
-                        Line:
-                      </span>
-                      {activeHint.reveal.pvSan.slice(0, 6).map((san, idx) => (
-                        <button
-                          key={`${san}-${idx}`}
-                          type="button"
-                          onClick={() => handleMovePillClick(san, currentFen)}
-                          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
-                        >
-                          {san}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {activeHint.reveal.pvSan.length > 0 && currentFen && (() => {
+                    const pvSteps: Array<{ san: string; fen: string }> = [];
+                    try {
+                      const b = new Chess(currentFen);
+                      for (const san of activeHint.reveal.pvSan.slice(0, 6)) {
+                        const stepFen = b.fen();
+                        b.move(san);
+                        pvSteps.push({ san, fen: stepFen });
+                      }
+                    } catch {
+                      // Ignore malformed PV
+                    }
+                    return pvSteps.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-borderSubtle bg-canvas/70 px-2.5 py-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-textSecondary">
+                          Line:
+                        </span>
+                        {pvSteps.map((step, idx) => (
+                          <button
+                            key={`${step.san}-${idx}`}
+                            type="button"
+                            onClick={() => handleMovePillClick(step.san, step.fen)}
+                            className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
+                          >
+                            {step.san}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null;
+                  })()}
 
                   {isStreaming && !currentHintExplanation ? (
                     <div className="text-[13.5px] text-textPrimary leading-relaxed">
@@ -497,10 +491,16 @@ export function ReviewCoachCard({
                 </div>
               )}
 
-              {hintLevel < 3 && (
+              {hintLevel < 4 && (
                 <Button size="sm" onClick={handleStartOrAdvanceHint}>
                   <Lightbulb className="h-3.5 w-3.5" />
-                  <span>{hintLevel === 1 ? 'Next: Piece Hint' : 'Reveal Best Move'}</span>
+                  <span>
+                    {hintLevel === 1
+                      ? 'Next: Piece Hint'
+                      : hintLevel === 2
+                        ? 'Next: Tactical Idea'
+                        : 'Reveal Best Move'}
+                  </span>
                 </Button>
               )}
             </div>
@@ -730,7 +730,7 @@ export function ReviewCoachCard({
       )}
 
       {/* Summarize Game */}
-      {analyzedPlies.length > 0 && !isGameAnalyzing && (
+      {!isHintHidingAnswers && analyzedPlies.length > 0 && !isGameAnalyzing && (
         <div className="space-y-2">
           {gameSummaryText ? (
             <div className="rounded-control border border-accentPrimary/30 bg-accentPrimary/10 p-3">
@@ -766,7 +766,7 @@ export function ReviewCoachCard({
       )}
 
       {/* Recent Follow-up Q&A */}
-      {messages.length > 0 && (
+      {!isHintHidingAnswers && messages.length > 0 && (
         <div className="max-h-48 space-y-2 overflow-y-auto rounded-control border border-borderSubtle bg-canvas/60 p-2.5">
           {messages.slice(-4).map((m) => (
             <div

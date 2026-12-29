@@ -26,7 +26,7 @@ function makeEval(fen: string, uci: string, san: string, score: EvalResult['line
 }
 
 describe('generateDeterministicHint', () => {
-  it('generates 3 levels for a White tactical forced mate without spoiling Level 1 or 2', () => {
+  it('generates 4 progressive levels for a White tactical forced mate without spoiling Levels 1, 2, or 3', () => {
     const fen = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
     const hint = generateDeterministicHint({
       fen,
@@ -35,21 +35,31 @@ describe('generateDeterministicHint', () => {
 
     expect(hint.isTerminal).toBe(false);
     expect(hint.sideToMove).toBe('w');
+
+    // Level 1: Direction — no SAN move, no origin/dest square
     expect(hint.themeHint.toLowerCase()).toContain('checkmate');
     expect(hint.themeHint).not.toContain('Qxf7');
     expect(hint.themeHint).not.toContain('h5');
     expect(hint.themeHint).not.toContain('f7');
 
+    // Level 2: Piece & origin only — no target square
     expect(hint.pieceHint?.pieceName).toBe('Queen');
     expect(hint.pieceHint?.originSquare).toBe('h5');
     expect(hint.pieceHint?.message).not.toContain('f7');
 
+    // Level 3: Tactical idea without naming move or squares
+    expect(hint.tacticalIdeaHint.toLowerCase()).toContain('escape');
+    expect(hint.tacticalIdeaHint).not.toContain('Qxf7');
+    expect(hint.tacticalIdeaHint).not.toContain('h5');
+    expect(hint.tacticalIdeaHint).not.toContain('f7');
+
+    // Level 4: Reveal
     expect(hint.reveal?.bestMoveSan).toBe('Qxf7#');
     expect(hint.reveal?.from).toBe('h5');
     expect(hint.reveal?.to).toBe('f7');
   });
 
-  it('supports Black perspective and quiet positions', () => {
+  it('supports Black perspective and quiet positions without leaking destination', () => {
     const fen = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 4 4';
     const hint = generateDeterministicHint({
       fen,
@@ -60,6 +70,8 @@ describe('generateDeterministicHint', () => {
     expect(hint.themeHint.toLowerCase()).toContain('quiet');
     expect(hint.pieceHint?.pieceName).toBe('Bishop');
     expect(hint.pieceHint?.originSquare).toBe('f8');
+    expect(hint.tacticalIdeaHint).not.toContain('Bc5');
+    expect(hint.tacticalIdeaHint).not.toContain('c5');
     expect(hint.reveal?.bestMoveSan).toBe('Bc5');
   });
 
@@ -73,11 +85,14 @@ describe('generateDeterministicHint', () => {
     expect(hint.pieceHint?.pieceName).toBe('King');
     expect(hint.pieceHint?.originSquare).toBe('e1');
     expect(hint.pieceHint?.message).not.toContain('g1');
+    expect(hint.themeHint.toLowerCase()).toContain('king safety');
+    expect(hint.tacticalIdeaHint.toLowerCase()).toContain('rook');
+    expect(hint.tacticalIdeaHint).not.toContain('O-O');
     expect(hint.reveal?.isCastling).toBe(true);
     expect(hint.reveal?.bestMoveSan).toBe('O-O');
   });
 
-  it('handles pawn promotions cleanly', () => {
+  it('handles pawn promotions cleanly across all 4 levels', () => {
     const fen = '8/4P3/8/8/8/8/6k1/4K3 w - - 0 1';
     const hint = generateDeterministicHint({
       fen,
@@ -86,6 +101,8 @@ describe('generateDeterministicHint', () => {
 
     expect(hint.pieceHint?.pieceName).toBe('Pawn');
     expect(hint.pieceHint?.originSquare).toBe('e7');
+    expect(hint.tacticalIdeaHint).not.toContain('e8=Q');
+    expect(hint.tacticalIdeaHint).not.toContain('e8');
     expect(hint.reveal?.isPromotion).toBe(true);
     expect(hint.reveal?.promotion).toBe('q');
     expect(hint.reveal?.bestMoveSan).toBe('e8=Q');
