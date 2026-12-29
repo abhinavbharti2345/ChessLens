@@ -1,0 +1,167 @@
+{
+  "seed": 20260420,
+  "selected_case_ids": [
+    1,
+    2,
+    7,
+    8,
+    10,
+    12,
+    13,
+    15,
+    18,
+    22,
+    27,
+    32,
+    34,
+    35,
+    36,
+    40,
+    41,
+    44,
+    48,
+    49
+  ],
+  "positions": {
+    "1": {
+      "blind_index": 1,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "opening_mistake",
+      "label": "Damiano Defense 2...f6 blunder"
+    },
+    "2": {
+      "blind_index": 2,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "opening_mistake",
+      "label": "White early Qh5? in French after 1.e4 e6 2.d4 d5 3.Qh5"
+    },
+    "7": {
+      "blind_index": 3,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "middlegame_tactic",
+      "label": "Blackburne Shilling 4.Nxe5 Qg5 blunder"
+    },
+    "8": {
+      "blind_index": 4,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "middlegame_tactic",
+      "label": "Najdorf b5 push 11...b5 tactic"
+    },
+    "10": {
+      "blind_index": 5,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "middlegame_tactic",
+      "label": "Scotch 5.Nxc6 Qf6 hitting f2 and c6"
+    },
+    "12": {
+      "blind_index": 6,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "middlegame_tactic",
+      "label": "Back-rank / discovery in Open Game"
+    },
+    "13": {
+      "blind_index": 7,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "quiet_positional",
+      "label": "QGD 6...h6 bishop question"
+    },
+    "15": {
+      "blind_index": 8,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "quiet_positional",
+      "label": "Ruy Lopez 9.h3 prophylaxis"
+    },
+    "18": {
+      "blind_index": 9,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "defensive",
+      "label": "Scholar defense 3...g6 stopping Qxf7#"
+    },
+    "22": {
+      "blind_index": 10,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "endgame",
+      "label": "Rook endgame simplifying / activating"
+    },
+    "27": {
+      "blind_index": 11,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "missed_or_delayed_mate",
+      "label": "Fools mate 2...Qh4# (Black delivers mate)"
+    },
+    "32": {
+      "blind_index": 12,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "sacrifice_brilliant",
+      "label": "Legals Mate 5.Nxe5! queen sacrifice"
+    },
+    "34": {
+      "blind_index": 13,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "sacrifice_brilliant",
+      "label": "Fried Liver 6.Nxf7 sacrifice"
+    },
+    "35": {
+      "blind_index": 14,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "sacrifice_brilliant",
+      "label": "Fried Liver 6...Kxf7 forced recapture"
+    },
+    "36": {
+      "blind_index": 15,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "equal_moves",
+      "label": "Opening 1.e4 equal alternatives (d4, Nf3, c4)"
+    },
+    "40": {
+      "blind_index": 16,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "hint_level4",
+      "label": "Hint L4: White mate in 1 (4.Qxf7#)"
+    },
+    "41": {
+      "blind_index": 17,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "hint_level4",
+      "label": "Hint L4: Fried Liver 7.Qf3+ followup"
+    },
+    "44": {
+      "blind_index": 18,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "what_if",
+      "label": "What-If: 1.e4 e5 2.Nf3 Nc6 3.Bb5 f5?! (Schliemann)"
+    },
+    "48": {
+      "blind_index": 19,
+      "A": "qwen3.5:9b",
+      "B": "qwen3:8b",
+      "category": "what_if",
+      "label": "What-If: Najdorf 6.h3 e5 solid alternative"
+    },
+    "49": {
+      "blind_index": 20,
+      "A": "qwen3:8b",
+      "B": "qwen3.5:9b",
+      "category": "chat_followup",
+      "label": "Chat follow-up: Why not play e4 instead of f3?"
+    }
+  }
+}
