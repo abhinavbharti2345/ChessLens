@@ -35,6 +35,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[CHESS_ENGINE]] | Stockfish WASM/native integration, 4 performance presets, hardware detection, and COOP/COEP headers |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
 | [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
+| [[AI_COACH_BENCHMARK]] | Phase 4 local Ollama benchmark (`qwen3:8b` vs `qwen3.5:9b`), accuracy, latency, and hardware metrics |
 | [[DATA_STORAGE]] | Local-first IndexedDB + Dexie.js schema, caching, LRU eviction, and backup/export |
 | [[API_SPECIFICATION]] | Optional FastAPI REST/SSE contracts and Chess.com/Lichess rate-limited client specs |
 | [[PERFORMANCE]] | Performance targets, Web Worker pooling, two-tier caching, and UI rendering optimizations |

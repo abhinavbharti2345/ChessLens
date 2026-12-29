@@ -54,13 +54,14 @@ def test_engine_analyze_rejects_disallowed_origin() -> None:
 
 
 def test_coach_stream_accepts_allowed_local_origin() -> None:
-    resp = client.post(
-        "/api/v1/coach/stream",
-        headers={"Origin": "http://localhost:5173"},
-        json={"mode": "what_if", "skill_level": "intermediate"},
-    )
-    # Local origin passes verify_local_origin (may stream SSE or error inside stream if Ollama is offline)
-    assert resp.status_code == 200
+    for origin in ("http://localhost:5173", "http://localhost:4173", "http://127.0.0.1:4173"):
+        resp = client.post(
+            "/api/v1/coach/stream",
+            headers={"Origin": origin},
+            json={"mode": "what_if", "skill_level": "intermediate"},
+        )
+        # Local origin passes verify_local_origin (may stream SSE or error inside stream if Ollama is offline)
+        assert resp.status_code == 200
 
 
 def test_coach_stream_forwards_mode_prompt_and_history(monkeypatch) -> None:
