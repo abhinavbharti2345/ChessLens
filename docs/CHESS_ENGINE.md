@@ -92,6 +92,18 @@ Cross-Origin-Embedder-Policy: require-corp
 - **Static & Self-Hosted Requirement:** Vite dev server, Nginx, Docker, Vercel, Netlify, or Cloudflare Pages must serve these headers on the document and `Cross-Origin-Resource-Policy: same-origin` on worker/WASM assets.
 - **External API Compatibility:** Chess.com and Lichess APIs are fetched via `fetch()` with CORS; `COEP: require-corp` does not block standard CORS `fetch()` responses when `Access-Control-Allow-Origin` is present, and external avatar images (if any) must either be omitted (privacy-first default) or use `crossorigin="anonymous"`.
 
+## 4.1 Optional Native Stockfish
+
+Native analysis is opt-in through `VITE_ENABLE_NATIVE_ENGINE=true`. The browser uses the localhost FastAPI `/engine/stream` route when the API reports a usable engine; otherwise it falls back to the existing WASM adapter. Native results are not read from or written to the WASM cache because the cache key does not include engine backend identity.
+
+FastAPI owns one persistent UCI process. Searches are serialized, and requested Threads and Hash values are capped by `ENGINE_MAX_THREADS` and `ENGINE_MAX_HASH_MB`. `depth`, optional `movetime_ms`, and optional `nodes` are validated before execution. UCI progress is streamed as SSE. Closing the browser request stops the active search. The engine process is closed on API shutdown and recreated after a process failure. WDL is enabled only when the engine advertises `UCI_ShowWDL`.
+
+Set `NATIVE_STOCKFISH_PATH` to a specific verified executable or to a directory containing Stockfish builds. See [[NATIVE_STOCKFISH]] for build selection, binary verification and the desktop setup.
+
+The comparison benchmark is intentionally separate from normal analysis. Measure identical positions/settings across native and WASM Lite/Full; report cold/warm start, full-game throughput, live latency, CPU/RAM and classification agreement. Keep benchmark telemetry opt-in, use the shared v2 protocol, set `CHESSLENS_BENCHMARK_AGENT=Codex`, and emit architecture events only for observed process/search transitions. Performance runs require a coordinated window because they load CPU and memory.
+
+Stockfish is GPL-3.0. When distributing a native binary, include its license and notices, the corresponding source or a valid source offer as required by GPL-3.0, and preserve the exact upstream version/build provenance. Do not bundle an unverified executable. Record the upstream release, build target, and SHA-256 of each approved binary in release materials.
+
 ---
 
 ## 5. UCI Protocol & Worker Lifecycle

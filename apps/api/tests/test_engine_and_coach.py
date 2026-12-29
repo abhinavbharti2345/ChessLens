@@ -13,7 +13,35 @@ def test_engine_analyze_rejects_invalid_fen() -> None:
     assert resp.status_code == 422
 
 
-def test_engine_analyze_returns_503_when_native_unconfigured() -> None:
+def test_engine_stream_rejects_invalid_fen_before_starting_response() -> None:
+    resp = client.post(
+        "/api/v1/engine/stream",
+        json={"fen": "not-a-valid-fen", "depth": 12, "multipv": 1},
+    )
+    assert resp.status_code == 422
+
+
+def test_engine_stream_forwards_native_progress_and_result(monkeypatch) -> None:
+    async def frames(*args):
+        yield 'event: progress\ndata: {"lines":[]}\n\n'
+        yield 'event: result\ndata: {"bestMoveUci":"e2e4","source":"native"}\n\n'
+
+    monkeypatch.setattr(
+        "app.api.v1.engine.native_stockfish_service.stream_analysis",
+        frames,
+    )
+    resp = client.post(
+        "/api/v1/engine/stream",
+        headers={"Origin": "http://localhost:5173"},
+        json={"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "depth": 12, "multipv": 1},
+    )
+    assert resp.status_code == 200
+    assert "event: progress" in resp.text
+    assert '"bestMoveUci":"e2e4"' in resp.text
+
+
+def test_engine_analyze_returns_503_when_native_unconfigured(monkeypatch) -> None:
+    monkeypatch.setattr("app.core.config.settings.native_stockfish_path", "")
     resp = client.post(
         "/api/v1/engine/analyze",
         json={
@@ -23,6 +51,13 @@ def test_engine_analyze_returns_503_when_native_unconfigured() -> None:
         },
     )
     assert resp.status_code == 503
+
+
+def test_engine_status_does_not_claim_unconfigured_binary(monkeypatch) -> None:
+    monkeypatch.setattr("app.core.config.settings.native_stockfish_path", "")
+    resp = client.get("/api/v1/engine/status")
+    assert resp.status_code == 200
+    assert resp.json()["available"] is False
 
 
 def test_imports_status_returns_ok() -> None:
@@ -53,15 +88,19 @@ def test_engine_analyze_rejects_disallowed_origin() -> None:
     assert resp.status_code == 403
 
 
-def test_coach_stream_accepts_allowed_local_origin() -> None:
+def test_coach_stream_accepts_allowed_local_origin(monkeypatch) -> None:
+    async def reply(*args, **kwargs):
+        yield "Local origin accepted"
+
+    monkeypatch.setattr("app.providers.ai.ollama.OllamaProvider.stream_chat", reply)
     for origin in ("http://localhost:5173", "http://localhost:4173", "http://127.0.0.1:4173"):
         resp = client.post(
             "/api/v1/coach/stream",
             headers={"Origin": origin},
             json={"mode": "what_if", "skill_level": "intermediate"},
         )
-        # Local origin passes verify_local_origin (may stream SSE or error inside stream if Ollama is offline)
         assert resp.status_code == 200
+        assert "Local origin accepted" in resp.text
 
 
 def test_coach_stream_forwards_mode_prompt_and_history(monkeypatch) -> None:

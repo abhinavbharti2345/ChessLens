@@ -45,6 +45,7 @@ const GRAPH_EDGES = [
   { id: 'e-orch-sf', from: 'orchestrator', to: 'stockfish', label: 'schedule', sideFrom: 'r', sideTo: 'l', p1yOff: -10, p2yOff: 14 },
   { id: 'e-orch-ollama', from: 'orchestrator', to: 'ollama', label: 'direct chat', sideFrom: 'r', sideTo: 'l', p1yOff: 8, p2yOff: -8 },
   { id: 'e-orch-api', from: 'orchestrator', to: 'fastapi', label: 'optional', sideFrom: 'b', sideTo: 't', optional: true },
+  { id: 'e-api-sf', from: 'fastapi', to: 'stockfish', label: 'UCI', sideFrom: 'r', sideTo: 'b', optional: true },
   { id: 'e-api-ollama', from: 'fastapi', to: 'ollama', label: 'SSE proxy', sideFrom: 'r', sideTo: 'l', optional: true, p2yOff: 14 },
   { id: 'e-sf-cpu', from: 'stockfish', to: 'cpu', label: 'threads / PVs', sideFrom: 't', sideTo: 'b', bidir: true },
   { id: 'e-ollama-gpu', from: 'ollama', to: 'gpu', label: 'VRAM / tokens', sideFrom: 'b', sideTo: 't', bidir: true },
@@ -61,6 +62,7 @@ const PROTOCOL_EDGE_MAP = {
   'contexts>stockfish': 'e-ctx-sf',
   'orchestrator>stockfish': 'e-orch-sf',
   'orchestrator>fastapi': 'e-orch-api',
+  'fastapi>stockfish': 'e-api-sf',
   'orchestrator>ollama': 'e-orch-ollama',
   'fastapi>ollama': 'e-api-ollama',
   'stockfish>cpu': 'e-sf-cpu',
@@ -556,6 +558,10 @@ function renderNodes(d) {
   const api = procHas('uvicorn');
   const u = d.unified_run;
   const btype = (u?.benchmark_type || 'coach').toLowerCase();
+  if (btype === 'native_vs_wasm') {
+    renderNativeComparison(u, d.structured_events ?? []);
+    return;
+  }
   const isEngineOnly = ['engine', 'bot', 'calibration', 'review'].includes(btype);
   $('arch-topology-tag').textContent = `Topology: ${u?.benchmark_type || 'coach / legacy'}`;
 
@@ -594,8 +600,28 @@ function renderNodes(d) {
     const f = edge.dataset.from;
     const t = edge.dataset.to;
     let dim = isEngineOnly && (llmNodes.has(f) || llmNodes.has(t));
+    if (edge.id === 'e-api-sf') dim = true;
     if (edge.id === 'e-ollama-cpu' && !cpuGpuSplit) dim = true;
     edge.classList.toggle('dimmed', Boolean(dim));
+  });
+}
+
+function renderNativeComparison(run, protocolEvents) {
+  const components = new Set(['orchestrator', 'contexts', 'fastapi', 'stockfish', 'cpu', 'validator', 'results']);
+  const running = run.status === 'running';
+  $('arch-topology-tag').textContent = 'Topology: Native Stockfish and WASM';
+  const latest = new Map(protocolEvents.filter((event) => event.component && event.status)
+    .map((event) => [event.component, event]));
+  for (const component of Object.keys(GRAPH_NODES)) {
+    const event = latest.get(component);
+    const state = running && event ? event.status : event?.status === 'failed' ? 'failed' : 'idle';
+    setNode(component, state, components.has(component) ? event?.message || 'Awaiting telemetry' : 'Unused', state);
+  }
+  document.querySelectorAll('.g-node').forEach((node) => {
+    node.classList.toggle('dimmed', !components.has(node.dataset.node));
+  });
+  document.querySelectorAll('.edge-path').forEach((edge) => {
+    edge.classList.toggle('dimmed', !components.has(edge.dataset.from) || !components.has(edge.dataset.to));
   });
 }
 
@@ -603,6 +629,7 @@ function applyProtocolEvents(d) {
   for (const e of (d.structured_events || [])) {
     if (seenProtocolEvents.has(e.event_id)) continue;
     seenProtocolEvents.add(e.event_id);
+    if (d.unified_run?.benchmark_type === 'native_vs_wasm' && d.unified_run.status !== 'running') continue;
     if (GRAPH_NODES[e.component] && ['idle', 'active', 'processing', 'waiting', 'completed', 'failed'].includes(e.status)) {
       setNode(e.component, e.status, e.message || `${e.event} observed`, e.status, e.metrics ? JSON.stringify(e.metrics) : '');
     }

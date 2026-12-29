@@ -1,63 +1,238 @@
-import os
+"""Own the persistent native UCI process and serialize its searches."""
 
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import platform
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+
+import anyio
 import chess
 import chess.engine
 from fastapi import HTTPException
 
 from app.core.config import settings
+from app.schemas.coach import EngineAnalyzeRequest
+
+logger = logging.getLogger(__name__)
+ENGINE_ERRORS = (chess.engine.EngineError, OSError, TimeoutError)
 
 
-def analyze_fen_native(
-    fen: str,
-    depth: int,
-    multipv: int,
-    threads: int,
-    hash_mb: int,
-) -> dict:
-    try:
-        board = chess.Board(fen)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=f"Invalid FEN: {exc}") from exc
+class NativeStockfishService:
+    def __init__(self) -> None:
+        self._lock = asyncio.Lock()
+        self._engine: chess.engine.UciProtocol | None = None
+        self._transport: asyncio.SubprocessTransport | None = None
 
-    sf_path = settings.native_stockfish_path
-    if not sf_path or not os.path.exists(sf_path):
-        raise HTTPException(
-            status_code=503,
-            detail="Native Stockfish binary is not configured on this server.",
-        )
-
-    safe_threads = min(threads, settings.engine_max_threads)
-    safe_hash = min(hash_mb, settings.engine_max_hash_mb)
-
-    with chess.engine.SimpleEngine.popen_uci(sf_path) as engine:
-        engine.configure({"Threads": safe_threads, "Hash": safe_hash})
-        infos = engine.analyse(
-            board,
-            chess.engine.Limit(depth=depth),
-            multipv=multipv,
-        )
-        info_list = infos if isinstance(infos, list) else [infos]
-
-        lines = []
-        for idx, info in enumerate(info_list, start=1):
-            score = info["score"].white()
-            pv = [m.uci() for m in info.get("pv", [])]
-            if score.is_mate():
-                score_obj = {"type": "mate", "value": score.mate()}
-            else:
-                score_obj = {"type": "cp", "value": score.score() or 0}
-            lines.append(
-                {
-                    "multipv": idx,
-                    "depth": info.get("depth", depth),
-                    "score": score_obj,
-                    "pvUci": pv,
-                }
+    async def _get_engine(self) -> chess.engine.UciProtocol:
+        if self._engine is not None and not self._engine.returncode.done():
+            return self._engine
+        self.close()
+        path = settings.native_stockfish_path
+        if path and os.path.isdir(path):
+            path = await asyncio.to_thread(self._select_engine_build, path)
+        if not path or not os.path.isfile(path):
+            raise HTTPException(503, "Native Stockfish binary is not configured on this server.")
+        try:
+            self._transport, self._engine = await asyncio.wait_for(
+                chess.engine.popen_uci([os.path.abspath(path)]), timeout=10,
             )
+            if not {"Threads", "Hash", "MultiPV"}.issubset(self._engine.options.keys()):
+                self.close()
+                raise HTTPException(503, "The configured engine lacks required Stockfish UCI options.")
+        except (chess.engine.EngineError, OSError, TimeoutError, NotImplementedError) as exc:
+            logger.warning("Unable to start the configured native engine", exc_info=True)
+            raise HTTPException(503, "Native Stockfish could not start.") from exc
+        return self._engine
 
-    return {
-        "fen": fen,
-        "depth": depth,
-        "lines": lines,
-        "source": "native",
-    }
+    @staticmethod
+    def _select_engine_build(directory: str) -> str:
+        """Choose the highest local build compatible with detected CPU flags."""
+        candidates = {
+            "avx512": ("stockfish-windows-x86-64-avx512.exe", "stockfish-x86-64-avx512"),
+            "avx2": ("stockfish-windows-x86-64-avx2.exe", "stockfish-x86-64-avx2"),
+            "bmi2": ("stockfish-windows-x86-64-bmi2.exe", "stockfish-x86-64-bmi2"),
+            "sse41_popcnt": ("stockfish-windows-x86-64-sse41-popcnt.exe", "stockfish-x86-64-sse41-popcnt"),
+        }
+        flags: set[str] = set()
+        try:
+            import cpuinfo  # type: ignore[import-not-found]
+
+            flags = set(cpuinfo.get_cpu_info().get("flags", []))
+        except (ImportError, OSError, ValueError):
+            pass
+        compatible: list[str] = []
+        if {"avx512f", "avx512bw", "avx512dq", "avx512vl"}.issubset(flags):
+            compatible.extend(candidates["avx512"])
+        if {"avx2", "bmi2"}.issubset(flags):
+            compatible.extend(candidates["avx2"])
+        if "bmi2" in flags:
+            compatible.extend(candidates["bmi2"])
+        if {"sse4_1", "popcnt"}.issubset(flags):
+            compatible.extend(candidates["sse41_popcnt"])
+        generic_names = (
+            "stockfish-windows-x86-64-universal.exe" if platform.system() == "Windows" else "stockfish-ubuntu-x86-64-universal",
+            "stockfish-windows-x86-64.exe",
+            "stockfish-x86-64",
+            "stockfish.exe" if platform.system() == "Windows" else "stockfish",
+        )
+        for name in (*compatible, *generic_names):
+            candidate = os.path.join(directory, name)
+            if os.path.isfile(candidate):
+                return candidate
+        return ""
+
+    @staticmethod
+    def validate_position(fen: str) -> chess.Board:
+        try:
+            board = chess.Board(fen)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid FEN.") from exc
+        if not board.is_valid():
+            raise HTTPException(422, "Invalid chess position.")
+        return board
+
+    @staticmethod
+    def _budget(engine: chess.engine.UciProtocol, key: str, requested: int, ceiling: int) -> int:
+        option = engine.options[key]
+        minimum = option.min if option.min is not None else 1
+        maximum = option.max if option.max is not None else ceiling
+        effective = min(requested, ceiling, maximum)
+        if effective < minimum:
+            raise HTTPException(503, f"Configured {key} budget is below the engine minimum.")
+        return effective
+
+    async def events(self, request: EngineAnalyzeRequest, board: chess.Board) -> AsyncGenerator[tuple[str, dict], None]:
+        async with self._lock:
+            analysis: chess.engine.AnalysisResult | None = None
+            try:
+                engine = await self._get_engine()
+                logical_cpus = os.cpu_count() or 1
+                threads = self._budget(engine, "Threads", request.threads,
+                                       min(settings.engine_max_threads, max(1, logical_cpus - 1)))
+                hash_mb = self._budget(engine, "Hash", request.hash_mb, settings.engine_max_hash_mb)
+                multipv = self._budget(engine, "MultiPV", request.multipv, 5)
+                options: chess.engine.ConfigMapping = {"Threads": threads, "Hash": hash_mb}
+                if "UCI_ShowWDL" in engine.options:
+                    options["UCI_ShowWDL"] = True
+                limit = chess.engine.Limit(
+                    depth=request.depth,
+                    nodes=request.nodes,
+                    time=request.movetime_ms / 1000 if request.movetime_ms is not None else None,
+                )
+                # python-chess owns MultiPV and sends setoption only when its value changes.
+                analysis = await asyncio.wait_for(
+                    engine.analysis(board, limit, multipv=multipv, options=options), timeout=10,
+                )
+                yield "search", {
+                    "pid": self._transport.get_pid() if self._transport else None,
+                    "config": {"threads": threads, "hash_mb": hash_mb, "multipv": multipv},
+                }
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + 300
+                last_progress = -float("inf")
+                latest: dict[int, dict] = {}
+                while True:
+                    info = await asyncio.wait_for(analysis.next(), timeout=deadline - loop.time())
+                    if info is None:
+                        break
+                    if "score" not in info or "pv" not in info:
+                        continue
+                    line = self._line(info)
+                    previous = latest.get(line["multipv"])
+                    if previous is None or line["depth"] >= previous["depth"]:
+                        latest[line["multipv"]] = line
+                    if loop.time() - last_progress >= 0.1:
+                        last_progress = loop.time()
+                        yield "progress", {"lines": [latest[key] for key in sorted(latest)]}
+                best = await analysis.wait()
+                lines = [latest[key] for key in sorted(latest)]
+                yield "result", {
+                    "fen": request.fen, "depth": lines[0]["depth"] if lines else 0, "lines": lines,
+                    "bestMoveUci": best.move.uci() if best.move else "", "source": "native",
+                }
+            except asyncio.CancelledError:
+                if analysis is None:
+                    self.close()
+                raise
+            except ENGINE_ERRORS as exc:
+                self.close()
+                logger.warning("Native Stockfish search failed", exc_info=True)
+                raise HTTPException(503, "Native Stockfish search failed.") from exc
+            finally:
+                if analysis is not None and self._engine is not None:
+                    # The next request may reuse this process only after bestmove drains.
+                    with anyio.CancelScope(shield=True):
+                        try:
+                            if not self._engine.returncode.done():
+                                analysis.stop()
+                                await asyncio.wait_for(analysis.wait(), timeout=1.5)
+                        except ENGINE_ERRORS:
+                            logger.warning("Native Stockfish did not finish its search", exc_info=True)
+                            self.close()
+
+    @staticmethod
+    def _line(info: chess.engine.InfoDict) -> dict:
+        score = info["score"].white()
+        score_obj = {"type": "mate", "value": score.mate()} if score.is_mate() else {
+            "type": "cp", "value": score.score(),
+        }
+        line = {
+            "multipv": info.get("multipv", 1), "depth": info.get("depth", 0), "score": score_obj,
+            "pvUci": [move.uci() for move in info["pv"]], "nodes": info.get("nodes", 0),
+            "nps": info.get("nps", 0),
+        }
+        if "wdl" in info:
+            wdl = info["wdl"].white()
+            line["wdl"] = {"win": wdl.wins, "draw": wdl.draws, "loss": wdl.losses}
+        return line
+
+    def close(self) -> None:
+        transport, self._transport = self._transport, None
+        self._engine = None
+        if transport is not None:
+            transport.close()
+
+    async def shutdown(self) -> None:
+        engine = self._engine
+        self.close()
+        if engine is not None:
+            try:
+                await asyncio.wait_for(engine.returncode, timeout=2)
+            except TimeoutError:
+                logger.warning("Timed out waiting for the owned Stockfish process to exit")
+
+    async def capabilities(self) -> dict[str, object]:
+        async with self._lock:
+            reused = self._engine is not None and not self._engine.returncode.done()
+            try:
+                engine = await self._get_engine()
+            except HTTPException:
+                return {"available": False, "version": None, "options": [], "supports_wdl": False}
+            return {
+                "reused": reused,
+                "available": True, "version": engine.id.get("name"), "options": sorted(engine.options),
+                "supports_wdl": "UCI_ShowWDL" in engine.options,
+                "max_threads": self._budget(engine, "Threads", settings.engine_max_threads,
+                                            max(1, (os.cpu_count() or 1) - 1)),
+                "max_hash_mb": self._budget(engine, "Hash", settings.engine_max_hash_mb,
+                                            settings.engine_max_hash_mb),
+                "networks": {name: engine.options[name].default for name in ("EvalFile", "EvalFileSmall")
+                             if name in engine.options},
+                "pid": self._transport.get_pid() if self._transport else None,
+            }
+
+    async def stream_analysis(self, request: EngineAnalyzeRequest, board: chess.Board) -> AsyncGenerator[str, None]:
+        try:
+            async with aclosing(self.events(request, board)) as events:
+                async for name, payload in events:
+                    yield f"event: {name}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
+        except HTTPException as exc:
+            yield f"event: error\ndata: {json.dumps({'message': exc.detail})}\n\n"
+
+
+native_stockfish_service = NativeStockfishService()

@@ -81,6 +81,7 @@ export declare class BenchmarkTelemetry {
   error(message: string, opts?: { code?: string | null; caseId?: string | number; variant?: string }): void;
   runDone(opts?: { metrics?: TelemetryMetrics; message?: string }): void;
   runCancelled(opts?: { message?: string }): void;
+  runFailed(opts?: { message?: string }): void;
 }
 
 export declare function createTelemetry(options: TelemetryOptions): BenchmarkTelemetry;
