@@ -1,6 +1,7 @@
 import { Clock, Cpu, Info, Play, Sparkles, Zap } from 'lucide-react';
 import { ADAPTIVE_ANALYSIS_DEFAULTS, ENGINE_PRESETS } from '@chesslens/shared-config';
 import type { AnalysisMode, EngineVariant, PerformancePreset } from '@chesslens/shared-types';
+import type { EngineBackend, EnginePowerMode } from '@chesslens/engine-core';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { cn } from '@/utils/cn';
@@ -11,6 +12,12 @@ interface ReviewSetupCardProps {
   engineVariant: EngineVariant;
   preset: PerformancePreset;
   analysisMode?: AnalysisMode;
+  backend?: EngineBackend;
+  nativeAvailable?: boolean;
+  powerMode?: EnginePowerMode;
+  onChangeBackend?: (backend: EngineBackend) => void;
+  onChangePowerMode?: (mode: EnginePowerMode) => void;
+  onRestore?: () => void;
   isMultiThreaded: boolean;
   hasExistingReview: boolean;
   onChangeEngineVariant: (variant: EngineVariant) => void;
@@ -32,6 +39,12 @@ export function ReviewSetupCard({
   engineVariant,
   preset,
   analysisMode = 'fixed',
+  backend = 'wasm',
+  nativeAvailable,
+  powerMode,
+  onChangeBackend,
+  onChangePowerMode,
+  onRestore,
   isMultiThreaded,
   hasExistingReview,
   onChangeEngineVariant,
@@ -59,10 +72,35 @@ export function ReviewSetupCard({
         <span className="font-mono text-sm text-textSecondary">{plyCount} plies</span>
       </div>
 
+      {onChangeBackend && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="space-y-1 text-sm text-textSecondary">
+            <span className="block">Execution engine</span>
+            <select className="rounded border border-borderSubtle bg-surface p-2 text-white"
+              value={backend} onChange={(event) => onChangeBackend(event.target.value as EngineBackend)}>
+              <option value="wasm">Browser WASM</option>
+              <option value="native" disabled={!nativeAvailable}>Native Stockfish (local)</option>
+            </select>
+          </label>
+          {backend === 'native' && (
+            <label className="space-y-1 text-sm text-textSecondary">
+              <span className="block">Native pool budget</span>
+              <select className="rounded border border-borderSubtle bg-surface p-2 text-white"
+                value={powerMode === 'maximum' ? 'performance' : powerMode}
+                onChange={(event) => onChangePowerMode?.(event.target.value as EnginePowerMode)}>
+                <option value="eco">Eco (up to 2 workers)</option>
+                <option value="balanced">Balanced (up to 4 workers)</option>
+                <option value="performance">Performance (up to 8 workers)</option>
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+
       {/* Engine Model Selector */}
       <div className="space-y-2">
         <div className="text-xs font-semibold uppercase tracking-wide text-textSecondary">
-          Stockfish Model
+          {backend === 'native' ? 'WASM fallback model' : 'Stockfish Model'}
         </div>
         <div className="grid grid-cols-2 gap-3.5">
           <button
@@ -203,7 +241,9 @@ export function ReviewSetupCard({
           <Clock className="h-5 w-5 text-accentPrimary" />
           <span>Estimated Time</span>
         </span>
-        <span className="font-mono font-bold text-white tabular-nums">{estimate.label}</span>
+        <span className="font-mono font-bold text-white tabular-nums">
+          {backend === 'native' ? 'Depends on available pool' : estimate.label}
+        </span>
       </div>
 
       <div className="flex items-center gap-3">
@@ -211,6 +251,9 @@ export function ReviewSetupCard({
           <Play className="h-5 w-5" />
           <span>Start Game Review</span>
         </Button>
+        {onRestore && (
+          <Button variant="ghost" size="sm" onClick={onRestore}>Restore saved review</Button>
+        )}
         {hasExistingReview && onCancel && (
           <Button variant="ghost" size="sm" onClick={onCancel}>
             Cancel

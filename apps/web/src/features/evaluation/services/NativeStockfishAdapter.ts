@@ -1,5 +1,6 @@
 import { normalizeFen, uciListToSan } from '@chesslens/chess-core';
 import type { EngineAnalysisOptions, IEngineAdapter } from '@chesslens/engine-core';
+import { summarizeSearchStability } from '@chesslens/engine-core';
 import type { EvalResult, PrincipalVariation } from '@chesslens/shared-types';
 import { APP_ENV } from '@/config/env';
 
@@ -7,7 +8,10 @@ type NativeLine = Omit<PrincipalVariation, 'pvSan'> & {
   pvUci: string[];
   wdl?: { win: number; draw: number; loss: number };
 };
-type NativeEvent = { lines?: NativeLine[]; fen?: string; depth?: number; bestMoveUci?: string; source?: 'native'; message?: string };
+type NativeEvent = {
+  lines?: NativeLine[]; fen?: string; depth?: number; bestMoveUci?: string; message?: string;
+  pv1History?: Array<{ bestMove: string; cpEquiv: number }>;
+};
 type NativeAnalysisOptions = EngineAnalysisOptions & { nodes?: number };
 export interface NativeSearchStart {
   pid: number;
@@ -20,10 +24,17 @@ export class NativeStockfishAdapter implements IEngineAdapter {
   private activeController: AbortController | null = null;
   private initialized = false;
 
-  constructor(private readonly onSearchStart?: (start: NativeSearchStart) => void) {}
+  constructor(
+    private readonly onSearchStart?: (start: NativeSearchStart) => void,
+    private readonly review?: { id: string; slot: number },
+  ) {}
 
   async init(signal?: AbortSignal): Promise<void> {
-    await this.probe(signal);
+    if (this.review) {
+      this.initialized = true;
+    } else {
+      await this.probe(signal);
+    }
   }
 
   async probe(signal?: AbortSignal) {
@@ -59,7 +70,8 @@ export class NativeStockfishAdapter implements IEngineAdapter {
     try {
       controller.signal.throwIfAborted();
       if (!this.initialized) await this.init(controller.signal);
-      const response = await fetch(`${APP_ENV.apiBaseUrl}/engine/stream`, {
+      const route = this.review ? `review/${this.review.id}/${this.review.slot}` : 'stream';
+      const response = await fetch(`${APP_ENV.apiBaseUrl}/engine/${route}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -71,6 +83,8 @@ export class NativeStockfishAdapter implements IEngineAdapter {
           hash_mb: options.hashMb ?? 64,
           movetime_ms: options.movetimeMs,
           nodes: options.nodes,
+          initial_fen: options.history?.initialFen,
+          moves: options.history?.moves,
         }),
       });
       if (!response.ok || !response.body) {
@@ -122,6 +136,7 @@ export class NativeStockfishAdapter implements IEngineAdapter {
         bestMoveSan: bestMoveUci ? uciListToSan(fen, [bestMoveUci])[0] ?? bestMoveUci : '',
         timestamp: Date.now(),
         source: 'native',
+        stability: final.pv1History ? summarizeSearchStability(final.pv1History) : undefined,
       };
     } finally {
       controller.abort();

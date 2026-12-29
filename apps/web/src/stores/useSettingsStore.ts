@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { DEFAULT_BOARD_THEME, ENGINE_PRESETS } from '@chesslens/shared-config';
-import type { EnginePowerMode } from '@chesslens/engine-core';
+import type { EngineBackend, EnginePowerMode } from '@chesslens/engine-core';
 import type {
   AnalysisMode,
   EngineVariant,
@@ -14,6 +14,7 @@ interface SettingsState {
   powerMode: EnginePowerMode;
   engineVariant: EngineVariant;
   analysisMode: AnalysisMode;
+  reviewBackend: EngineBackend;
   depth: number;
   multipv: number;
   threads: number;
@@ -26,6 +27,7 @@ interface SettingsState {
   setPowerMode: (mode: EnginePowerMode) => void;
   setEngineVariant: (variant: EngineVariant) => void;
   setAnalysisMode: (mode: AnalysisMode) => void;
+  setReviewBackend: (backend: EngineBackend) => void;
   setSkillLevel: (level: SkillLevel) => void;
 }
 
@@ -34,6 +36,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   powerMode: 'balanced',
   engineVariant: 'lite',
   analysisMode: 'fixed',
+  reviewBackend: 'wasm',
   depth: ENGINE_PRESETS.standard.depth,
   multipv: ENGINE_PRESETS.standard.multipv,
   threads: 1,
@@ -52,5 +55,6 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setPowerMode: (powerMode) => set({ powerMode }),
   setEngineVariant: (engineVariant) => set({ engineVariant }),
   setAnalysisMode: (analysisMode) => set({ analysisMode }),
+  setReviewBackend: (reviewBackend) => set({ reviewBackend }),
   setSkillLevel: (skillLevel) => set({ skillLevel }),
 }));

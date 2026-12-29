@@ -6,6 +6,7 @@ import {
   buildSetOptionCommand,
   parseBestMoveLine,
   parseUciInfoLine,
+  summarizeSearchStability,
   type EngineAnalysisOptions,
   type IEngineAdapter,
 } from '@chesslens/engine-core';
@@ -25,6 +26,7 @@ const WORKER_PATHS: Record<EngineVariant, Record<'wasm-mt' | 'wasm-st', string>>
 export class StockfishWasmAdapter implements IEngineAdapter {
   private worker: Worker | null = null;
   private isInitialized = false;
+  private cancelReady: ((error: Error) => void) | null = null;
   private activeAbort: (() => void) | null = null;
   private appliedOptions: {
     threads?: number;
@@ -41,61 +43,49 @@ export class StockfishWasmAdapter implements IEngineAdapter {
   ) {}
 
   async newGame(): Promise<void> {
-    if (!this.worker || !this.isInitialized) {
-      await this.init();
-    }
-    const worker = this.worker!;
-    await new Promise<void>((resolve) => {
-      const onReady = (ev: MessageEvent<string>) => {
-        const line = typeof ev.data === 'string' ? ev.data : String(ev.data);
-        if (line === 'readyok') {
-          worker.removeEventListener('message', onReady);
-          resolve();
-        }
-      };
-      worker.addEventListener('message', onReady);
-      worker.postMessage('ucinewgame');
-      worker.postMessage('isready');
-    });
+    await this.init();
+    await this.waitReady(this.worker!, 'ucinewgame');
   }
 
   async init(): Promise<void> {
     if (this.isInitialized && this.worker) return;
-
     const scriptUrl = WORKER_PATHS[this.engineVariant][this.variant];
-    this.worker = new Worker(scriptUrl);
+    const worker = new Worker(scriptUrl);
+    this.worker = worker;
+    try {
+      await this.waitReady(worker, 'uci');
+      if (this.worker !== worker) throw new DOMException('Analysis aborted', 'AbortError');
+      this.isInitialized = true;
+    } catch (error) {
+      worker.terminate();
+      if (this.worker === worker) this.worker = null;
+      throw error;
+    }
+  }
 
-    await new Promise<void>((resolve, reject) => {
-      if (!this.worker) {
-        reject(new Error('Worker failed to instantiate'));
-        return;
-      }
-
-      const timeout = window.setTimeout(() => {
-        reject(new Error('Stockfish WASM initialization timed out'));
-      }, 30_000);
-
-      const onMessage = (ev: MessageEvent<string>) => {
-        const line = typeof ev.data === 'string' ? ev.data : String(ev.data);
-        if (line === 'uciok') {
-          this.worker?.postMessage('isready');
-        } else if (line === 'readyok') {
-          window.clearTimeout(timeout);
-          this.worker?.removeEventListener('message', onMessage);
-          this.isInitialized = true;
+  private waitReady(worker: Worker, start: 'uci' | 'ucinewgame'): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timeout);
+        worker.removeEventListener('message', message);
+        worker.removeEventListener('error', failure);
+        if (this.cancelReady === cancel) this.cancelReady = null;
+      };
+      const cancel = (error: Error) => { cleanup(); reject(error); };
+      const failure = (error: ErrorEvent) => cancel(new Error(error.message || 'Stockfish Worker error'));
+      const message = (event: MessageEvent<string>) => {
+        if (event.data === 'uciok') worker.postMessage('isready');
+        if (event.data === 'readyok') {
+          cleanup();
           resolve();
         }
       };
-
-      const onError = (err: ErrorEvent) => {
-        window.clearTimeout(timeout);
-        this.worker?.removeEventListener('message', onMessage);
-        reject(new Error(err.message || 'Stockfish Worker error'));
-      };
-
-      this.worker.addEventListener('message', onMessage);
-      this.worker.addEventListener('error', onError, { once: true });
-      this.worker.postMessage('uci');
+      const timeout = setTimeout(() => cancel(new Error('Stockfish WASM initialization timed out')), 30_000);
+      this.cancelReady = cancel;
+      worker.addEventListener('message', message);
+      worker.addEventListener('error', failure);
+      worker.postMessage(start);
+      if (start === 'ucinewgame') worker.postMessage('isready');
     });
   }
 
@@ -105,13 +95,13 @@ export class StockfishWasmAdapter implements IEngineAdapter {
     onProgress?: (partial: PrincipalVariation[]) => void,
     signal?: AbortSignal
   ): Promise<EvalResult> {
+    this.stop();
     if (!this.worker || !this.isInitialized) {
       await this.init();
     }
     const worker = this.worker!;
 
-    // Cancel any previous in-flight search
-    this.stop();
+    const positionCommand = buildPositionFenCommand(fen, options.history);
 
     const sideToMove: Side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
     const pvMap = new Map<number, PrincipalVariation>();
@@ -123,6 +113,8 @@ export class StockfishWasmAdapter implements IEngineAdapter {
 
       const cleanup = () => {
         worker.removeEventListener('message', onMessage);
+        worker.removeEventListener('error', onError);
+        clearTimeout(timeout);
         signal?.removeEventListener('abort', onAbort);
         this.activeAbort = null;
       };
@@ -130,18 +122,25 @@ export class StockfishWasmAdapter implements IEngineAdapter {
       const onAbort = () => {
         if (settled) return;
         settled = true;
-        worker.postMessage('stop');
+        worker.terminate();
+        if (this.worker === worker) {
+          this.worker = null;
+          this.isInitialized = false;
+          this.appliedOptions = null;
+        }
         cleanup();
         reject(new DOMException('Analysis aborted', 'AbortError'));
       };
 
-      this.activeAbort = onAbort;
+      const onError = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Stockfish WASM search failed'));
+      };
+      const timeout = setTimeout(onError, 300_000);
 
-      if (signal?.aborted) {
-        onAbort();
-        return;
-      }
-      signal?.addEventListener('abort', onAbort, { once: true });
+      this.activeAbort = onAbort;
 
       const buildSortedLines = (): PrincipalVariation[] =>
         Array.from(pvMap.values()).sort((a, b) => a.multipv - b.multipv);
@@ -189,26 +188,12 @@ export class StockfishWasmAdapter implements IEngineAdapter {
         }
 
         if (line.startsWith('bestmove ')) {
-          const parsedBest = parseBestMoveLine(line);
+          const parsedBest = line.split(/\s+/)[1] === '0000' ? null : parseBestMoveLine(line);
           settled = true;
           cleanup();
           const lines = buildSortedLines();
           if (parsedBest) {
-            const bestMoveSan =
-              lines[0]?.pvSan[0] ?? uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
-
-            const recent = pv1History.slice(-4);
-            let bestMoveChanges = 0;
-            let maxScoreDriftCp = 0;
-            for (let i = 1; i < recent.length; i++) {
-              if (recent[i]!.bestMove !== recent[i - 1]!.bestMove) {
-                bestMoveChanges += 1;
-              }
-              maxScoreDriftCp = Math.max(
-                maxScoreDriftCp,
-                Math.abs(recent[i]!.cpEquiv - recent[i - 1]!.cpEquiv)
-              );
-            }
+            const bestMoveSan = uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
 
             resolve({
               fen,
@@ -219,12 +204,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
               bestMoveSan,
               timestamp: Date.now(),
               source: this.variant,
-              stability: {
-                bestMoveChanges,
-                maxScoreDriftCp,
-                unstable:
-                  maxScoreDriftCp >= 65 || (bestMoveChanges >= 2 && maxScoreDriftCp >= 35),
-              },
+              stability: summarizeSearchStability(pv1History),
             });
           } else {
             // Terminal checkmate or stalemate emits `bestmove (none)` with no PV
@@ -271,6 +251,12 @@ export class StockfishWasmAdapter implements IEngineAdapter {
       };
 
       worker.addEventListener('message', onMessage);
+      worker.addEventListener('error', onError, { once: true });
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
 
       const nextLimitStrength = Boolean(options.limitStrength);
       const nextSkill = options.skillLevel ?? 20;
@@ -306,7 +292,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
         multipv: options.multipv,
       };
 
-      worker.postMessage(buildPositionFenCommand(fen));
+      worker.postMessage(positionCommand);
       worker.postMessage(buildGoCommand(options));
     });
   }
@@ -321,8 +307,10 @@ export class StockfishWasmAdapter implements IEngineAdapter {
 
   dispose(): void {
     this.stop();
+    this.cancelReady?.(new DOMException('Analysis aborted', 'AbortError'));
     this.worker?.terminate();
     this.worker = null;
     this.isInitialized = false;
+    this.appliedOptions = null;
   }
 }

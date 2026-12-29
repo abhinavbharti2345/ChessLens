@@ -4,9 +4,10 @@ import type {
   AIStreamResult,
   CoachPromptRequest,
 } from '@chesslens/shared-types';
+import { engineResourceCoordinator } from '@chesslens/engine-core';
 import { OllamaDirectProvider } from '@/services/ai/OllamaProvider';
 import { DeterministicFallbackProvider } from './DeterministicFallbackProvider';
-import { FastAPIAIProvider } from './FastAPIAIProvider';
+import { FastAPIAIProvider, LocalEngineBusyError } from './FastAPIAIProvider';
 
 export class CoachOrchestrator {
   private readonly fallback = new DeterministicFallbackProvider();
@@ -31,24 +32,31 @@ export class CoachOrchestrator {
     onChunk: (chunk: AIStreamChunk) => void,
     signal?: AbortSignal
   ): Promise<AIStreamResult> {
-    const direct = new OllamaDirectProvider(this.ollamaBaseUrl, this.model);
-    const fastapi = new FastAPIAIProvider();
-
-    // Try FastAPI proxy first if available; otherwise try direct Ollama; otherwise fallback
-    try {
-      const apiHealth = await fastapi.checkHealth(signal);
-      if (apiHealth.reachable && apiHealth.modelAvailable) {
-        return await fastapi.streamCompletion(request, onChunk, signal);
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    }
-
-    try {
-      return await direct.streamCompletion(request, onChunk, signal);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    if (engineResourceCoordinator.getActiveTasks().includes('review')) {
       return this.fallback.streamCompletion(request, onChunk);
+    }
+    const release = engineResourceCoordinator.beginCoachRequest();
+    try {
+      const direct = new OllamaDirectProvider(this.ollamaBaseUrl, this.model);
+      const fastapi = new FastAPIAIProvider();
+      try {
+        const apiHealth = await fastapi.checkHealth(signal);
+        if (apiHealth.reachable && apiHealth.modelAvailable) {
+          return await fastapi.streamCompletion(request, onChunk, signal);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err;
+        if (err instanceof LocalEngineBusyError) return this.fallback.streamCompletion(request, onChunk);
+      }
+
+      try {
+        return await direct.streamCompletion(request, onChunk, signal);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err;
+        return this.fallback.streamCompletion(request, onChunk);
+      }
+    } finally {
+      release();
     }
   }
 }

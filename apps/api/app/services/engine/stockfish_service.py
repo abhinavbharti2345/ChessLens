@@ -23,29 +23,50 @@ ENGINE_ERRORS = (chess.engine.EngineError, OSError, TimeoutError)
 
 
 class NativeStockfishService:
-    def __init__(self) -> None:
+    def __init__(self, binary: str | None = None, network: str | None = None) -> None:
         self._lock = asyncio.Lock()
         self._engine: chess.engine.UciProtocol | None = None
         self._transport: asyncio.SubprocessTransport | None = None
+        self._binary = binary
+        self._network = network
+        self._binary_stat = os.stat(binary) if binary else None
+        self._retired = False
+
+    @staticmethod
+    async def resolve_binary() -> str:
+        path = settings.native_stockfish_path
+        if path and os.path.isdir(path):
+            path = await asyncio.to_thread(NativeStockfishService._select_engine_build, path)
+        if not path or not os.path.isfile(path):
+            raise HTTPException(503, "Native Stockfish binary is not configured on this server.")
+        return os.path.abspath(path)
 
     async def _get_engine(self) -> chess.engine.UciProtocol:
+        if self._retired:
+            raise HTTPException(409, "Native review worker was released.")
         if self._engine is not None and not self._engine.returncode.done():
             return self._engine
         self.close()
-        path = settings.native_stockfish_path
-        if path and os.path.isdir(path):
-            path = await asyncio.to_thread(self._select_engine_build, path)
-        if not path or not os.path.isfile(path):
-            raise HTTPException(503, "Native Stockfish binary is not configured on this server.")
+        path = self._binary or await self.resolve_binary()
         try:
+            if self._binary_stat is not None:
+                stat = os.stat(path)
+                if (stat.st_size, stat.st_mtime_ns) != (self._binary_stat.st_size, self._binary_stat.st_mtime_ns):
+                    raise HTTPException(503, "Native Stockfish changed while the review was running.")
             self._transport, self._engine = await asyncio.wait_for(
                 chess.engine.popen_uci([os.path.abspath(path)]), timeout=10,
             )
+            if self._retired:
+                self.close()
+                raise HTTPException(409, "Native review worker was released.")
             if not {"Threads", "Hash", "MultiPV"}.issubset(self._engine.options.keys()):
                 self.close()
                 raise HTTPException(503, "The configured engine lacks required Stockfish UCI options.")
+            if self._network is not None:
+                await asyncio.wait_for(self._engine.configure({"EvalFile": self._network}), timeout=10)
         except (chess.engine.EngineError, OSError, TimeoutError, NotImplementedError) as exc:
             logger.warning("Unable to start the configured native engine", exc_info=True)
+            self.close()
             raise HTTPException(503, "Native Stockfish could not start.") from exc
         return self._engine
 
@@ -96,6 +117,23 @@ class NativeStockfishService:
             raise HTTPException(422, "Invalid chess position.")
         return board
 
+    @classmethod
+    def request_board(cls, request: EngineAnalyzeRequest) -> chess.Board:
+        target = cls.validate_position(request.fen)
+        if request.initial_fen is None:
+            if request.moves:
+                raise HTTPException(422, "Move history requires a starting FEN.")
+            return target
+        board = cls.validate_position(request.initial_fen)
+        try:
+            for move in request.moves:
+                board.push_uci(move)
+        except ValueError as exc:
+            raise HTTPException(422, "Illegal move in analysis history.") from exc
+        if board.fen() != target.fen():
+            raise HTTPException(422, "Move history does not reach the requested FEN.")
+        return board
+
     @staticmethod
     def _budget(engine: chess.engine.UciProtocol, key: str, requested: int, ceiling: int) -> int:
         option = engine.options[key]
@@ -136,6 +174,7 @@ class NativeStockfishService:
                 deadline = loop.time() + 300
                 last_progress = -float("inf")
                 latest: dict[int, dict] = {}
+                history: list[dict] = []
                 while True:
                     info = await asyncio.wait_for(analysis.next(), timeout=deadline - loop.time())
                     if info is None:
@@ -143,6 +182,14 @@ class NativeStockfishService:
                     if "score" not in info or "pv" not in info:
                         continue
                     line = self._line(info)
+                    if line["multipv"] == 1 and line["depth"] >= 6 and line["pvUci"]:
+                        score = line["score"]
+                        value = score["value"]
+                        cp = max(-1500, min(1500, value)) if score["type"] == "cp" else (
+                            1500 if value > 0 else -1500
+                        )
+                        history.append({"bestMove": line["pvUci"][0], "cpEquiv": cp})
+                        history = history[-4:]
                     previous = latest.get(line["multipv"])
                     if previous is None or line["depth"] >= previous["depth"]:
                         latest[line["multipv"]] = line
@@ -151,9 +198,15 @@ class NativeStockfishService:
                         yield "progress", {"lines": [latest[key] for key in sorted(latest)]}
                 best = await analysis.wait()
                 lines = [latest[key] for key in sorted(latest)]
+                if best.move is None and not any(board.legal_moves) and not lines:
+                    score = {"type": "cp", "value": 0}
+                    if board.is_checkmate():
+                        score = {"type": "mate", "value": -1 if board.turn else 1, "isCheckmate": True}
+                    lines = [{"multipv": 1, "depth": 0, "score": score, "pvUci": [], "nodes": 0, "nps": 0}]
                 yield "result", {
                     "fen": request.fen, "depth": lines[0]["depth"] if lines else 0, "lines": lines,
                     "bestMoveUci": best.move.uci() if best.move else "", "source": "native",
+                    "pv1History": history,
                 }
             except asyncio.CancelledError:
                 if analysis is None:
@@ -197,7 +250,8 @@ class NativeStockfishService:
         if transport is not None:
             transport.close()
 
-    async def shutdown(self) -> None:
+    async def shutdown(self, *, retire: bool = False) -> None:
+        self._retired = self._retired or retire
         engine = self._engine
         self.close()
         if engine is not None:

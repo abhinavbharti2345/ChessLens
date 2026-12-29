@@ -116,6 +116,8 @@ The scheduler (`packages/analysis-core/src/adaptive.ts`, `selectAdaptivePass2Pli
 
 ## 4. Integration Readiness & Native Engine Integration Plan
 
+The checklist below records Phase 5B findings. See [Unified Game Review](UNIFIED_GAME_REVIEW.md) for the Phase 6C engine and history integration.
+
 ### 4.1 Readiness Checklist Summary
 - **Cache Reuse Controls:** `getCachedPositionEval` enforces `record.depth >= minDepth`, `parsed.lines.length >= minMultiPV`, `engineVariant` (`lite` vs `full`), `ENGINE_ID` (`sf19`), and `POSITION_CACHE_VERSION` (`2`).
 - **Classification Version Invalidation:** `getGameAnalysis` and `listAllAnalyses` enforce `classificationVersion === CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION` (`2`), rejecting legacy pre-Phase-5A/5B records.

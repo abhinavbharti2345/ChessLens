@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import coach, engine, health, imports, system
 from app.core.config import settings
+from app.services.engine.review_pool import native_review_pool
 from app.services.engine.stockfish_service import native_stockfish_service
 
 
@@ -14,6 +15,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        await native_review_pool.shutdown()
         await native_stockfish_service.shutdown()
 
 

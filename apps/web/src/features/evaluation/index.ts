@@ -3,3 +3,5 @@ export { EngineLinesPanel } from './components/EngineLinesPanel';
 export { useEngineStore } from './store/useEngineStore';
 export { detectEngineCapabilities } from './services/hardwareDetector';
 export { StockfishWasmAdapter } from './services/StockfishWasmAdapter';
+export { createEngineAdapter, describeNativeReview, nativeReviewAvailable, NativeReviewBusyError,
+  openNativeReview, wasmIdentity } from './services/engineAdapterFactory';

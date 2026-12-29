@@ -36,6 +36,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[NATIVE_STOCKFISH]] | Optional desktop engine setup, UCI lifecycle, verification and future integration |
 | [[NATIVE_STOCKFISH_BENCHMARK]] | Paired native vs WASM comparison protocol and telemetry requirements |
 | [[NATIVE_STOCKFISH_PHASE6B]] | Measured native vs WASM results and native worker recommendations |
+| [[UNIFIED_GAME_REVIEW]] | Native and WASM review pools, engine provenance, cache and verification |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
 | [[ANALYSIS_ACCURACY_AUDIT]] | Phase 5A independent accuracy, classification, EPR, and Stockfish reference benchmark audit |
 | [[ADAPTIVE_ANALYSIS]] | Phase 5B adaptive two-pass review architecture, cache versioning, and benchmark results |

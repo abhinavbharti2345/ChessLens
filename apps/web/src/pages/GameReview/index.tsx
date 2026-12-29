@@ -4,7 +4,6 @@ import { Bot, ChevronRight, Cpu, Play, SearchCode, Sparkles, Square as StopIcon,
 import type { Square } from 'chess.js';
 import { generateDeterministicHint } from '@chesslens/analysis-core';
 import type { MoveClassification } from '@chesslens/shared-types';
-import { ENGINE_PRESETS } from '@chesslens/shared-config';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { StoredGameRecord } from '@/database/db';
@@ -16,7 +15,7 @@ import {
   useBoardStore,
   useResponsiveBoardSize,
 } from '@/features/chessboard';
-import { EngineLinesPanel, EvaluationBar, useEngineStore } from '@/features/evaluation';
+import { EngineLinesPanel, EvaluationBar, nativeReviewAvailable, useEngineStore } from '@/features/evaluation';
 import {
   AccuracySummaryCards,
   ClassificationBadge,
@@ -36,6 +35,7 @@ export function GameReviewPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<RightPanelTab>('analysis');
   const [showSetup, setShowSetup] = useState(false);
+  const [nativeAvailable, setNativeAvailable] = useState(false);
   const { boardAreaRef, boardSize } = useResponsiveBoardSize({
     reservedWidth: 40,
     reservedHeight: 88,
@@ -45,6 +45,7 @@ export function GameReviewPage() {
     loadPgn,
     orientation,
     currentPly,
+    initialFen,
     mainlineMoves,
     variation,
     goToPly,
@@ -63,7 +64,8 @@ export function GameReviewPage() {
     stopAnalysis,
   } = useEngineStore();
   const { hintLevel, hintFen, resetHint } = useCoachStore();
-  const { preset, engineVariant, depth, analysisMode, setPreset, setEngineVariant, setAnalysisMode } =
+  const { preset, engineVariant, depth, analysisMode, reviewBackend, powerMode,
+    setPreset, setEngineVariant, setAnalysisMode, setReviewBackend, setPowerMode } =
     useSettingsStore();
   const {
     isAnalyzing,
@@ -75,10 +77,24 @@ export function GameReviewPage() {
     blackEPR,
     opening,
     error: reviewError,
+    notice,
+    provenance,
+    restored,
     hydrateFromCache,
     runFullAnalysis,
     stopFullAnalysis,
+    resetReview,
   } = useGameReviewStore();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (showSetup) {
+      void nativeReviewAvailable(controller.signal).then((available) => {
+        if (!controller.signal.aborted) setNativeAvailable(available);
+      });
+    }
+    return () => controller.abort();
+  }, [showSetup]);
 
   useEffect(() => {
     let active = true;
@@ -110,9 +126,9 @@ export function GameReviewPage() {
     return () => {
       active = false;
       stopAnalysis();
-      stopFullAnalysis();
+      resetReview();
     };
-  }, [gameId, loadPgn, hydrateFromCache, runFullAnalysis, stopAnalysis, stopFullAnalysis]);
+  }, [gameId, loadPgn, hydrateFromCache, stopAnalysis, resetReview]);
 
   const currentFen = getCurrentFen();
   const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
@@ -136,6 +152,17 @@ export function GameReviewPage() {
   const variationAnchorPly = variation
     ? (analyzedPlies.find((p) => p.ply === variation.anchorPly) ?? null)
     : null;
+  const playbackHistory = useMemo(() => ({
+    initialFen,
+    moves: variation
+      ? [...mainlineMoves.slice(0, variation.anchorPly), ...variation.moves.slice(0, variation.cursorIndex + 1)]
+          .map((move) => move.uci)
+      : mainlineMoves.slice(0, currentPly).map((move) => move.uci),
+  }), [initialFen, mainlineMoves, currentPly, variation]);
+  const playbackBackend = provenance?.engine.source === 'native' ? 'native' : 'wasm';
+  const reviewLabel = provenance
+    ? `${provenance.engine.label} · ${provenance.mode === 'adaptive' ? 'Adaptive' : 'Fixed'} d=${provenance.depth} · MultiPV ${provenance.multipv}`
+    : `${reviewBackend === 'native' ? 'Native Stockfish' : `Stockfish WASM ${engineVariant === 'full' ? 'Full' : 'Lite'}`} · d=${depth}`;
 
   useEffect(() => {
     if (!game || isAnalyzing) return;
@@ -145,7 +172,7 @@ export function GameReviewPage() {
     if (showSetup || atStartingSquare || isHintHidingAnswers) {
       setArrows([]);
       if (!showSetup) {
-        void analyzeFen(currentFen, { showArrows: false });
+        void analyzeFen(currentFen, { showArrows: false, backend: playbackBackend, history: playbackHistory });
       }
       return;
     }
@@ -161,11 +188,13 @@ export function GameReviewPage() {
       return;
     }
 
-    void analyzeFen(currentFen, { showArrows: true });
+    void analyzeFen(currentFen, { showArrows: true, backend: playbackBackend, history: playbackHistory });
   }, [
     game,
     currentFen,
     currentPly,
+    playbackBackend,
+    playbackHistory,
     variation,
     showSetup,
     isAnalyzing,
@@ -228,6 +257,14 @@ export function GameReviewPage() {
             onChangeEngineVariant={setEngineVariant}
             onChangePreset={setPreset}
             onChangeAnalysisMode={setAnalysisMode}
+            backend={reviewBackend}
+            nativeAvailable={nativeAvailable}
+            powerMode={powerMode}
+            onChangeBackend={setReviewBackend}
+            onChangePowerMode={setPowerMode}
+            onRestore={() => void hydrateFromCache(game).then(() => {
+              if (useGameReviewStore.getState().restored) setShowSetup(false);
+            })}
             onStartReview={() => {
               setShowSetup(false);
               setActiveTab('review');
@@ -235,6 +272,7 @@ export function GameReviewPage() {
             }}
             onCancel={() => setShowSetup(false)}
           />
+          {notice && <p role="status" className="text-sm text-textSecondary">{notice}</p>}
         </div>
       </div>
     );
@@ -253,10 +291,9 @@ export function GameReviewPage() {
           </div>
 
           <div className="text-base text-textSecondary">
-            {game.whiteName} vs {game.blackName} • Stockfish 19{' '}
-            {engineVariant === 'full' ? 'Full' : 'Lite'} (d={depth}
-            {analysisMode === 'adaptive' ? ', Adaptive' : ''})
+            {game.whiteName} vs {game.blackName} · {reviewLabel}
           </div>
+          {notice && <p role="status" className="text-sm text-textSecondary">{notice}</p>}
 
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#161512]">
             <div
@@ -432,9 +469,9 @@ export function GameReviewPage() {
         {/* Engine Status & Analyze Bar */}
         <div className="shrink-0 space-y-1.5 border-b border-borderSubtle px-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-textSecondary font-mono">
-              SF 19 {engineVariant === 'full' ? 'Full' : 'Lite'} | d={depth} |{' '}
-              {ENGINE_PRESETS[preset === 'custom' ? 'standard' : preset].label}
+            <span className="text-[11px] text-textSecondary font-mono"
+              title={provenance ? `Build ${provenance.engine.build} · NNUE ${provenance.engine.network}` : undefined}>
+              {restored ? 'Restored · ' : ''}{reviewLabel}
             </span>
 
             {isAnalyzing ? (
@@ -465,7 +502,8 @@ export function GameReviewPage() {
             </div>
           )}
 
-          {reviewError && <p className="text-xs text-classification-blunder">{reviewError}</p>}
+          {reviewError && <p role="alert" className="text-xs text-classification-blunder">{reviewError}</p>}
+          {notice && <p role="status" className="text-xs text-textSecondary">{notice}</p>}
         </div>
 
         {/* Middle Content Area */}

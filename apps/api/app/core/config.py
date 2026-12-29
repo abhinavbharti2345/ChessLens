@@ -1,4 +1,7 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_NATIVE_REVIEW_RESERVE_MB = 2048
 
 
 class Settings(BaseSettings):
@@ -13,6 +16,8 @@ class Settings(BaseSettings):
     native_stockfish_path: str = ""
     engine_max_threads: int = 4
     engine_max_hash_mb: int = 512
+    native_review_max_workers: int = 8
+    native_review_reserve_mb: int = Field(default=DEFAULT_NATIVE_REVIEW_RESERVE_MB, ge=1024)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { EngineIdentity } from '@chesslens/engine-core';
 import type {
   AnalysisMode,
   AnalyzedPly,
@@ -34,6 +35,7 @@ export interface StoredAnalysisRecord {
   classificationVersion?: number;
   analysisMode?: AnalysisMode;
   engineVariant?: EngineVariant;
+  provenance?: ReviewProvenance;
   preset: PerformancePreset;
   depth: number;
   pass1Depth?: number;
@@ -45,6 +47,21 @@ export interface StoredAnalysisRecord {
   eco?: string;
   openingName?: string;
   plies: AnalyzedPly[];
+}
+
+export interface ReviewProvenance {
+  engine: EngineIdentity;
+  requestedMode: AnalysisMode;
+  mode: AnalysisMode;
+  depth: number;
+  multipv: number;
+  pass1Depth: number;
+  pass1Multipv: number;
+  requestedWorkers: number;
+  workers: number;
+  threads: number;
+  hashMb: number;
+  positionAndSettings: string;
 }
 
 export interface PositionCacheRecord {

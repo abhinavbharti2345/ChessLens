@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -31,3 +31,7 @@ class EngineAnalyzeRequest(BaseModel):
     hash_mb: int = Field(default=64, ge=16, le=1024)
     movetime_ms: int | None = Field(default=None, ge=50, le=300_000)
     nodes: int | None = Field(default=None, ge=1, le=1_000_000_000)
+    initial_fen: str | None = Field(default=None, max_length=120, pattern=r"^[^\r\n]+$")
+    moves: list[Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]] = Field(
+        default_factory=list, max_length=4096
+    )

@@ -15,12 +15,39 @@ export {
 export interface EngineAnalysisOptions {
   depth: number;
   multipv: number;
+  history?: EnginePositionHistory;
   movetimeMs?: number;
   threads?: number;
   hashMb?: number;
   skillLevel?: number;
   limitStrength?: boolean;
   uciElo?: number;
+}
+
+export interface EnginePositionHistory {
+  initialFen: string;
+  moves: readonly string[];
+}
+
+export type EngineBackend = 'wasm' | 'native';
+
+export interface EngineIdentity {
+  source: EvalResult['source'];
+  build: string;
+  network: string;
+  label: string;
+}
+
+export function summarizeSearchStability(history: readonly { bestMove: string; cpEquiv: number }[]) {
+  const recent = history.slice(-4);
+  let bestMoveChanges = 0;
+  let maxScoreDriftCp = 0;
+  for (let i = 1; i < recent.length; i++) {
+    if (recent[i]!.bestMove !== recent[i - 1]!.bestMove) bestMoveChanges++;
+    maxScoreDriftCp = Math.max(maxScoreDriftCp, Math.abs(recent[i]!.cpEquiv - recent[i - 1]!.cpEquiv));
+  }
+  return { bestMoveChanges, maxScoreDriftCp,
+    unstable: maxScoreDriftCp >= 65 || (bestMoveChanges >= 2 && maxScoreDriftCp >= 35) };
 }
 
 export interface EngineCapabilities {
@@ -36,6 +63,7 @@ export interface EngineCapabilities {
 export interface IEngineAdapter {
   readonly variant: 'wasm-mt' | 'wasm-st' | 'native';
   init(): Promise<void>;
+  newGame?(): Promise<void>;
   analyzePosition(
     fen: string,
     options: EngineAnalysisOptions,
@@ -77,8 +105,13 @@ export function buildSetOptionCommand(name: string, value: string | number): str
   return `setoption name ${name} value ${value}`;
 }
 
-export function buildPositionFenCommand(fen: string): string {
-  return `position fen ${fen}`;
+export function buildPositionFenCommand(fen: string, history?: EnginePositionHistory): string {
+  const initial = history?.initialFen ?? fen;
+  const moves = history?.moves ?? [];
+  if (/[\r\n]/.test(initial) || moves.some((move) => !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) {
+    throw new Error('Invalid UCI position history');
+  }
+  return `position fen ${initial}${moves.length ? ` moves ${moves.join(' ')}` : ''}`;
 }
 
 export function buildGoDepthCommand(depth: number): string {

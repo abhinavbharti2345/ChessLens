@@ -5,6 +5,9 @@ import {
   computeEngineResourcePlan,
   engineResourceCoordinator,
   type EngineCapabilities,
+  type EngineBackend,
+  type EnginePositionHistory,
+  type IEngineAdapter,
 } from '@chesslens/engine-core';
 import type { EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
 import {
@@ -14,8 +17,7 @@ import {
 import { useBoardStore } from '@/features/chessboard';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { detectEngineCapabilities } from '../services/hardwareDetector';
-import { NativeStockfishAdapter } from '../services/NativeStockfishAdapter';
-import { StockfishWasmAdapter } from '../services/StockfishWasmAdapter';
+import { createEngineAdapter, wasmIdentity } from '../services/engineAdapterFactory';
 import { APP_ENV } from '@/config/env';
 
 export type EngineStatus = 'idle' | 'initializing' | 'analyzing' | 'error';
@@ -30,12 +32,14 @@ interface EngineState {
   autoAnalyze: boolean;
 
   setAutoAnalyze: (enabled: boolean) => void;
-  analyzeFen: (fen: string, options?: { showArrows?: boolean }) => Promise<void>;
+  analyzeFen: (fen: string, options?: LiveOptions) => Promise<void>;
   stopAnalysis: () => void;
 }
 
-let wasmAdapter: StockfishWasmAdapter | null = null;
-let nativeAdapter: NativeStockfishAdapter | null = null;
+interface LiveOptions { showArrows?: boolean; backend?: EngineBackend; history?: EnginePositionHistory }
+let wasmAdapter: IEngineAdapter | null = null;
+let wasmEngineKey: string | null = null;
+let nativeAdapter: IEngineAdapter | null = null;
 let currentAbortController: AbortController | null = null;
 
 const ARROW_STYLES = [
@@ -119,10 +123,9 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     set({ status: 'idle' });
   },
 
-  analyzeFen: async (fen: string, options?: { showArrows?: boolean }) => {
+  analyzeFen: async (fen: string, options?: LiveOptions) => {
     if (!get().autoAnalyze) return;
-    if (APP_ENV.enableNativeEngine &&
-        engineResourceCoordinator.getActiveTasks().some((task) => task !== 'live')) return;
+    if (engineResourceCoordinator.getActiveTasks().some((task) => task !== 'live')) return;
     const showArrows = options?.showArrows ?? true;
 
     if (currentAbortController) {
@@ -150,6 +153,14 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     const isCurrent = () => !signal.aborted && useBoardStore.getState().getCurrentFen() === fen;
     const analysisOptions = {
       depth, multipv, threads: plan.threadsPerWorker, hashMb: hashMb || plan.hashMbPerWorker,
+      history: options?.history,
+    };
+    const wasmSource = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
+    const engine = wasmIdentity(wasmSource, engineVariant);
+    const context = {
+      source: engine.source,
+      signature: JSON.stringify(['live', engine.build, engine.network, analysisOptions.threads, analysisOptions.hashMb]),
+      history: options?.history,
     };
     const onProgress = (partial: PrincipalVariation[]) => {
       if (!isCurrent()) return;
@@ -160,8 +171,8 @@ export const useEngineStore = create<EngineState>((set, get) => ({
 
     try {
       let result: EvalResult | null = null;
-      if (APP_ENV.enableNativeEngine) {
-        const adapter = nativeAdapter ??= new NativeStockfishAdapter();
+      if (APP_ENV.enableNativeEngine && options?.backend !== 'wasm') {
+        const adapter = nativeAdapter ??= createEngineAdapter({ backend: 'native' });
         try {
           result = await adapter.analyzePosition(fen, analysisOptions, onProgress, signal);
         } catch (err) {
@@ -173,14 +184,13 @@ export const useEngineStore = create<EngineState>((set, get) => ({
         }
       }
       if (result === null) {
-        result = await getCachedPositionEval(fen, depth, multipv, engineVariant) ?? null;
+        result = await getCachedPositionEval(fen, depth, multipv, engineVariant, context) ?? null;
         if (!isCurrent()) return;
         if (result === null) {
-          if (!wasmAdapter || wasmAdapter.engineVariant !== engineVariant) {
+          if (!wasmAdapter || wasmEngineKey !== engine.build) {
             wasmAdapter?.dispose();
-            wasmAdapter = new StockfishWasmAdapter(
-              caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st', engineVariant,
-            );
+            wasmAdapter = createEngineAdapter({ backend: 'wasm', source: wasmSource, variant: engineVariant });
+            wasmEngineKey = engine.build;
           }
           const adapter = wasmAdapter;
           const discard = () => {
@@ -198,7 +208,7 @@ export const useEngineStore = create<EngineState>((set, get) => ({
           } finally {
             signal.removeEventListener('abort', discard);
           }
-          if (isCurrent()) void setCachedPositionEval(result, multipv, engineVariant);
+          if (isCurrent()) void setCachedPositionEval(result, multipv, engineVariant, context);
         }
       }
       if (!isCurrent()) return;

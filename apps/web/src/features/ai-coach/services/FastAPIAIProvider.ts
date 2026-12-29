@@ -12,6 +12,8 @@ import {
   trimCoachConversationHistory,
 } from './coachContextLabels';
 
+export class LocalEngineBusyError extends Error {}
+
 export class FastAPIAIProvider implements AIProvider {
   readonly id = 'fastapi-proxy';
   readonly name = 'FastAPI Coach Proxy';
@@ -112,9 +114,13 @@ export class FastAPIAIProvider implements AIProvider {
           text?: string;
           model?: string;
           message?: string;
+          code?: string;
         };
 
         if (currentEvent === 'error') {
+          if (payload.code === 'ENGINE_BUSY') {
+            throw new LocalEngineBusyError(payload.message ?? 'Native review is using the desktop engine budget.');
+          }
           throw new Error(payload.message ?? 'Backend AI stream error');
         }
         if (currentEvent === 'done' && payload.model) {

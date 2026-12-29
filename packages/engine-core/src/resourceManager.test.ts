@@ -5,6 +5,17 @@ import {
 } from './resourceManager';
 
 describe('EngineResourceManager', () => {
+  it('keeps the coach budget reserved until all active requests release it', () => {
+    const coordinator = new EngineResourceCoordinator();
+    const first = coordinator.beginCoachRequest();
+    const second = coordinator.beginCoachRequest();
+    first();
+    first();
+    expect(coordinator.hasCoachRequest()).toBe(true);
+    second();
+    expect(coordinator.hasCoachRequest()).toBe(false);
+  });
+
   it('allocates N x 1t dynamic queue for batch review without oversubscribing hardware or full-WASM memory', () => {
     const balanced32 = computeEngineResourcePlan({
       mode: 'balanced',

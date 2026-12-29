@@ -8,27 +8,28 @@ import {
   selectAdaptivePass2Plies,
 } from '@chesslens/analysis-core';
 import {
-  getLegalMoveCount,
-  identifyOpening,
   normalizeFen,
-  parsePgnGame,
 } from '@chesslens/chess-core';
-import { ADAPTIVE_ANALYSIS_DEFAULTS, CACHE_VERSIONS } from '@chesslens/shared-config';
+import { CACHE_VERSIONS } from '@chesslens/shared-config';
 import {
-  computeEngineResourcePlan,
+  type IEngineAdapter,
+  type EngineBackend,
   engineResourceCoordinator,
 } from '@chesslens/engine-core';
 import type { AnalyzedPly, EvalOrigin, EvalResult } from '@chesslens/shared-types';
-import type { StoredGameRecord } from '@/database/db';
+import type { ReviewProvenance, StoredGameRecord } from '@/database/db';
 import { getGameAnalysis, saveGameAnalysis } from '@/database/analysisRepository';
 import { savePuzzlesForGame } from '@/database/puzzleRepository';
 import {
   getCachedPositionEval,
   setCachedPositionEval,
 } from '@/database/positionCacheRepository';
-import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
-import { useSettingsStore } from '@/stores/useSettingsStore';
-import { buildWorkerChunks, computeRequiredEvalPlies } from '../utils/planReviewEvaluations';
+import {
+  createEngineAdapter, describeNativeReview, NativeReviewBusyError, openNativeReview,
+} from '@/features/evaluation';
+import { getLegalMoveCount } from '@chesslens/chess-core';
+import { buildWorkerChunks } from '../utils/planReviewEvaluations';
+import { createProvenance, gameHistory, reviewInputs, searchSignature } from '../utils/reviewEngine';
 
 interface GameReviewState {
   gameId: number | null;
@@ -41,6 +42,9 @@ interface GameReviewState {
   blackEPR: number | null;
   opening: { eco: string; name: string } | null;
   error: string | null;
+  provenance: ReviewProvenance | null;
+  restored: boolean;
+  notice: string | null;
 
   hydrateFromCache: (game: StoredGameRecord) => Promise<void>;
   runFullAnalysis: (game: StoredGameRecord) => Promise<void>;
@@ -49,14 +53,7 @@ interface GameReviewState {
 }
 
 let reviewAbortController: AbortController | null = null;
-let activeAdapters: StockfishWasmAdapter[] = [];
-
-function disposeActiveAdapters() {
-  for (const adapter of activeAdapters) {
-    adapter.dispose();
-  }
-  activeAdapters = [];
-}
+let reviewEpoch = 0;
 
 export function computeReviewSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
   const isEvaluated = (p: AnalyzedPly) =>
@@ -124,341 +121,276 @@ export function resolveFallbackEvalAfter(params: {
   return neutralEval(fenAfter);
 }
 
-export const useGameReviewStore = create<GameReviewState>((set) => ({
-  gameId: null,
-  isAnalyzing: false,
+const emptyReview = {
   progress: 0,
-  analyzedPlies: [],
+  analyzedPlies: [] as AnalyzedPly[],
   whiteAccuracy: null,
   blackAccuracy: null,
   whiteEPR: null,
   blackEPR: null,
-  opening: null,
   error: null,
+  provenance: null,
+  restored: false,
+  notice: null,
+};
+
+function openingFrom(input: ReturnType<typeof reviewInputs>) {
+  const { opening } = input;
+  return opening ? { eco: opening.eco, name: opening.name } : null;
+}
+
+export const useGameReviewStore = create<GameReviewState>((set, get) => ({
+  ...emptyReview,
+  gameId: null,
+  isAnalyzing: false,
+  opening: null,
 
   resetReview: () => {
+    reviewEpoch++;
     reviewAbortController?.abort();
     reviewAbortController = null;
-    disposeActiveAdapters();
-    set({
-      gameId: null,
-      isAnalyzing: false,
-      progress: 0,
-      analyzedPlies: [],
-      whiteAccuracy: null,
-      blackAccuracy: null,
-      whiteEPR: null,
-      blackEPR: null,
-      opening: null,
-      error: null,
-    });
+    set({ ...emptyReview, gameId: null, isAnalyzing: false, opening: null });
   },
 
   stopFullAnalysis: () => {
+    reviewEpoch++;
     reviewAbortController?.abort();
     reviewAbortController = null;
-    disposeActiveAdapters();
-    set({ isAnalyzing: false });
+    set({ isAnalyzing: false, progress: 0 });
   },
 
   hydrateFromCache: async (game) => {
-    if (!game.id) return;
-    const parsed = parsePgnGame(game.pgn);
-    const detectedOpening = identifyOpening(parsed.moves.map((m) => m.san));
-    const cached = await getGameAnalysis(game.id);
-
-    if (cached) {
-      set({
-        gameId: game.id,
-        isAnalyzing: false,
-        progress: 100,
-        analyzedPlies: cached.plies,
-        whiteAccuracy: cached.whiteAccuracy,
-        blackAccuracy: cached.blackAccuracy,
-        whiteEPR: cached.whiteEPR,
-        blackEPR: cached.blackEPR,
-        opening:
-          cached.eco && cached.openingName
-            ? { eco: cached.eco, name: cached.openingName }
-            : detectedOpening
-              ? { eco: detectedOpening.eco, name: detectedOpening.name }
-              : null,
-        error: null,
-      });
-    } else {
-      set({
-        gameId: game.id,
-        isAnalyzing: false,
-        progress: 0,
-        analyzedPlies: [],
-        whiteAccuracy: null,
-        blackAccuracy: null,
-        whiteEPR: null,
-        blackEPR: null,
-        opening: detectedOpening ? { eco: detectedOpening.eco, name: detectedOpening.name } : null,
-        error: null,
-      });
+    if (!game.id || get().isAnalyzing) return;
+    const epoch = ++reviewEpoch;
+    try {
+      const input = reviewInputs(game);
+      const cached = await getGameAnalysis(game.id);
+      if (epoch !== reviewEpoch) return;
+      const saved = cached?.provenance;
+      const selectedBackend = input.settings.reviewBackend;
+      let compatible = false;
+      if (saved && (saved.engine.source === 'native' ? 'native' : 'wasm') === selectedBackend) {
+        try {
+          const selected = selectedBackend === 'native'
+            ? await describeNativeReview(AbortSignal.timeout(23_000))
+            : { identity: input.wasmIdentity };
+          // Free memory affects new pool size. Keep the recorded allocation when
+          // restoring an otherwise identical, already completed native review.
+          const desired = createProvenance(game, input, selected.identity,
+            selectedBackend === 'native' ? saved.workers : input.plan.workerCount,
+            'hashMb' in selected ? selected : undefined);
+          if (selectedBackend === 'native') desired.workers = saved.workers;
+          compatible = JSON.stringify(saved) === JSON.stringify(desired);
+        } catch (error) {
+          console.warn('Could not verify saved review engine provenance.', error);
+        }
+      }
+      if (epoch !== reviewEpoch) return;
+      if (cached && saved && compatible) {
+        set({
+          ...emptyReview, gameId: game.id, opening: cached.eco && cached.openingName
+            ? { eco: cached.eco, name: cached.openingName } : openingFrom(input),
+          progress: 100, analyzedPlies: cached.plies, whiteAccuracy: cached.whiteAccuracy,
+          blackAccuracy: cached.blackAccuracy, whiteEPR: cached.whiteEPR, blackEPR: cached.blackEPR,
+          provenance: saved, restored: true,
+        });
+      } else {
+        set({ ...emptyReview, gameId: game.id, opening: openingFrom(input),
+          notice: cached ? 'A saved review uses a different engine or search configuration.' : null });
+      }
+    } catch (error) {
+      if (epoch === reviewEpoch) {
+        set({ ...emptyReview, gameId: game.id, opening: null,
+          error: error instanceof Error ? error.message : 'Could not load the saved review.' });
+      }
     }
   },
 
   runFullAnalysis: async (game) => {
+    const epoch = ++reviewEpoch;
     reviewAbortController?.abort();
     const controller = new AbortController();
     reviewAbortController = controller;
-
-    const { preset, powerMode, depth, multipv, engineVariant, analysisMode } =
-      useSettingsStore.getState();
-    const reviewMultipv = Math.min(multipv, 2);
-    const useAdaptiveTwoPass =
-      analysisMode === 'adaptive' && depth >= ADAPTIVE_ANALYSIS_DEFAULTS.MIN_TARGET_DEPTH_FOR_TWO_PASS;
-    const pass1Depth = useAdaptiveTwoPass
-      ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH
-      : depth;
-    const pass1Multipv = useAdaptiveTwoPass
-      ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_MULTIPV
-      : reviewMultipv;
-
-    const caps = detectEngineCapabilities();
-    const parsed = parsePgnGame(game.pgn);
-    const moves = parsed.moves;
-    if (moves.length === 0) return;
-
-    const detectedOpening = identifyOpening(moves.map((m) => m.san));
-    const bookPlies = detectedOpening?.bookPlies ?? 0;
-
-    set({
-      gameId: game.id ?? null,
-      isAnalyzing: true,
-      progress: 0,
-      analyzedPlies: [],
-      error: null,
-      opening: detectedOpening
-        ? { eco: detectedOpening.eco, name: detectedOpening.name }
-        : null,
-    });
-
-    const legalCounts = moves.map((m) => getLegalMoveCount(m.fenBefore));
-    const requiredPositions = computeRequiredEvalPlies(
-      parsed.initialFen,
-      moves,
-      bookPlies,
-      legalCounts
-    );
-
-    const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
-    const plan = computeEngineResourcePlan({
-      mode: powerMode,
-      taskType: 'review',
-      hardwareConcurrency: caps.hardwareConcurrency,
-      deviceMemoryGB: caps.deviceMemoryGB,
-      crossOriginIsolated: caps.crossOriginIsolated,
-      engineVariant,
-      positionCount: requiredPositions.length,
-    });
-    const coordinatorToken = engineResourceCoordinator.acquire('review', plan, () => {
-      controller.abort();
-      disposeActiveAdapters();
-    });
-
-    const evalsByPly = new Map<number, EvalResult>();
-    const searchOriginsByPly = new Map<number, 'searched' | 'cached'>();
-    const passUsedByPly = new Map<number, 1 | 2>();
-
-    const pass1Chunks = buildWorkerChunks(requiredPositions, plan.workerCount);
-    const adapters = Array.from(
-      { length: Math.max(1, pass1Chunks.length) },
-      () => new StockfishWasmAdapter(variant, engineVariant)
-    );
-    const initializedAdapters = new Set<number>();
-    disposeActiveAdapters();
-    activeAdapters = adapters;
-
-    const runChunkPass = async (
-      items: Array<{ ply: number; fen: string; requiredDepth?: number; requiredMultiPV?: number }>,
-      defaultDepth: number,
-      defaultMultipv: number,
-      passNum: 1 | 2,
-      progressBase: number,
-      progressSpan: number
-    ) => {
-      const targetByPly = new Map(items.map((it) => [it.ply, it]));
-      const chunks = buildWorkerChunks(
-        items.map(({ ply, fen }) => ({ ply, fen })),
-        adapters.length
-      );
-      let done = 0;
-      await Promise.all(
-        chunks.map(async (chunk, workerIdx) => {
-          const adapter = adapters[workerIdx]!;
-          if (!initializedAdapters.has(workerIdx)) {
-            await adapter.init();
-            await adapter.newGame();
-            initializedAdapters.add(workerIdx);
-          }
-
-          for (const pos of chunk) {
-            if (controller.signal.aborted) break;
-            const meta = targetByPly.get(pos.ply);
-            const reqDepth = meta?.requiredDepth ?? defaultDepth;
-            const reqMultiPV = meta?.requiredMultiPV ?? defaultMultipv;
-            const existing = evalsByPly.get(pos.ply);
-            if (existing && existing.depth >= reqDepth && existing.lines.length >= reqMultiPV) {
-              done += 1;
-              continue;
-            }
-
-            const cached = await getCachedPositionEval(
-              pos.fen,
-              reqDepth,
-              reqMultiPV,
-              engineVariant
-            );
-            if (cached) {
-              evalsByPly.set(pos.ply, cached);
-              searchOriginsByPly.set(pos.ply, 'cached');
-              passUsedByPly.set(pos.ply, passNum);
-            } else {
-              const res = await adapter.analyzePosition(
-                pos.fen,
-                {
-                  depth: reqDepth,
-                  multipv: reqMultiPV,
-                  threads: plan.threadsPerWorker,
-                  hashMb: plan.hashMbPerWorker,
-                },
-                undefined,
-                controller.signal
-              );
-              evalsByPly.set(pos.ply, res);
-              searchOriginsByPly.set(pos.ply, 'searched');
-              passUsedByPly.set(pos.ply, passNum);
-              void setCachedPositionEval(res, reqMultiPV, engineVariant);
-            }
-            done += 1;
-            const pct = progressBase + Math.round((done / Math.max(1, items.length)) * progressSpan);
-            set({ progress: Math.min(99, pct) });
-          }
-        })
-      );
-    };
-
+    const current = () => epoch === reviewEpoch && !controller.signal.aborted;
+    set({ ...emptyReview, gameId: game.id ?? null, isAnalyzing: true });
     try {
-      await runChunkPass(
-        requiredPositions,
-        pass1Depth,
-        pass1Multipv,
-        1,
-        0,
-        useAdaptiveTwoPass ? 40 : 99
-      );
+      const input = reviewInputs(game);
+      const { settings, parsed, opening, bookPlies, legalCounts, requiredPositions,
+        plan, adaptive, pass1Depth, pass1Multipv, multipv, wasmSource } = input;
+      const { moves } = parsed;
+      if (!moves.length) throw new Error('The PGN contains no moves to review.');
+      set({ opening: openingFrom(input) });
+      const history = gameHistory(input);
 
-      if (controller.signal.aborted) return;
-
-      const isDrawPosition = (fenAfter: string) => {
+      const runAttempt = async (backend: EngineBackend) => {
+        const attempt = new AbortController();
+        const { signal } = attempt;
+        const cancelAttempt = () => attempt.abort(controller.signal.reason);
+        controller.signal.addEventListener('abort', cancelAttempt, { once: true });
+        if (controller.signal.aborted) cancelAttempt();
+        const adapters: IEngineAdapter[] = [];
+        const abortAdapters = () => adapters.forEach((adapter) => adapter.dispose());
+        signal.addEventListener('abort', abortAdapters, { once: true });
+        const coordinatorToken = engineResourceCoordinator.acquire('review', backend === 'native'
+          ? { ...plan, workerCount: input.nativeWorkers, threadsPerWorker: 1,
+              totalThreads: input.nativeWorkers, hashMbPerWorker: 32,
+              totalEstimatedMemoryMb: input.nativeWorkers * 384 }
+          : plan, () => controller.abort());
+        let pool: Awaited<ReturnType<typeof openNativeReview>> | undefined;
         try {
-          const c = new Chess(fenAfter);
-          return c.isStalemate() || c.isDraw();
-        } catch {
-          return false;
+          if (backend === 'native') {
+            if (engineResourceCoordinator.hasCoachRequest()) {
+              throw new NativeReviewBusyError('Wait for the current coach response.');
+            }
+            pool = await openNativeReview(input.nativeWorkers, signal);
+          }
+          signal.throwIfAborted();
+          const provenance = createProvenance(game, input, pool?.identity ?? input.wasmIdentity,
+            pool?.workers ?? plan.workerCount, pool);
+          set({ provenance });
+          for (let slot = 0; slot < provenance.workers; slot++) {
+            adapters.push(pool ? pool.create(slot) : createEngineAdapter({
+              backend: 'wasm', source: wasmSource, variant: settings.engineVariant,
+            }));
+          }
+          const initialized = new Set<number>();
+          const evalsByPly = new Map<number, EvalResult>();
+          const searchOriginsByPly = new Map<number, 'searched' | 'cached'>();
+          const passUsedByPly = new Map<number, 1 | 2>();
+
+          const runChunkPass = async (
+            items: Array<{ ply: number; fen: string; requiredDepth?: number; requiredMultiPV?: number }>,
+            defaultDepth: number, defaultMultipv: number, pass: 1 | 2, base: number, span: number,
+          ) => {
+            const targetByPly = new Map(items.map((item) => [item.ply, item]));
+            const chunks = buildWorkerChunks(items, adapters.length);
+            let done = 0;
+            const advance = () => {
+              done++;
+              if (current() && !signal.aborted) {
+                set({ progress: Math.min(99, base + Math.round(done / items.length * span)) });
+              }
+            };
+            await Promise.all(chunks.map(async (chunk, slot) => {
+              const adapter = adapters[slot]!;
+              for (const position of chunk) {
+                signal.throwIfAborted();
+                const target = targetByPly.get(position.ply);
+                const depth = target?.requiredDepth ?? defaultDepth;
+                const pv = target?.requiredMultiPV ?? defaultMultipv;
+                const legal = getLegalMoveCount(position.fen);
+                const neededLines = Math.min(pv, legal);
+                const existing = evalsByPly.get(position.ply);
+                if (existing && (legal === 0 || (existing.depth >= depth && existing.lines.length >= neededLines))) {
+                  advance();
+                  continue;
+                }
+                const context = {
+                  source: provenance.engine.source, signature: searchSignature(provenance, pass, depth),
+                  history: history.at(position.ply),
+                };
+                const cached = legal > 0 ? await getCachedPositionEval(
+                  position.fen, depth, pv, settings.engineVariant, context,
+                ) : null;
+                signal.throwIfAborted();
+                if (cached) {
+                  evalsByPly.set(position.ply, cached);
+                  searchOriginsByPly.set(position.ply, 'cached');
+                } else {
+                  if (!initialized.has(slot)) {
+                    await adapter.init();
+                    signal.throwIfAborted();
+                    await adapter.newGame?.();
+                    signal.throwIfAborted();
+                    initialized.add(slot);
+                  }
+                  const result = await adapter.analyzePosition(position.fen, {
+                    depth, multipv: pv, threads: provenance.threads, hashMb: provenance.hashMb,
+                    history: context.history,
+                  }, undefined, signal);
+                  signal.throwIfAborted();
+                  if (result.source !== provenance.engine.source || result.fen !== position.fen ||
+                      (legal > 0 && (result.depth < depth || result.lines.length < neededLines))) {
+                    throw new Error('Stockfish returned an incomplete or incompatible position evaluation.');
+                  }
+                  evalsByPly.set(position.ply, result);
+                  searchOriginsByPly.set(position.ply, 'searched');
+                  if (legal > 0) void setCachedPositionEval(result, pv, settings.engineVariant, context);
+                }
+                passUsedByPly.set(position.ply, pass);
+                advance();
+              }
+            }));
+          };
+
+          await runChunkPass(requiredPositions, pass1Depth, pass1Multipv, 1, 0, adaptive ? 40 : 99);
+          signal.throwIfAborted();
+          if (adaptive) {
+            const adaptivePlan = selectAdaptivePass2Plies({
+              initialFen: parsed.initialFen, moves, bookPlies, legalCounts, pass1Evals: evalsByPly,
+              pass1Origins: searchOriginsByPly, requiredBasePositionsCount: requiredPositions.length,
+              targetDepth: settings.depth, targetMultipv: multipv, drawAfterMove: history.isDrawAfter,
+            });
+            if (adaptivePlan.pass2Targets.length) {
+              await runChunkPass(adaptivePlan.pass2Targets, settings.depth, multipv, 2, 40, 59);
+            }
+          }
+          signal.throwIfAborted();
+          const plies = moves.map((move, i) => {
+            const legalMoveCount = legalCounts[i]!;
+            const { evalBefore, evalAfter, evalOrigin } = resolvePlyEvalWithOrigin({
+              evalsByPly, searchOriginsByPly, move, legalMoveCount,
+              isDrawAfter: history.isDrawAfter(move.fenAfter),
+            });
+            return analyzePly({
+              move, evalBefore, evalAfter, isBook: move.ply <= bookPlies, legalMoveCount,
+              evalOrigin: evalOrigin as EvalOrigin, analysisDepth: evalAfter.depth || evalBefore.depth || undefined,
+              passUsed: passUsedByPly.get(move.ply) ?? passUsedByPly.get(move.ply - 1),
+            });
+          });
+          return { plies, provenance };
+        } finally {
+          attempt.abort();
+          controller.signal.removeEventListener('abort', cancelAttempt);
+          signal.removeEventListener('abort', abortAdapters);
+          try {
+            await pool?.close();
+          } finally {
+            engineResourceCoordinator.release('review', coordinatorToken);
+          }
         }
       };
 
-      if (useAdaptiveTwoPass) {
-        const adaptivePlan = selectAdaptivePass2Plies({
-          initialFen: parsed.initialFen,
-          moves,
-          bookPlies,
-          legalCounts,
-          pass1Evals: evalsByPly,
-          pass1Origins: searchOriginsByPly,
-          requiredBasePositionsCount: requiredPositions.length,
-          targetDepth: depth,
-          targetMultipv: reviewMultipv,
-          drawAfterMove: isDrawPosition,
-        });
-
-        if (adaptivePlan.pass2Targets.length > 0 && !controller.signal.aborted) {
-          await runChunkPass(
-            adaptivePlan.pass2Targets,
-            depth,
-            reviewMultipv,
-            2,
-            40,
-            59
-          );
-        }
+      let result: Awaited<ReturnType<typeof runAttempt>>;
+      try {
+        result = await runAttempt(settings.reviewBackend);
+      } catch (error) {
+        if (!current()) return;
+        if (settings.reviewBackend !== 'native' || error instanceof NativeReviewBusyError) throw error;
+        console.warn('Native game review failed. Restarting on WASM.', error);
+        set({ progress: 0, provenance: null,
+          notice: 'Native review failed. Restarted the entire review with WASM.' });
+        result = await runAttempt('wasm');
       }
-
-      if (controller.signal.aborted) return;
-
-      const plies: AnalyzedPly[] = [];
-      for (let i = 0; i < moves.length; i++) {
-        const move = moves[i]!;
-        const legalCount = legalCounts[i]!;
-        const isBook = move.ply <= bookPlies;
-        const { evalBefore, evalAfter, evalOrigin } = resolvePlyEvalWithOrigin({
-          evalsByPly,
-          searchOriginsByPly,
-          move,
-          legalMoveCount: legalCount,
-          isDrawAfter: isDrawPosition(move.fenAfter),
-        });
-
-        const plyPass: 1 | 2 | undefined =
-          passUsedByPly.get(move.ply) ?? passUsedByPly.get(move.ply - 1);
-
-        plies.push(
-          analyzePly({
-            move,
-            evalBefore,
-            evalAfter,
-            isBook,
-            legalMoveCount: legalCount,
-            evalOrigin: evalOrigin as EvalOrigin,
-            analysisDepth: evalAfter.depth || evalBefore.depth || undefined,
-            passUsed: plyPass,
-          })
-        );
-      }
-
-      const finalStats = computeReviewSummaryStats(plies, game);
-      set({
-        analyzedPlies: plies,
-        progress: 100,
-        ...finalStats,
-      });
-
+      if (!current()) return;
+      const { plies, provenance } = result;
+      const stats = computeReviewSummaryStats(plies, game);
       if (game.id !== undefined) {
         await saveGameAnalysis({
-          gameId: game.id,
-          analyzedAt: Date.now(),
+          gameId: game.id, analyzedAt: Date.now(),
           classificationVersion: CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION,
-          analysisMode: useAdaptiveTwoPass ? 'adaptive' : 'fixed',
-          engineVariant,
-          preset,
-          depth,
-          pass1Depth: useAdaptiveTwoPass ? pass1Depth : undefined,
-          multipv: reviewMultipv,
-          eco: detectedOpening?.eco ?? game.eco,
-          openingName: detectedOpening?.name ?? game.openingName,
-          plies,
-          ...finalStats,
+          analysisMode: provenance.mode, engineVariant: settings.engineVariant,
+          provenance, preset: settings.preset, depth: settings.depth,
+          pass1Depth: adaptive ? pass1Depth : undefined, multipv,
+          eco: opening?.eco ?? game.eco, openingName: opening?.name ?? game.openingName, plies, ...stats,
         });
-        await savePuzzlesForGame(game.id, plies, game.userSide);
+        if (current()) await savePuzzlesForGame(game.id, plies, game.userSide);
       }
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        set({
-          error: err instanceof Error ? err.message : 'Full-game analysis failed.',
-        });
-      }
+      if (current()) set({ analyzedPlies: plies, provenance, progress: 100, ...stats });
+    } catch (error) {
+      if (current()) set({ error: error instanceof Error ? error.message : 'Full-game analysis failed.' });
     } finally {
-      engineResourceCoordinator.release('review', coordinatorToken);
-      for (const adapter of adapters) {
-        adapter.dispose();
-      }
       if (reviewAbortController === controller) {
-        activeAdapters = [];
         reviewAbortController = null;
         set({ isAnalyzing: false });
       }

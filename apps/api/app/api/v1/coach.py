@@ -2,7 +2,7 @@ import json
 from collections.abc import AsyncIterator
 
 import httpx
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.core.config import settings
@@ -10,6 +10,7 @@ from app.core.security import verify_local_origin
 from app.prompts.coach_prompts import build_coach_system_prompt
 from app.providers.ai.ollama import OllamaProvider
 from app.schemas.coach import CoachPromptRequest
+from app.services.engine.review_pool import native_review_pool
 
 router = APIRouter(
     prefix="/coach",
@@ -71,11 +72,15 @@ async def stream_coach(request: CoachPromptRequest) -> StreamingResponse:
 
     async def event_stream() -> AsyncIterator[str]:
         try:
-            async for chunk in provider.stream_chat(
-                system_prompt, user_prompt, conversation_history=history
-            ):
-                yield f"event: token\ndata: {json.dumps({'text': chunk})}\n\n"
+            with native_review_pool.coach():
+                async for chunk in provider.stream_chat(
+                    system_prompt, user_prompt, conversation_history=history
+                ):
+                    yield f"event: token\ndata: {json.dumps({'text': chunk})}\n\n"
             yield f"event: done\ndata: {json.dumps({'model': settings.ollama_model})}\n\n"
+        except HTTPException as exc:
+            err = {"code": "ENGINE_BUSY", "message": exc.detail, "fallbackRecommended": True}
+            yield f"event: error\ndata: {json.dumps(err)}\n\n"
         except (httpx.HTTPError, ValueError) as exc:
             err = {"code": "OLLAMA_UNAVAILABLE", "message": str(exc), "fallbackRecommended": True}
             yield f"event: error\ndata: {json.dumps(err)}\n\n"

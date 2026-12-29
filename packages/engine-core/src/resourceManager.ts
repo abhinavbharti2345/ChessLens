@@ -160,6 +160,21 @@ interface ActiveTaskEntry {
 export class EngineResourceCoordinator {
   private nextToken = 1;
   private active = new Map<EngineTaskType, ActiveTaskEntry>();
+  private coachRequests = 0;
+
+  beginCoachRequest(): () => void {
+    this.coachRequests++;
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      this.coachRequests--;
+    };
+  }
+
+  hasCoachRequest(): boolean {
+    return this.coachRequests > 0;
+  }
 
   acquire(
     taskType: EngineTaskType,
