@@ -1,6 +1,6 @@
 import type { Chess, Move } from 'chess.js';
 import type { PrincipalVariation } from '@chesslens/shared-types';
-import { engineScoreToCp } from './complexity';
+import { engineScoreToMoverCp, isMoverForcedMate } from './complexity';
 
 export type BotPersonality =
   | 'balanced'
@@ -12,6 +12,7 @@ export type BotPersonality =
 export interface CandidateSelectionInput {
   chess: Chess;
   lines: PrincipalVariation[];
+  bestMoveUci: string;
   elo: number;
   personality: BotPersonality;
   humanizeTopN: number;
@@ -79,33 +80,40 @@ function scoreMoveForPersonality(
 
 /**
  * Selects a move from Stockfish MultiPV lines without double-penalizing Elo.
- * - When `limitStrength` is true (1320+ Elo), Stockfish already limits strength via `UCI_Elo`:
- *   only ties within <= 18cp are broken by personality/opening preference.
- * - Below 1320 Elo, uses calibrated MultiPV sampling across `humanizeTopN` lines.
+ * - When `limitStrength` is true (1320-3189 Elo), Stockfish's own `bestmove` already
+ *   applies `UCI_LimitStrength` / `UCI_Elo` calibration, so we ALWAYS return `bestMoveUci`.
+ * - At 3190+ Elo (`limitStrength === false && humanizeTopN <= 1`), returns `bestMoveUci`
+ *   with optional <= 12cp personality tie-break.
+ * - Below 1320 Elo, uses calibrated MultiPV sampling from the side-to-move's perspective.
  */
 export function selectBotCandidateMove(input: CandidateSelectionInput): string {
-  const { chess, lines, elo, personality, humanizeTopN, limitStrength, rng } = input;
-  const fallback = lines[0]?.pvUci[0] ?? '';
+  const { chess, lines, bestMoveUci, elo, personality, humanizeTopN, limitStrength, rng } = input;
+  const fallback = bestMoveUci || lines[0]?.pvUci[0] || '';
   if (lines.length === 0) return fallback;
 
+  // Native UCI_LimitStrength: never override Stockfish's Elo-handicapped bestmove with PV1
+  if (limitStrength) {
+    return fallback;
+  }
+
+  const turn = chess.turn();
   const topScore = lines[0]!.score;
-  // Never deviate from a forced mate in 1..6
-  if (topScore.type === 'mate' && topScore.value > 0 && topScore.value <= 6) {
-    return lines[0]!.pvUci[0] ?? fallback;
+  // Never deviate from a forced mate for the moving side
+  if (isMoverForcedMate(topScore, turn, 6)) {
+    return fallback;
   }
 
   const ply = chess.history().length;
   const verboseMoves = chess.moves({ verbose: true });
-  const topCp = engineScoreToCp(topScore);
+  const topCp = engineScoreToMoverCp(topScore, turn);
 
-  if (limitStrength || humanizeTopN <= 1) {
-    // High-Elo path: preserve UCI_Elo strength, apply subtle personality tie-break within 18cp
+  if (humanizeTopN <= 1) {
     if (personality === 'balanced' && ply >= 6) {
       return fallback;
     }
     const nearEqual = lines.filter((l) => {
       if (l.score.type === 'mate') return false;
-      return topCp - engineScoreToCp(l.score) <= 18;
+      return topCp - engineScoreToMoverCp(l.score, turn) <= 12;
     });
     if (nearEqual.length <= 1) return fallback;
 
@@ -118,7 +126,7 @@ export function selectBotCandidateMove(input: CandidateSelectionInput): string {
         (m) => m.from === uci.slice(0, 2) && m.to === uci.slice(2, 4)
       );
       const pBonus = move ? scoreMoveForPersonality(move, personality, ply) : 0;
-      const composite = engineScoreToCp(line.score) + pBonus + (rng() - 0.5) * 4;
+      const composite = engineScoreToMoverCp(line.score, turn) + pBonus + (rng() - 0.5) * 4;
       if (composite > bestComposite) {
         bestComposite = composite;
         bestUci = uci;
@@ -127,12 +135,14 @@ export function selectBotCandidateMove(input: CandidateSelectionInput): string {
     return bestUci;
   }
 
-  // Sub-1320 path: calibrated MultiPV sampling with personality weighting
+  // Sub-1320 path: calibrated MultiPV sampling with side-to-move perspective
   const maxDropCp = elo >= 1000 ? 75 : elo >= 700 ? 140 : 220;
   const pool = lines.slice(0, Math.max(1, humanizeTopN)).filter((l, idx) => {
     if (idx === 0) return true;
-    if (l.score.type === 'mate' && l.score.value < 0) return false;
-    return topCp - engineScoreToCp(l.score) <= maxDropCp;
+    const moverLineCp = engineScoreToMoverCp(l.score, turn);
+    // Reject lines where opponent has a forced mate
+    if (l.score.type === 'mate' && moverLineCp < 0) return false;
+    return topCp - moverLineCp <= maxDropCp;
   });
 
   if (pool.length <= 1) return fallback;

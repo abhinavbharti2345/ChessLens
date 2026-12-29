@@ -36,6 +36,28 @@ export function engineScoreToCp(score: EngineScore | undefined): number {
   return score.value;
 }
 
+/**
+ * Converts a White-normalized EngineScore into the side-to-move's perspective
+ * (+ is good for the moving side, - is bad for the moving side).
+ */
+export function engineScoreToMoverCp(
+  score: EngineScore | undefined,
+  sideToMove: 'w' | 'b'
+): number {
+  const whiteCp = engineScoreToCp(score);
+  return sideToMove === 'b' ? -whiteCp : whiteCp;
+}
+
+export function isMoverForcedMate(
+  score: EngineScore | undefined,
+  sideToMove: 'w' | 'b',
+  maxMoves = 6
+): boolean {
+  if (!score || score.type !== 'mate') return false;
+  const moverMateVal = sideToMove === 'b' ? -score.value : score.value;
+  return moverMateVal > 0 && moverMateVal <= maxMoves;
+}
+
 const PIECE_VALUES: Record<string, number> = {
   p: 1,
   n: 3,

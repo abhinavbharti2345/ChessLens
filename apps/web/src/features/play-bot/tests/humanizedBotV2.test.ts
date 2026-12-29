@@ -163,6 +163,7 @@ describe('Humanized Bot Engine V2', () => {
     const pickA1 = selectBotCandidateMove({
       chess,
       lines,
+      bestMoveUci: 'e2e4',
       elo: 800,
       personality: 'aggressive',
       humanizeTopN: 3,
@@ -172,6 +173,7 @@ describe('Humanized Bot Engine V2', () => {
     const pickA2 = selectBotCandidateMove({
       chess,
       lines,
+      bestMoveUci: 'e2e4',
       elo: 800,
       personality: 'aggressive',
       humanizeTopN: 3,
@@ -180,17 +182,45 @@ describe('Humanized Bot Engine V2', () => {
     });
     expect(pickA1).toBe(pickA2);
 
-    // At 1800 Elo with limitStrength=true, a 45cp worse move must NOT be chosen
-    const strictLines = [makePv(1, 'e2e4', 45), makePv(2, 'a2a3', 0)];
-    const highEloPick = selectBotCandidateMove({
+    // Native UCI_LimitStrength must respect Stockfish's handicapped bestMoveUci rather than PV1
+    const handicapped = selectBotCandidateMove({
       chess,
-      lines: strictLines,
-      elo: 1800,
+      lines: [makePv(1, 'e2e4', 45), makePv(2, 'd2d4', 40)],
+      bestMoveUci: 'c2c4',
+      elo: 1600,
       personality: 'aggressive',
       humanizeTopN: 1,
       limitStrength: true,
       rng: createSeededRng(99),
     });
-    expect(highEloPick).toBe('e2e4');
+    expect(handicapped).toBe('c2c4');
+
+    // Black side-to-move perspective: -200cp is +200cp for Black; +100cp is a 300cp blunder
+    const blackTurn = new Chess();
+    blackTurn.move('e4');
+    const blackPick = selectBotCandidateMove({
+      chess: blackTurn,
+      lines: [makePv(1, 'e7e5', -200), makePv(2, 'a7a6', 100)],
+      bestMoveUci: 'e7e5',
+      elo: 800,
+      personality: 'balanced',
+      humanizeTopN: 2,
+      limitStrength: false,
+      rng: createSeededRng(1),
+    });
+    expect(blackPick).toBe('e7e5');
+
+    // Black forced mate (White-normalized mate -2) must not be deviated from
+    const blackMatePick = selectBotCandidateMove({
+      chess: blackTurn,
+      lines: [makePv(1, 'd8h4', 0, -2), makePv(2, 'e7e5', -50)],
+      bestMoveUci: 'd8h4',
+      elo: 800,
+      personality: 'defensive',
+      humanizeTopN: 2,
+      limitStrength: false,
+      rng: createSeededRng(1),
+    });
+    expect(blackMatePick).toBe('d8h4');
   });
 });

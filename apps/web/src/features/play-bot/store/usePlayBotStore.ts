@@ -199,6 +199,7 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
       selectBotCandidateMove({
         chess: activeChess,
         lines: evalRes.lines,
+        bestMoveUci: evalRes.bestMoveUci,
         elo: targetElo,
         personality: currentState.personality,
         humanizeTopN: cfg.humanizeTopN,
