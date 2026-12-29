@@ -95,9 +95,9 @@ describe('adaptive two-pass planner', () => {
     // Move 4 (2...Nc6 -> ply 4) swung +240 cp and hit unstable pos 4 -> BOTH pos 3 & 4 scheduled
     expect(scheduledPlies).toContain(3);
     expect(scheduledPlies).toContain(4);
-    // Move 5 (3. Bc4 -> ply 5) had great candidate + unstable -> requires MultiPV >= 3
+    // Move 5 (3. Bc4 -> ply 5) had great candidate + unstable -> requires MultiPV >= 2
     const pos4Target = plan.pass2Targets.find((t) => t.ply === 4);
-    expect(pos4Target?.requiredMultiPV).toBeGreaterThanOrEqual(3);
+    expect(pos4Target?.requiredMultiPV).toBeGreaterThanOrEqual(2);
     expect(plan.summary.savedPositions).toBeGreaterThan(0);
   });
 
@@ -121,8 +121,6 @@ describe('adaptive two-pass planner', () => {
     });
     expect(resolved.evalOrigin).toBe('cached');
 
-    // No Pass 2 target for ply 0 or 1 if already depth 18 & reqMultiPV covered (2 lines on ply 0? Wait: ply 0 has only 1 line on makeEval if pv2Cp omitted -> with pv2Cp: -300 it has 2 lines; great needs 3 lines)
-    // With 3 lines cached, ply 0 must not be re-searched!
     evals.get(0)!.lines.push({ ...evals.get(0)!.lines[0]!, multipv: 3, score: { type: 'cp', value: -350 } });
     const plan = selectAdaptivePass2Plies({
       initialFen: game.initialFen,
@@ -136,6 +134,28 @@ describe('adaptive two-pass planner', () => {
       targetMultipv: 2,
     });
     expect(plan.pass2Targets.map((t) => t.ply)).not.toContain(0);
+  });
+
+  it('escalates potential sacrifices to MultiPV >= 3', () => {
+    const morphy = parsePgnGame(
+      '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5'
+    );
+    const sacMove = morphy.moves[morphy.moves.length - 1]!;
+    const evals = new Map<number, EvalResult>([
+      [sacMove.ply - 1, makeEval({ fen: sacMove.fenBefore, depth: 12, cp: 420, bestMoveUci: 'c3b5', bestMoveSan: 'Nxb5', pv2Cp: 260 })],
+      [sacMove.ply, { ...makeEval({ fen: sacMove.fenAfter, depth: 12, cp: 450, bestMoveUci: 'c6b5', bestMoveSan: 'cxb5' }), lines: [{ multipv: 1, depth: 12, score: { type: 'cp', value: 450 }, pvUci: ['c6b5', 'c4b5'], pvSan: ['cxb5', 'Bxb5+'], nodes: 100, nps: 1000 }] }],
+    ]);
+    const plan = selectAdaptivePass2Plies({
+      initialFen: morphy.initialFen,
+      moves: [sacMove],
+      bookPlies: 0,
+      legalCounts: [35],
+      pass1Evals: evals,
+      requiredBasePositionsCount: 2,
+      targetDepth: 18,
+      targetMultipv: 2,
+    });
+    expect(plan.pass2Targets[0]?.requiredMultiPV).toBe(3);
   });
 
   it('marks carried-forward evaluations explicitly for skipped forced moves', () => {

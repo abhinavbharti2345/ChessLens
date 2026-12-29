@@ -222,7 +222,8 @@ export class StockfishWasmAdapter implements IEngineAdapter {
               stability: {
                 bestMoveChanges,
                 maxScoreDriftCp,
-                unstable: bestMoveChanges > 0 || maxScoreDriftCp >= 25,
+                unstable:
+                  maxScoreDriftCp >= 65 || (bestMoveChanges >= 2 && maxScoreDriftCp >= 35),
               },
             });
           } else {

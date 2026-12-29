@@ -34,13 +34,10 @@ export interface AdaptivePass2Plan {
   };
 }
 
-function isNearClassificationThreshold(wpl: number, cpl: number): boolean {
-  if (wpl >= 0.25 && wpl <= 0.85) return true;
-  if (wpl <= ANALYSIS_THRESHOLDS.BEST_MAX_WPL && cpl >= 6 && cpl <= 15) return true;
-  if (wpl >= 1.5 && wpl <= 2.5) return true;
-  if (wpl >= 4.2 && wpl <= 5.8) return true;
-  if (wpl >= 8.5 && wpl <= 11.5) return true;
-  if (wpl >= 18.0 && wpl <= 22.0) return true;
+function isNearCriticalThreshold(wpl: number): boolean {
+  if (wpl >= 3.8 && wpl <= 6.2) return true; // good / inaccuracy border (5.0%)
+  if (wpl >= 8.5 && wpl <= 11.5) return true; // inaccuracy / mistake border (10.0%)
+  if (wpl >= 17.5 && wpl <= 22.5) return true; // mistake / blunder border (20.0%)
   return false;
 }
 
@@ -220,27 +217,17 @@ export function selectAdaptivePass2Plies(params: {
       reasons.push('eval_swing');
     }
 
-    if (isNearClassificationThreshold(wpl, cpl)) {
+    if (isNearCriticalThreshold(wpl)) {
       reasons.push('threshold_boundary');
     }
 
-    if (
-      analyzed.classification === 'brilliant' ||
-      (wpl <= 3.0 &&
-        analyzed.winProbBefore < 94 &&
-        analyzed.winProbAfter >= 20 &&
-        (move.isCapture || move.isCheck) &&
-        wpl >= 0)
-    ) {
-      if (analyzed.classification === 'brilliant') {
-        reasons.push('sacrifice_candidate');
-      }
+    if (analyzed.classification === 'brilliant') {
+      reasons.push('sacrifice_candidate');
     }
 
     if (
       analyzed.classification === 'great' ||
-      (isBestMove && pvGapWpl >= ADAPTIVE_ANALYSIS_DEFAULTS.GREAT_GAP_VERIFY_MIN) ||
-      (pvGapWpl >= ANALYSIS_THRESHOLDS.GREAT_MIN_PV_GAP_WPL && wpl <= 1.5)
+      (isBestMove && pvGapWpl >= ADAPTIVE_ANALYSIS_DEFAULTS.GREAT_GAP_VERIFY_MIN)
     ) {
       reasons.push('great_candidate');
     }
@@ -253,20 +240,16 @@ export function selectAdaptivePass2Plies(params: {
     const extremeSwing =
       (Math.abs(evalBefore.lines[0]?.score.value ?? 0) >= ADAPTIVE_ANALYSIS_DEFAULTS.HIGH_EVAL_CP ||
         Math.abs(evalAfter.lines[0]?.score.value ?? 0) >= ADAPTIVE_ANALYSIS_DEFAULTS.HIGH_EVAL_CP) &&
-      cpl >= 25;
+      cpl >= 40;
     if (hasMate || extremeSwing) {
       reasons.push('mate_or_extreme_eval');
     }
 
-    if (
-      evalBefore.stability?.unstable ||
-      evalAfter.stability?.unstable ||
-      (!isBestMove && wpl === 0)
-    ) {
+    if (evalBefore.stability?.unstable || evalAfter.stability?.unstable) {
       reasons.push('search_instability');
     }
 
-    if (move.isCheck || Boolean(move.promotion)) {
+    if (Boolean(move.promotion) || (move.isCheck && wpl >= 1.5)) {
       reasons.push('forcing_move');
     }
 
@@ -274,11 +257,8 @@ export function selectAdaptivePass2Plies(params: {
       reasonsByMovePly[move.ply] = reasons;
       flaggedMovePlies.push(move.ply);
 
-      const needsExtraMultiPV =
-        reasons.includes('sacrifice_candidate') ||
-        reasons.includes('great_candidate') ||
-        reasons.includes('search_instability');
-      const requiredMultiPV = needsExtraMultiPV ? Math.max(3, targetMultipv) : targetMultipv;
+      const needsExtraMultiPV = reasons.includes('sacrifice_candidate');
+      const requiredMultiPV = needsExtraMultiPV ? Math.max(3, targetMultipv) : Math.max(2, targetMultipv);
 
       // Re-evaluate BOTH adjacent positions to keep evalBefore and evalAfter depths comparable
       const beforeFen = move.ply === 1 ? initialFen : move.fenBefore;
