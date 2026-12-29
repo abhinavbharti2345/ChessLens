@@ -2,6 +2,8 @@
 
 No performance benchmark was run during Phase 6 implementation. AGY's parallel audit may load the same host, so comparison runs must wait for coordination.
 
+The authorized Phase 6B run is recorded in [Phase 6B results and recommendations](NATIVE_STOCKFISH_PHASE6B.md).
+
 ## Paired comparison
 
 Compare native Stockfish with WASM Lite and WASM Full using the same frozen PGN, positions, depth, MultiPV, thread budget, and Hash budget. The harness fixes Threads to one, verifies the effective native settings, pins each variant to its own persistent browser adapter and rotates replay order by repetition. Use a fresh dedicated FastAPI instance for a cold native result. The harness marks existing native processes as reused. The fresh browser profile still shares the operating system's file cache.

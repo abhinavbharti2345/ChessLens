@@ -1,0 +1,4 @@
+*.pgn text eol=lf
+results/*.json text eol=lf
+results/SHA256SUMS text eol=lf
+results/*.gz binary

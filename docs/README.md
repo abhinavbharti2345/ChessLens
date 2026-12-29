@@ -35,6 +35,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[CHESS_ENGINE]] | Stockfish WASM/native integration, 4 performance presets, hardware detection, and COOP/COEP headers |
 | [[NATIVE_STOCKFISH]] | Optional desktop engine setup, UCI lifecycle, verification and future integration |
 | [[NATIVE_STOCKFISH_BENCHMARK]] | Paired native vs WASM comparison protocol and telemetry requirements |
+| [[NATIVE_STOCKFISH_PHASE6B]] | Measured native vs WASM results and native worker recommendations |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
 | [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
 | [[AI_COACH_BENCHMARK]] | Phase 4 local Ollama benchmark (`qwen3:8b` vs `qwen3.5:9b`), accuracy, latency, and hardware metrics |
