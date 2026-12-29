@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ENGINE_POWER_MODES, computeEngineResourcePlan } from '@chesslens/engine-core';
 import { ENGINE_PRESETS } from '@chesslens/shared-config';
 import {
   clearAllLocalData,
@@ -15,8 +16,17 @@ import { useEngineStore } from '@/features/evaluation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 
 export function SettingsPage() {
-  const { preset, setPreset, ollamaBaseUrl, aiModel } = useSettingsStore();
+  const { preset, setPreset, powerMode, setPowerMode, engineVariant, ollamaBaseUrl, aiModel } =
+    useSettingsStore();
   const { capabilities } = useEngineStore();
+  const reviewPlan = computeEngineResourcePlan({
+    mode: powerMode,
+    taskType: 'review',
+    hardwareConcurrency: capabilities.hardwareConcurrency,
+    deviceMemoryGB: capabilities.deviceMemoryGB,
+    crossOriginIsolated: capabilities.crossOriginIsolated,
+    engineVariant,
+  });
   const { healthStatus, checkHealth } = useCoachStore();
   const [stats, setStats] = useState<LocalStorageStats | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
@@ -54,6 +64,28 @@ export function SettingsPage() {
               {p.label} (d={p.depth})
             </Button>
           ))}
+        </div>
+
+        <div className="space-y-2 border-t border-borderSubtle pt-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-textSecondary">CPU Power Mode</span>
+            <span className="font-mono text-[11px] text-textSecondary">
+              Review: {reviewPlan.workerCount}w × {reviewPlan.threadsPerWorker}t ({reviewPlan.hashMbPerWorker}MB/w)
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ENGINE_POWER_MODES.map((m) => (
+              <Button
+                key={m.id}
+                size="sm"
+                variant={powerMode === m.id ? 'primary' : 'secondary'}
+                onClick={() => setPowerMode(m.id)}
+                title={m.description}
+              >
+                {m.label}
+              </Button>
+            ))}
+          </div>
         </div>
 
         <div className="grid gap-2 text-xs text-textSecondary sm:grid-cols-2">

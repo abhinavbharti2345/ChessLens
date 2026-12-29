@@ -1,5 +1,17 @@
 import type { EngineScore, EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
 
+export {
+  ENGINE_POWER_MODES,
+  EngineResourceCoordinator,
+  computeEngineResourcePlan,
+  engineResourceCoordinator,
+  type EnginePowerMode,
+  type EnginePowerModeInfo,
+  type EngineResourcePlan,
+  type EngineTaskType,
+  type ResourcePlanInput,
+} from './resourceManager';
+
 export interface EngineAnalysisOptions {
   depth: number;
   multipv: number;

@@ -9,6 +9,10 @@ import {
   identifyOpening,
   parsePgnGame,
 } from '@chesslens/chess-core';
+import {
+  computeEngineResourcePlan,
+  engineResourceCoordinator,
+} from '@chesslens/engine-core';
 import type { AnalyzedPly, EvalResult } from '@chesslens/shared-types';
 import type { StoredGameRecord } from '@/database/db';
 import { getGameAnalysis, saveGameAnalysis } from '@/database/analysisRepository';
@@ -151,7 +155,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
     const controller = new AbortController();
     reviewAbortController = controller;
 
-    const { preset, depth, multipv, engineVariant } = useSettingsStore.getState();
+    const { preset, powerMode, depth, multipv, engineVariant } = useSettingsStore.getState();
     const reviewMultipv = Math.min(multipv, 2);
     const caps = detectEngineCapabilities();
     const parsed = parsePgnGame(game.pgn);
@@ -181,17 +185,22 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
     );
 
     const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
-    const cores = Math.max(1, caps.hardwareConcurrency || 2);
-    const desiredPool =
-      engineVariant === 'full'
-        ? cores >= 6
-          ? 2
-          : 1
-        : Math.min(3, Math.max(2, Math.floor(cores / 2)));
-    const poolSize = Math.max(1, Math.min(desiredPool, requiredPositions.length || 1));
-    const chunks = buildWorkerChunks(requiredPositions, poolSize);
+    const plan = computeEngineResourcePlan({
+      mode: powerMode,
+      taskType: 'review',
+      hardwareConcurrency: caps.hardwareConcurrency,
+      deviceMemoryGB: caps.deviceMemoryGB,
+      crossOriginIsolated: caps.crossOriginIsolated,
+      engineVariant,
+      positionCount: requiredPositions.length,
+    });
+    const coordinatorToken = engineResourceCoordinator.acquire('review', plan, () => {
+      controller.abort();
+      disposeActiveAdapters();
+    });
 
     const evalsByPly = new Map<number, EvalResult>();
+    const chunks = buildWorkerChunks(requiredPositions, plan.workerCount);
     const adapters = Array.from(
       { length: chunks.length },
       () => new StockfishWasmAdapter(variant, engineVariant)
@@ -223,8 +232,8 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
                 {
                   depth,
                   multipv: reviewMultipv,
-                  threads: 1,
-                  hashMb: 32,
+                  threads: plan.threadsPerWorker,
+                  hashMb: plan.hashMbPerWorker,
                 },
                 undefined,
                 controller.signal
@@ -310,6 +319,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         });
       }
     } finally {
+      engineResourceCoordinator.release('review', coordinatorToken);
       for (const adapter of adapters) {
         adapter.dispose();
       }

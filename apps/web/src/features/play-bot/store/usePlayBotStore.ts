@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import { Chess, type Square } from 'chess.js';
+import { computeEngineResourcePlan, engineResourceCoordinator } from '@chesslens/engine-core';
 import type { GameResult, Side } from '@chesslens/shared-types';
 import { saveGame } from '@/database/gameRepository';
 import { useBoardStore } from '@/features/chessboard';
 import { StockfishWasmAdapter, detectEngineCapabilities } from '@/features/evaluation';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 import {
   BOT_TIME_CONTROLS,
   computeBotThinkDelayMs,
@@ -158,8 +160,21 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
     complexityScore: inCheckBeforeMove ? 0.6 : 0.35,
   });
 
+  const caps = detectEngineCapabilities();
+  const { powerMode } = useSettingsStore.getState();
+  const resourcePlan = computeEngineResourcePlan({
+    mode: powerMode,
+    taskType: 'play-bot',
+    hardwareConcurrency: caps.hardwareConcurrency,
+    deviceMemoryGB: caps.deviceMemoryGB,
+    crossOriginIsolated: caps.crossOriginIsolated,
+    engineVariant: 'lite',
+  });
+  const coordinatorToken = engineResourceCoordinator.acquire('play-bot', resourcePlan, () => {
+    controller.abort();
+  });
+
   try {
-    const caps = detectEngineCapabilities();
     const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
     if (!botAdapter) {
       botAdapter = new StockfishWasmAdapter(variant, 'lite');
@@ -175,8 +190,8 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
         depth: cfg.depth,
         multipv: effectiveMultiPv,
         movetimeMs: preBudget.engineSearchMs,
-        threads: variant === 'wasm-mt' ? caps.recommendedThreads : 1,
-        hashMb: 32,
+        threads: resourcePlan.threadsPerWorker,
+        hashMb: resourcePlan.hashMbPerWorker,
         skillLevel: cfg.skillLevel,
         limitStrength: cfg.limitStrength,
         uciElo: cfg.uciElo,
@@ -204,6 +219,8 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
         personality: currentState.personality,
         humanizeTopN: cfg.humanizeTopN,
         limitStrength: cfg.limitStrength,
+        maxDropCp: cfg.maxDropCp,
+        candidateWeights: cfg.candidateWeights,
         rng: matchRng,
       }) || evalRes.bestMoveUci;
 
@@ -299,6 +316,8 @@ async function triggerBotMove(get: () => PlayBotState, set: (partial: Partial<Pl
       isBotThinking: false,
       error: err instanceof Error ? err.message : 'Stockfish move failed.',
     });
+  } finally {
+    engineResourceCoordinator.release('play-bot', coordinatorToken);
   }
 }
 

@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import type { Square } from 'chess.js';
 import { scoreToSideWinProbability } from '@chesslens/analysis-core';
-import type { EngineCapabilities } from '@chesslens/engine-core';
+import {
+  computeEngineResourcePlan,
+  engineResourceCoordinator,
+  type EngineCapabilities,
+} from '@chesslens/engine-core';
 import type { EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
 import {
   getCachedPositionEval,
@@ -122,10 +126,20 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     const controller = new AbortController();
     currentAbortController = controller;
 
-    const { depth, multipv, threads, hashMb, engineVariant } = useSettingsStore.getState();
+    const { depth, multipv, hashMb, engineVariant, powerMode } = useSettingsStore.getState();
     const caps = get().capabilities;
-    const effectiveThreads =
-      caps.activeVariant === 'wasm-mt' ? Math.max(threads, caps.recommendedThreads) : 1;
+    const plan = computeEngineResourcePlan({
+      mode: powerMode,
+      taskType: 'live',
+      hardwareConcurrency: caps.hardwareConcurrency,
+      deviceMemoryGB: caps.deviceMemoryGB,
+      crossOriginIsolated: caps.crossOriginIsolated,
+      engineVariant,
+    });
+    const coordinatorToken = engineResourceCoordinator.acquire('live', plan, () => {
+      controller.abort();
+      adapterInstance?.stop();
+    });
 
     set({ activeFen: fen, error: null });
 
@@ -162,8 +176,8 @@ export const useEngineStore = create<EngineState>((set, get) => ({
         {
           depth,
           multipv,
-          threads: effectiveThreads,
-          hashMb: hashMb || caps.recommendedHashMB,
+          threads: plan.threadsPerWorker,
+          hashMb: hashMb || plan.hashMbPerWorker,
         },
         (partial) => {
           if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) {
@@ -196,6 +210,8 @@ export const useEngineStore = create<EngineState>((set, get) => ({
         status: 'error',
         error: err instanceof Error ? err.message : 'Stockfish analysis failed',
       });
+    } finally {
+      engineResourceCoordinator.release('live', coordinatorToken);
     }
   },
 }));

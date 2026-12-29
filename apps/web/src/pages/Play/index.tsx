@@ -201,7 +201,7 @@ export function PlayPage() {
               Play vs Stockfish
             </h1>
           </div>
-          <span className="font-mono text-[11px] text-textSecondary">Elo {targetElo}</span>
+          <span className="font-mono text-[11px] text-textSecondary">~{targetElo} Elo</span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 flex flex-col">
@@ -246,8 +246,8 @@ export function PlayPage() {
                   {/* Elo Slider + Compact Quick Ticks */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-textSecondary">Strength</span>
-                      <span className="font-mono text-xs text-white">{targetElo} Elo</span>
+                      <span className="font-semibold text-textSecondary">Approx. Strength</span>
+                      <span className="font-mono text-xs text-white">~{targetElo} Elo</span>
                     </div>
                     {(() => {
                       const pct = ((targetElo - 400) / (3200 - 400)) * 100;

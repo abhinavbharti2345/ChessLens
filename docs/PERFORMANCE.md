@@ -53,3 +53,100 @@ updated: 2026-12-28
 - **Virtualized Move List & Game Library:** For 200+ move games or 5,000+ game libraries, use windowed/virtualized rendering so DOM node count stays constant.
 - **Memoized Evaluation Graph:** Recharts `<AreaChart>` uses memoized data arrays and disables expensive SVG animations during live streaming updates (`isAnimationActive={false}` while analyzing).
 - **WASM Memory Hygiene:** Cap `Hash` option on memory-constrained devices (`navigator.deviceMemory <= 4` -> max `64 MB`) and reuse a single long-lived Stockfish Worker instance rather than spawning/destroying per ply.
+
+---
+
+## 5. Measured Benchmark Results & Hardware Optimization (`2026-12-29`)
+
+> [!info] Hardware & Environment
+> Node/WASM benchmarks ran on **AMD Ryzen 9 9955HX (16 physical cores, 32 logical threads)** (`tests/benchmarks/`). Browser verification also ran in **real Chrome** against Vite preview (`http://localhost:4173`) with `crossOriginIsolated = true`, `SharedArrayBuffer = true`, and `navigator.hardwareConcurrency = 32`.
+
+### 5.1 Stockfish 19 WASM Binary Comparison (Single Position, `depth=10`, `MultiPV=3`)
+
+| Build | Threads UCI Range | Init + Search (ms) | Nodes | NPS |
+|---|---|---:|---:|---:|
+| `stockfish-19-lite-single.js` (1T) | `min 1 max 1` | 154 ms | 30,484 | 762,100 |
+| `stockfish-19-lite.js` (MT, 4T) | `min 1 max 32` | 633 ms | 142,492 | 2,908,000 |
+| `stockfish-19-single.js` (1T) | `min 1 max 1` | 499 ms | 28,683 | 387,608 |
+| `stockfish-19.js` (MT, 4T) | `min 1 max 32` | 1,018 ms | 104,950 | 1,639,843 |
+
+### 5.2 Batch Game Review Worker-Pool Benchmarks (34 Positions, Sicilian Najdorf, `MultiPV=2`, Lite MT)
+
+#### Depth = 14
+
+| Config (Workers × Threads) | Scheduling | Init (ms) | Search (ms) | Total (ms) | Throughput (pos/s) | Sys CPU % |
+|---|---|---:|---:|---:|---:|---:|
+| `2w × 1t (2T)` (old baseline) | static | 444 | 4,491 | 4,935 | 6.89 | 16.2% |
+| `4w × 1t (4T)` | dynamic | 479 | 2,994 | 3,473 | 9.79 | 18.3% |
+| `4w × 2t (8T)` | dynamic | 607 | 2,414 | 3,021 | 11.25 | 32.9% |
+| `8w × 1t (8T)` | dynamic | 569 | 1,909 | 2,478 | 13.72 | 30.8% |
+| `8w × 1t (8T)` | static | 574 | 1,600 | 2,174 | 15.64 | 31.4% |
+| **`12w × 1t (12T)`** | **dynamic** | **668** | **1,641** | **2,309** | **14.73** | **48.0%** |
+| `16w × 1t (16T)` | dynamic | 974 | 1,658 | 2,631 | 12.92 | 67.7% |
+| `4w × 4t (16T)` | dynamic | 912 | 2,571 | 3,483 | 9.76 | 47.8% |
+| `8w × 2t (16T)` | dynamic | 720 | 1,789 | 2,509 | 13.55 | 51.1% |
+| `8w × 3t (24T)` | dynamic | 966 | 2,093 | 3,059 | 11.11 | 58.1% |
+| `4w × 6t (24T)` | dynamic | 1,380 | 2,919 | 4,299 | 7.91 | 57.7% |
+
+#### Depth = 18 (Standard Preset)
+
+| Config (Workers × Threads) | Scheduling | Init (ms) | Search (ms) | Total (ms) | Throughput (pos/s) | Sys CPU % |
+|---|---|---:|---:|---:|---:|---:|
+| `4w × 2t (8T)` | dynamic | 621 | 15,434 | 16,056 | 2.12 | 26.6% |
+| `8w × 1t (8T)` | dynamic | 549 | 8,344 | 8,892 | 3.82 | 26.7% |
+| `8w × 2t (16T)` | dynamic | 720 | 7,436 | 8,157 | 4.17 | 51.2% |
+| **`12w × 1t (12T)`** | **dynamic** | **666** | **6,739** | **7,405** | **4.59** | **37.4%** |
+
+- **Key Finding:** For batch Game Review, `N workers × 1 thread` dramatically outperforms multi-threaded workers (`12w × 1t` completes `d=18` in **7.41 s** vs **16.06 s** for `4w × 2t` — **2.17× faster**), while Lazy SMP multi-threading (`2–6 threads/worker`) incurs `pthread` initialization and duplicate node search overhead. Above `12` workers, WASM worker initialization (`974 ms`) and memory contention reduce net throughput.
+
+#### Scheduling Accuracy & Consistency Verification (`benchmark-queue-vs-chunks.ts`, 110 Plies, 3 Runs Each, `8w × 1t`, `d=18`, `MultiPV=2`)
+
+Compared against a **`d=22`, `MultiPV=3`, fresh-hash-per-move** reference (`80,911 ms` across the 3 benchmark games):
+
+| Scheduler | Run 1 | Run 2 | Run 3 | Mean Time | Mean Agreement vs `d=22` | 3-Run Exact Consistency |
+|---|---:|---:|---:|---:|---:|---:|
+| **`forward_chunks`** (contiguous) | `22,264 ms` (`99/110`) | `21,031 ms` (`99/110`) | `22,436 ms` (`99/110`) | `21,910 ms` | **`99.0/110 (90.0%)`** | **`110/110 (100.0%)`** |
+| `dynamic_queue` (work-stealing) | `21,564 ms` (`96/110`) | `21,151 ms` (`97/110`) | `21,379 ms` (`101/110`) | `21,365 ms` | `98.0/110 (89.1%)` | `97/110 (88.2%)` (13 flipped plies) |
+
+- **Decision:** Reverted `useGameReviewStore.ts` to **contiguous `forward_chunks`** (`buildWorkerChunks`). Non-deterministic worker stealing altered transposition-table sharing order across runs, hurting both mean agreement (`89.1%` vs `90.0%`) and 3-run classification stability (`88.2%` vs `100.0%`) for only a `~0.5 s` speedup.
+
+### 5.3 Real Chrome Verification (`http://localhost:4173`, `crossOriginIsolated = true`, `32` Cores)
+
+- **Game Review Completion — Stockfish 19 Lite (`Standard d=18`, 26 plies):**
+  - Spawned `6` workers (`/engines/stockfish-19-lite.js`); completed in **`4,101.51 ms` (4.10 s)** with `0` console/worker errors.
+  - Main-thread JS heap (`performance.memory.usedJSHeapSize`): `6.92 MB` baseline -> **`53.28 MB` peak** -> `35.82 MB` after completion; all 6 workers received `stop` + `terminate()`.
+- **Game Review Cancellation — Stockfish 19 Full (`Deep d=22`, 4 workers on `/engines/stockfish-19.js`):**
+  - **Mid-review Cancel button** (`12%` progress at `7,792.45 ms`): all 4 workers received `stop` + `terminate()` immediately (`activeWorkersRemaining: 0`), main-thread JS heap peaked at `12.11 MB`, and `0` stale updates/errors occurred over a 2 s post-cancel window.
+  - **Mid-review Route Navigation** (`/review/1` -> `/`): all 4 workers terminated immediately with `0` stale updates or errors.
+- **Direct Worker Benchmark & Mid-Search Abort (`go depth 12` + `go depth 20` aborted at depth 6):**
+  - **Lite (`/engines/stockfish-19-lite.js`):** `177.80 ms` init, `101.29 ms` search (`d=12`), `0.030 ms` abort (`0` post-abort messages), `13.70 MB` peak main-thread JS heap.
+  - **Full (`/engines/stockfish-19.js`):** `632.55 ms` init, `92.17 ms` search (`d=12`), `0.030 ms` abort (`0` post-abort messages), `16.86 MB` peak main-thread JS heap.
+
+### 5.4 Centralized `EngineResourceManager` (`packages/engine-core/src/resourceManager.ts`)
+
+- **Power Modes (`Eco`, `Balanced`, `Performance`, `Maximum`):**
+  - Batch `review`: `N × 1t` contiguous forward chunks (`Eco` up to 2w, `Balanced` up to 8w, `Performance` up to 10w, `Maximum` up to 12w on Lite; memory-capped `<= 4w` on Full NNUE).
+  - Interactive `live` & `play-bot`: Single worker with `1–6` threads when `crossOriginIsolated === true`.
+- **Anti-Oversubscription (`engineResourceCoordinator`):** Acquiring `review` or `play-bot` automatically aborts background `live` analysis so foreground and background tasks never contend for threads or WASM memory.
+
+### 5.5 Humanized Bot Engine V2 Strength Calibration (`calibrate-bot-v2.mjs`)
+
+Paired openings across 20 varied lines with alternating colors (`Stockfish 19 Lite WASM`):
+
+| Matchup | Games | Search Cap | Score | Win Rate (95% CI) | Relative Elo Diff | Illegal Moves |
+|---|---:|---:|---:|---:|---:|---:|
+| `800 vs 400` | 40 | 200 ms | `33.5 - 6.5` | `83.8% ± 8.1%` | `+285` | 0 |
+| `1200 vs 800` | 40 | 200 ms | `29.0 - 11.0` | `72.5% ± 11.6%` | `+168` | 0 |
+| `1320 vs 1319` | 40 | 200 ms | `31.5 - 8.5` | `78.8% ± 10.5%` | `+228` | 0 |
+| `1600 vs 1200` | 100 | 250 ms | `94.0 - 6.0` | `94.0% ± 4.0%` | `+478` | 0 |
+| `1600 vs 1200` | 40 | 500 ms | `36.0 - 4.0` | `90.0% ± 8.0%` | `+382` | 0 |
+| `2000 vs 1600` | 40 | 250 ms | `27.0 - 13.0` | `67.5% ± 10.8%` | `+127` | 0 |
+| `2400 vs 2000` | 40 | 250 ms | `29.5 - 10.5` | `73.8% ± 10.5%` | `+179` | 0 |
+| `2800 vs 2400` | 40 | 250 ms | `32.0 - 8.0` | `80.0% ± 7.7%` | `+241` | 0 |
+| `3200 vs 2800` | 40 | 250 ms | `39.5 - 0.5` | `98.8% ± 2.4%` | `+759` | 0 |
+
+### 5.6 Known Limitations
+
+- Elo presets (`400–3200`) represent approximate relative strength and Stockfish `UCI_Elo` (`1320–3190`) calibration—not externally calibrated human FIDE/Chess.com ratings.
+- `performance.memory.usedJSHeapSize` measures the Chrome main-thread JS heap; Worker/WASM linear memory resides in separate worker allocations outside the main-thread heap counter.
+- No automated `qwen3.5:9b` vs `qwen3:8b` AI coach benchmark script exists in `tests/benchmarks/`; only `qwen3:8b` is configured as the default coach model.

@@ -195,6 +195,31 @@ describe('Humanized Bot Engine V2', () => {
     });
     expect(handicapped).toBe('c2c4');
 
+    // When 1320+ Stockfish picked PV1 itself and PV2 is within <= 12cp, personality tie-break works cleanly
+    const equalLines = [makePv(1, 'c2c4', 25), makePv(2, 'e2e4', 20), makePv(3, 'd2d4', 18)];
+    const aggHigh = selectBotCandidateMove({
+      chess,
+      lines: equalLines,
+      bestMoveUci: 'c2c4',
+      elo: 1800,
+      personality: 'aggressive',
+      humanizeTopN: 1,
+      limitStrength: true,
+      rng: createSeededRng(7),
+    });
+    const posHigh = selectBotCandidateMove({
+      chess,
+      lines: equalLines,
+      bestMoveUci: 'c2c4',
+      elo: 1800,
+      personality: 'positional',
+      humanizeTopN: 1,
+      limitStrength: true,
+      rng: createSeededRng(7),
+    });
+    expect(aggHigh).toBe('e2e4');
+    expect(['c2c4', 'd2d4']).toContain(posHigh);
+
     // Black side-to-move perspective: -200cp is +200cp for Black; +100cp is a 300cp blunder
     const blackTurn = new Chess();
     blackTurn.move('e4');

@@ -17,6 +17,8 @@ export interface CandidateSelectionInput {
   personality: BotPersonality;
   humanizeTopN: number;
   limitStrength: boolean;
+  maxDropCp?: number;
+  candidateWeights?: ReadonlyArray<number>;
   rng: () => number;
 }
 
@@ -87,12 +89,25 @@ function scoreMoveForPersonality(
  * - Below 1320 Elo, uses calibrated MultiPV sampling from the side-to-move's perspective.
  */
 export function selectBotCandidateMove(input: CandidateSelectionInput): string {
-  const { chess, lines, bestMoveUci, elo, personality, humanizeTopN, limitStrength, rng } = input;
+  const {
+    chess,
+    lines,
+    bestMoveUci,
+    elo,
+    personality,
+    humanizeTopN,
+    limitStrength,
+    maxDropCp: configMaxDropCp,
+    candidateWeights,
+    rng,
+  } = input;
   const fallback = bestMoveUci || lines[0]?.pvUci[0] || '';
   if (lines.length === 0) return fallback;
 
-  // Native UCI_LimitStrength: never override Stockfish's Elo-handicapped bestmove with PV1
-  if (limitStrength) {
+  const pv1Uci = lines[0]?.pvUci[0];
+  // Native UCI_LimitStrength: if Stockfish picked an Elo-handicapped move (bestMoveUci !== pv1Uci),
+  // ALWAYS respect it. Only apply subtle <= 12cp personality tie-breaking when Stockfish chose pv1Uci.
+  if (limitStrength && pv1Uci && bestMoveUci && bestMoveUci !== pv1Uci) {
     return fallback;
   }
 
@@ -107,7 +122,7 @@ export function selectBotCandidateMove(input: CandidateSelectionInput): string {
   const verboseMoves = chess.moves({ verbose: true });
   const topCp = engineScoreToMoverCp(topScore, turn);
 
-  if (humanizeTopN <= 1) {
+  if (limitStrength || humanizeTopN <= 1) {
     if (personality === 'balanced' && ply >= 6) {
       return fallback;
     }
@@ -136,7 +151,7 @@ export function selectBotCandidateMove(input: CandidateSelectionInput): string {
   }
 
   // Sub-1320 path: calibrated MultiPV sampling with side-to-move perspective
-  const maxDropCp = elo >= 1000 ? 75 : elo >= 700 ? 140 : 220;
+  const maxDropCp = configMaxDropCp ?? (elo >= 1000 ? 220 : elo >= 700 ? 320 : 650);
   const pool = lines.slice(0, Math.max(1, humanizeTopN)).filter((l, idx) => {
     if (idx === 0) return true;
     const moverLineCp = engineScoreToMoverCp(l.score, turn);
@@ -147,16 +162,18 @@ export function selectBotCandidateMove(input: CandidateSelectionInput): string {
 
   if (pool.length <= 1) return fallback;
 
+  const defaultWeights = [0.62, 0.26, 0.12];
+  const weights = candidateWeights ?? defaultWeights;
   const scored = pool.map((line, idx) => {
     const uci = line.pvUci[0] ?? fallback;
     const move = verboseMoves.find(
       (m) => m.from === uci.slice(0, 2) && m.to === uci.slice(2, 4)
     );
     const pBonus = move ? scoreMoveForPersonality(move, personality, ply) : 0;
-    const baseWeight = idx === 0 ? 0.62 : idx === 1 ? 0.26 : 0.12;
+    const baseWeight = weights[idx] ?? 0.05;
     return {
       uci,
-      weight: Math.max(0.05, baseWeight + pBonus * 0.008),
+      weight: Math.max(0.02, baseWeight + pBonus * 0.004),
     };
   });
 

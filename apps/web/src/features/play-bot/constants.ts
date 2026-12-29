@@ -77,6 +77,8 @@ export interface BotEngineConfig {
   limitStrength: boolean;
   uciElo?: number;
   humanizeTopN: number;
+  maxDropCp?: number;
+  candidateWeights?: ReadonlyArray<number>;
 }
 
 export type BotThinkingSpeed = 'instant' | 'fast' | 'human';
@@ -131,28 +133,34 @@ export function getBotConfigForElo(elo: number): BotEngineConfig {
   }
   if (elo >= 1000) {
     return {
-      depth: 6,
-      multipv: 3,
-      skillLevel: 6,
+      depth: 1,
+      multipv: 5,
+      skillLevel: 0,
       limitStrength: false,
-      humanizeTopN: 2,
+      humanizeTopN: 5,
+      maxDropCp: 220,
+      candidateWeights: [0.3, 0.25, 0.2, 0.15, 0.1],
     };
   }
   if (elo >= 700) {
     return {
-      depth: 4,
-      multipv: 3,
-      skillLevel: 3,
+      depth: 1,
+      multipv: 6,
+      skillLevel: 0,
       limitStrength: false,
-      humanizeTopN: 3,
+      humanizeTopN: 6,
+      maxDropCp: 320,
+      candidateWeights: [0.22, 0.2, 0.18, 0.16, 0.14, 0.1],
     };
   }
   return {
-    depth: 2,
-    multipv: 3,
+    depth: 1,
+    multipv: 10,
     skillLevel: 0,
     limitStrength: false,
-    humanizeTopN: 3,
+    humanizeTopN: 10,
+    maxDropCp: 650,
+    candidateWeights: [0.11, 0.11, 0.11, 0.1, 0.1, 0.1, 0.1, 0.09, 0.09, 0.09],
   };
 }
 

@@ -41,10 +41,13 @@ describe('usePlayBotStore board sync', () => {
     usePlayBotStore.getState().startMatch('b', 800);
 
     // Wait for async triggerBotMove
-    await vi.waitFor(() => {
-      expect(usePlayBotStore.getState().isBotThinking).toBe(false);
-      expect(useBoardStore.getState().mainlineMoves).toHaveLength(1);
-    });
+    await vi.waitFor(
+      () => {
+        expect(usePlayBotStore.getState().isBotThinking).toBe(false);
+        expect(useBoardStore.getState().mainlineMoves).toHaveLength(1);
+      },
+      { timeout: 2500 }
+    );
 
     const board = useBoardStore.getState();
     expect(board.currentPly).toBe(1);

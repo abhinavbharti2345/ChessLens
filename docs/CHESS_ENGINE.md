@@ -164,8 +164,8 @@ export interface EvalResult {
 The **Play vs Stockfish** feature (`apps/web/src/features/play-bot/`) uses Stockfish 19 Lite exclusively for move generation and evaluation, layered with deterministic humanization:
 
 1. **Strength Calibration (No Double-Weakening):**
-   - `1320–3189` Elo: Uses Stockfish native `UCI_LimitStrength = true` with `UCI_Elo` and `Skill Level = 20`. `MultiPV = 3` is requested so complexity and tie-breaking (`<= 18 cp`) work without weakening the target Elo.
-   - `< 1320` Elo: Uses `Skill Level` (`0–6`), calibrated search depth (`2–6`), and weighted MultiPV sampling across `humanizeTopN` lines.
+   - `1320–3189` Elo: Uses Stockfish native `UCI_LimitStrength = true` with `UCI_Elo` and `Skill Level = 20`. `MultiPV = 3` is used for complexity detection, and personality tie-breaking (`<= 12 cp`) runs only when Stockfish itself picked `PV1`—handicapped moves (`bestmove !== PV1`) are always preserved verbatim.
+   - `< 1320` Elo: Uses empirically calibrated `depth = 1` + weighted MultiPV sampling (`5–10` candidates, calibrated `maxDropCp`) so `400 < 800 < 1200 < 1320 < 1600` scales monotonically.
    - `3190+` Elo: Full Stockfish 19 Lite strength (`Skill Level = 20`, `depth = 18`).
 2. **Position Complexity Detection (`complexity.ts`):**
    - Classifies every position into `forced`, `obvious_recapture`, `familiar_opening`, `quiet`, `tactical`, or `critical` using MultiPV eval gaps (`PV1 - PV2`), mate threats, checks/captures, king safety heuristics, legal-move count, and game phase (`opening`, `middlegame`, `endgame`).

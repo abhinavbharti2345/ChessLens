@@ -107,8 +107,8 @@ function getBotConfig(elo) {
     const depth = elo < 1600 ? 10 : elo < 2100 ? 14 : 17;
     return { depth, multipv: 3, skillLevel: 20, limitStrength: true, uciElo: Math.round(elo), humanizeTopN: 1 };
   }
-  if (elo >= 1000) return { depth: 6, multipv: 3, skillLevel: 6, limitStrength: false, humanizeTopN: 2 };
-  if (elo >= 700) return { depth: 4, multipv: 3, skillLevel: 3, limitStrength: false, humanizeTopN: 3 };
+  if (elo >= 1000) return { depth: 4, multipv: 3, skillLevel: 4, limitStrength: false, humanizeTopN: 3 };
+  if (elo >= 700) return { depth: 3, multipv: 3, skillLevel: 2, limitStrength: false, humanizeTopN: 3 };
   return { depth: 2, multipv: 3, skillLevel: 0, limitStrength: false, humanizeTopN: 3 };
 }
 
