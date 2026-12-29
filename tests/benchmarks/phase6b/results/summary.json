@@ -1,0 +1,801 @@
+{
+  "browser": {
+    "runs": [
+      {
+        "fixture": "lasker-capablanca-1914",
+        "attribution": {
+          "agent": "Codex",
+          "agent_session_id": null,
+          "run_id": "native_vs_wasm-20261229T135920Z-220a7e",
+          "git_branch": "codex/phase6-native-stockfish",
+          "git_commit": "2554a5b",
+          "working_dir": "C:\\CS\\CS Projects\\Web-Projects\\chess analyzer\\.worktrees\\phase6-native-stockfish",
+          "started_at": "2026-12-29T13:59:22.883Z",
+          "script_name": "benchmark-native-vs-wasm.mjs",
+          "pid": 56100,
+          "ppid": 23188
+        },
+        "pgn_sha256": "54c5f56576d72fc9d5b9a156ae4fd8f28ddc19b8f405c5826c778016214149c8",
+        "assets": {
+          "stockfish-19-lite-single.js": "273b210e97cb93ac83f41938dc0919187701ef5c01aae3127e2895bbdf7a49dd",
+          "stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de",
+          "stockfish-19-single.js": "2ce6095db56ede432813f9e84eedbc0ef4f7eac2ba68e9fa3dc155723223674a",
+          "stockfish-19-single.wasm": "991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740",
+          "native": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0"
+        },
+        "counts": {
+          "total": 756,
+          "completed": 756,
+          "passed": 756,
+          "failed": 0,
+          "skipped": 0,
+          "pending": 0
+        },
+        "run_wall_s": 1071.78,
+        "stages": {
+          "native replay 1": {
+            "stage_wall_s": 65.72000002861023,
+            "stockfish": {
+              "samples": 93,
+              "peak_rss_mib": 275.8046875,
+              "sampled_cpu_s": 62.8125,
+              "average_cores": 0.9779983572898179
+            },
+            "chrome": {
+              "samples": 94,
+              "peak_rss_mib": 857.55859375,
+              "sampled_cpu_s": 5.078125,
+              "average_cores": 0.07790924676172979
+            },
+            "api": {
+              "samples": 93,
+              "peak_rss_mib": 67.2890625,
+              "sampled_cpu_s": 1.375,
+              "average_cores": 0.021408919264055713
+            }
+          },
+          "lite replay 1": {
+            "stage_wall_s": 129.1969997882843,
+            "stockfish": {
+              "samples": 203,
+              "peak_rss_mib": 275.8046875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 203,
+              "peak_rss_mib": 774.109375,
+              "sampled_cpu_s": 107.65625,
+              "average_cores": 0.8418330032495
+            },
+            "api": {
+              "samples": 203,
+              "peak_rss_mib": 67.2890625,
+              "sampled_cpu_s": 0.140625,
+              "average_cores": 0.0010996367241285195
+            }
+          },
+          "full replay 1": {
+            "stage_wall_s": 182.2960000038147,
+            "stockfish": {
+              "samples": 281,
+              "peak_rss_mib": 275.7890625,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 281,
+              "peak_rss_mib": 1081.5390625,
+              "sampled_cpu_s": 150.0625,
+              "average_cores": 0.8258193617498711
+            },
+            "api": {
+              "samples": 281,
+              "peak_rss_mib": 64.73828125,
+              "sampled_cpu_s": 0.171875,
+              "average_cores": 0.0009458572448197191
+            }
+          },
+          "lite replay 2": {
+            "stage_wall_s": 114.79999995231628,
+            "stockfish": {
+              "samples": 184,
+              "peak_rss_mib": 212.99609375,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 184,
+              "peak_rss_mib": 1015.44140625,
+              "sampled_cpu_s": 102.4375,
+              "average_cores": 0.8936649464878048
+            },
+            "api": {
+              "samples": 184,
+              "peak_rss_mib": 19.2578125,
+              "sampled_cpu_s": 0.171875,
+              "average_cores": 0.0014994378296775248
+            }
+          },
+          "full replay 2": {
+            "stage_wall_s": 158.81900000572205,
+            "stockfish": {
+              "samples": 248,
+              "peak_rss_mib": 213.0,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 248,
+              "peak_rss_mib": 849.16796875,
+              "sampled_cpu_s": 143.40625,
+              "average_cores": 0.9086245499578858
+            },
+            "api": {
+              "samples": 248,
+              "peak_rss_mib": 19.21875,
+              "sampled_cpu_s": 0.328125,
+              "average_cores": 0.002079005834508128
+            }
+          },
+          "native replay 2": {
+            "stage_wall_s": 62.039000034332275,
+            "stockfish": {
+              "samples": 95,
+              "peak_rss_mib": 271.04296875,
+              "sampled_cpu_s": 60.203125,
+              "average_cores": 0.9823046833784101
+            },
+            "chrome": {
+              "samples": 95,
+              "peak_rss_mib": 768.59765625,
+              "sampled_cpu_s": 0.984375,
+              "average_cores": 0.016061561134918204
+            },
+            "api": {
+              "samples": 95,
+              "peak_rss_mib": 33.1015625,
+              "sampled_cpu_s": 1.03125,
+              "average_cores": 0.01682639737943812
+            }
+          },
+          "full replay 3": {
+            "stage_wall_s": 159.73099994659424,
+            "stockfish": {
+              "samples": 248,
+              "peak_rss_mib": 271.0625,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 248,
+              "peak_rss_mib": 778.94140625,
+              "sampled_cpu_s": 145.078125,
+              "average_cores": 0.9103081748043698
+            },
+            "api": {
+              "samples": 248,
+              "peak_rss_mib": 33.14453125,
+              "sampled_cpu_s": 0.3125,
+              "average_cores": 0.001960814593008874
+            }
+          },
+          "native replay 3": {
+            "stage_wall_s": 63.58500003814697,
+            "stockfish": {
+              "samples": 98,
+              "peak_rss_mib": 271.2109375,
+              "sampled_cpu_s": 62.140625,
+              "average_cores": 0.9877511756898606
+            },
+            "chrome": {
+              "samples": 98,
+              "peak_rss_mib": 682.99609375,
+              "sampled_cpu_s": 0.65625,
+              "average_cores": 0.010431367709070691
+            },
+            "api": {
+              "samples": 98,
+              "peak_rss_mib": 35.6015625,
+              "sampled_cpu_s": 1.1875,
+              "average_cores": 0.018875808235461252
+            }
+          },
+          "lite replay 3": {
+            "stage_wall_s": 135.30000019073486,
+            "stockfish": {
+              "samples": 216,
+              "peak_rss_mib": 271.171875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 216,
+              "peak_rss_mib": 742.33203125,
+              "sampled_cpu_s": 105.546875,
+              "average_cores": 0.7862553908619786
+            },
+            "api": {
+              "samples": 216,
+              "peak_rss_mib": 35.6015625,
+              "sampled_cpu_s": 0.265625,
+              "average_cores": 0.0019787330339975776
+            }
+          }
+        }
+      },
+      {
+        "fixture": "morphy-opera-1858",
+        "attribution": {
+          "agent": "Codex",
+          "agent_session_id": null,
+          "run_id": "native_vs_wasm-20261229T141715Z-e8751c",
+          "git_branch": "codex/phase6-native-stockfish",
+          "git_commit": "2554a5b",
+          "working_dir": "C:\\CS\\CS Projects\\Web-Projects\\chess analyzer\\.worktrees\\phase6-native-stockfish",
+          "started_at": "2026-12-29T14:17:16.865Z",
+          "script_name": "benchmark-native-vs-wasm.mjs",
+          "pid": 61868,
+          "ppid": 6808
+        },
+        "pgn_sha256": "cd3cfb3d3b6e894988d3b6d681047166b96511a13d3fb36117e453336df4272a",
+        "assets": {
+          "stockfish-19-lite-single.js": "273b210e97cb93ac83f41938dc0919187701ef5c01aae3127e2895bbdf7a49dd",
+          "stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de",
+          "stockfish-19-single.js": "2ce6095db56ede432813f9e84eedbc0ef4f7eac2ba68e9fa3dc155723223674a",
+          "stockfish-19-single.wasm": "991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740",
+          "native": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0"
+        },
+        "counts": {
+          "total": 297,
+          "completed": 297,
+          "passed": 297,
+          "failed": 0,
+          "skipped": 0,
+          "pending": 0
+        },
+        "run_wall_s": 418.102,
+        "stages": {
+          "native replay 1": {
+            "stage_wall_s": 31.05399990081787,
+            "stockfish": {
+              "samples": 41,
+              "peak_rss_mib": 271.0625,
+              "sampled_cpu_s": 30.046875,
+              "average_cores": 0.9828484303103577
+            },
+            "chrome": {
+              "samples": 41,
+              "peak_rss_mib": 806.19921875,
+              "sampled_cpu_s": 4.140625,
+              "average_cores": 0.13544193137402225
+            },
+            "api": {
+              "samples": 41,
+              "peak_rss_mib": 32.8203125,
+              "sampled_cpu_s": 0.6875,
+              "average_cores": 0.022488471624365958
+            }
+          },
+          "lite replay 1": {
+            "stage_wall_s": 59.007999897003174,
+            "stockfish": {
+              "samples": 95,
+              "peak_rss_mib": 270.81640625,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 95,
+              "peak_rss_mib": 770.171875,
+              "sampled_cpu_s": 53.5625,
+              "average_cores": 0.9184462810446214
+            },
+            "api": {
+              "samples": 95,
+              "peak_rss_mib": 32.44921875,
+              "sampled_cpu_s": 0.109375,
+              "average_cores": 0.0018754737360887836
+            }
+          },
+          "full replay 1": {
+            "stage_wall_s": 53.03000020980835,
+            "stockfish": {
+              "samples": 81,
+              "peak_rss_mib": 270.71875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 81,
+              "peak_rss_mib": 1126.18359375,
+              "sampled_cpu_s": 49.140625,
+              "average_cores": 0.9385347881700479
+            },
+            "api": {
+              "samples": 81,
+              "peak_rss_mib": 32.44921875,
+              "sampled_cpu_s": 0.0625,
+              "average_cores": 0.001193684945208328
+            }
+          },
+          "lite replay 2": {
+            "stage_wall_s": 45.28499984741211,
+            "stockfish": {
+              "samples": 72,
+              "peak_rss_mib": 270.71875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 72,
+              "peak_rss_mib": 1240.453125,
+              "sampled_cpu_s": 41.59375,
+              "average_cores": 0.9320863347239396
+            },
+            "api": {
+              "samples": 72,
+              "peak_rss_mib": 32.44921875,
+              "sampled_cpu_s": 0.09375,
+              "average_cores": 0.002100870776988594
+            }
+          },
+          "full replay 2": {
+            "stage_wall_s": 60.375,
+            "stockfish": {
+              "samples": 92,
+              "peak_rss_mib": 270.71875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 92,
+              "peak_rss_mib": 1085.94921875,
+              "sampled_cpu_s": 53.953125,
+              "average_cores": 0.9090894064097584
+            },
+            "api": {
+              "samples": 92,
+              "peak_rss_mib": 32.44921875,
+              "sampled_cpu_s": 0.0625,
+              "average_cores": 0.0010531009631158511
+            }
+          },
+          "native replay 2": {
+            "stage_wall_s": 30.48099994659424,
+            "stockfish": {
+              "samples": 49,
+              "peak_rss_mib": 270.984375,
+              "sampled_cpu_s": 29.546875,
+              "average_cores": 0.9845477300750668
+            },
+            "chrome": {
+              "samples": 49,
+              "peak_rss_mib": 1085.67578125,
+              "sampled_cpu_s": 0.46875,
+              "average_cores": 0.01561947747342782
+            },
+            "api": {
+              "samples": 49,
+              "peak_rss_mib": 33.37890625,
+              "sampled_cpu_s": 0.578125,
+              "average_cores": 0.019264022217227644
+            }
+          },
+          "full replay 3": {
+            "stage_wall_s": 55.29100012779236,
+            "stockfish": {
+              "samples": 87,
+              "peak_rss_mib": 270.98046875,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 87,
+              "peak_rss_mib": 1085.9140625,
+              "sampled_cpu_s": 50.171875,
+              "average_cores": 0.9115679831443926
+            },
+            "api": {
+              "samples": 87,
+              "peak_rss_mib": 33.38671875,
+              "sampled_cpu_s": 0.109375,
+              "average_cores": 0.0019872238810372932
+            }
+          },
+          "native replay 3": {
+            "stage_wall_s": 26.753000020980835,
+            "stockfish": {
+              "samples": 41,
+              "peak_rss_mib": 271.1328125,
+              "sampled_cpu_s": 25.453125,
+              "average_cores": 0.9868969398897943
+            },
+            "chrome": {
+              "samples": 41,
+              "peak_rss_mib": 1052.36328125,
+              "sampled_cpu_s": 0.3125,
+              "average_cores": 0.012116598402575745
+            },
+            "api": {
+              "samples": 41,
+              "peak_rss_mib": 33.37109375,
+              "sampled_cpu_s": 0.453125,
+              "average_cores": 0.01756906768373483
+            }
+          },
+          "lite replay 3": {
+            "stage_wall_s": 56.61699986457825,
+            "stockfish": {
+              "samples": 92,
+              "peak_rss_mib": 271.1328125,
+              "sampled_cpu_s": 0,
+              "average_cores": 0.0
+            },
+            "chrome": {
+              "samples": 92,
+              "peak_rss_mib": 1053.60546875,
+              "sampled_cpu_s": 50.828125,
+              "average_cores": 0.9088785234605921
+            },
+            "api": {
+              "samples": 92,
+              "peak_rss_mib": 33.37890625,
+              "sampled_cpu_s": 0.09375,
+              "average_cores": 0.0016763821520945441
+            }
+          }
+        }
+      }
+    ],
+    "starts": {
+      "lasker-capablanca-1914": [
+        {
+          "variant": "native",
+          "startup_ms": 507.06500005722046,
+          "status": {
+            "reused": false,
+            "available": true,
+            "version": "Stockfish 19",
+            "options": [
+              "Clear Hash",
+              "Debug Log File",
+              "EvalFile",
+              "Hash",
+              "Move Overhead",
+              "MultiPV",
+              "NumaPolicy",
+              "Ponder",
+              "Skill Level",
+              "Syzygy50MoveRule",
+              "SyzygyPath",
+              "SyzygyProbeDepth",
+              "SyzygyProbeLimit",
+              "Threads",
+              "UCI_Chess960",
+              "UCI_Elo",
+              "UCI_LimitStrength",
+              "UCI_ShowWDL",
+              "nodestime"
+            ],
+            "supports_wdl": true,
+            "max_threads": 4,
+            "max_hash_mb": 512,
+            "networks": {
+              "EvalFile": "nn-1a298aa575a0.nnue"
+            },
+            "pid": 56220
+          }
+        },
+        {
+          "variant": "lite",
+          "startup_ms": 93.86999988555908
+        },
+        {
+          "variant": "full",
+          "startup_ms": 656.5700001716614
+        }
+      ],
+      "morphy-opera-1858": [
+        {
+          "variant": "native",
+          "startup_ms": 12.670000076293945,
+          "status": {
+            "reused": true,
+            "available": true,
+            "version": "Stockfish 19",
+            "options": [
+              "Clear Hash",
+              "Debug Log File",
+              "EvalFile",
+              "Hash",
+              "Move Overhead",
+              "MultiPV",
+              "NumaPolicy",
+              "Ponder",
+              "Skill Level",
+              "Syzygy50MoveRule",
+              "SyzygyPath",
+              "SyzygyProbeDepth",
+              "SyzygyProbeLimit",
+              "Threads",
+              "UCI_Chess960",
+              "UCI_Elo",
+              "UCI_LimitStrength",
+              "UCI_ShowWDL",
+              "nodestime"
+            ],
+            "supports_wdl": true,
+            "max_threads": 4,
+            "max_hash_mb": 512,
+            "networks": {
+              "EvalFile": "nn-1a298aa575a0.nnue"
+            },
+            "pid": 56220
+          }
+        },
+        {
+          "variant": "lite",
+          "startup_ms": 92.68999981880188
+        },
+        {
+          "variant": "full",
+          "startup_ms": 492.3399999141693
+        }
+      ]
+    },
+    "variants": {
+      "native": {
+        "searches": 351,
+        "warm_searches": 349,
+        "warm_median_ms": 722.7350001335144,
+        "warm_p95_ms": 1458.7739998817444,
+        "first_pv_median_ms": 2.734999895095825,
+        "first_pv_p95_ms": 3.9989999771118163,
+        "first_pv_samples": 349,
+        "positions_per_search_second": 1.2635696945376786,
+        "median_nodes": 1118532,
+        "median_nps": 1618148,
+        "depth_histogram": {
+          "18": 351
+        },
+        "pv_count_histogram": {
+          "3": 345,
+          "2": 3,
+          "1": 3
+        },
+        "wdl_rows": 351,
+        "warm_host_cpu_median_pct": 9.744684687188105,
+        "cold_search_ms": {
+          "lasker-capablanca-1914": 891.5499999523163,
+          "morphy-opera-1858": 586.9100000858307
+        },
+        "replay_s": {
+          "lasker-capablanca-1914": [
+            64.84317000055313,
+            61.740844999551776,
+            63.3069600007534
+          ],
+          "morphy-opera-1858": [
+            30.880400000572205,
+            30.370240000009538,
+            26.642825000047683
+          ]
+        }
+      },
+      "lite": {
+        "searches": 351,
+        "warm_searches": 349,
+        "warm_median_ms": 1170.6899998188019,
+        "warm_p95_ms": 3363.811999845505,
+        "first_pv_median_ms": 0.5600001811981201,
+        "first_pv_p95_ms": 0.9510000705718994,
+        "first_pv_samples": 349,
+        "positions_per_search_second": 0.6514885548311734,
+        "median_nodes": 1118164,
+        "median_nps": 1046053,
+        "depth_histogram": {
+          "18": 351
+        },
+        "pv_count_histogram": {
+          "3": 345,
+          "2": 3,
+          "1": 3
+        },
+        "wdl_rows": 0,
+        "warm_host_cpu_median_pct": 10.031436812762307,
+        "cold_search_ms": {
+          "lasker-capablanca-1914": 846.329999923706,
+          "morphy-opera-1858": 828.0249998569489
+        },
+        "replay_s": {
+          "lasker-capablanca-1914": [
+            128.78966499972344,
+            114.51937999963761,
+            134.98176500082016
+          ],
+          "morphy-opera-1858": [
+            58.78957000041008,
+            45.17521499991417,
+            56.510584999322894
+          ]
+        }
+      },
+      "full": {
+        "searches": 351,
+        "warm_searches": 349,
+        "warm_median_ms": 1783.494999885559,
+        "warm_p95_ms": 3541.877000045776,
+        "first_pv_median_ms": 0.5250000953674316,
+        "first_pv_p95_ms": 0.9490001201629639,
+        "first_pv_samples": 349,
+        "positions_per_search_second": 0.5260956836304588,
+        "median_nodes": 1076328,
+        "median_nps": 638597,
+        "depth_histogram": {
+          "18": 351
+        },
+        "pv_count_histogram": {
+          "3": 345,
+          "2": 3,
+          "1": 3
+        },
+        "wdl_rows": 0,
+        "warm_host_cpu_median_pct": 9.563098290938632,
+        "cold_search_ms": {
+          "lasker-capablanca-1914": 2569.300000190735,
+          "morphy-opera-1858": 1656.354999780655
+        },
+        "replay_s": {
+          "lasker-capablanca-1914": [
+            181.3069749994278,
+            158.53674000096322,
+            159.4624399986267
+          ],
+          "morphy-opera-1858": [
+            52.41982500076294,
+            60.26799999952316,
+            55.18503500008583
+          ]
+        }
+      }
+    },
+    "pairs": {
+      "lite": {
+        "pairs": 351,
+        "best_move_agreement": 258,
+        "both_cp": 342,
+        "median_abs_cp_diff": 23.0,
+        "p95_abs_cp_diff": 136.0,
+        "exact_mate_pairs": 9,
+        "any_mate_pairs": 9,
+        "classification_pairs": 348,
+        "classification_agreement": 258,
+        "classification_distinct_game_plies": 116,
+        "paired_median_latency_ratio": 1.644748443694297
+      },
+      "full": {
+        "pairs": 351,
+        "best_move_agreement": 333,
+        "both_cp": 342,
+        "median_abs_cp_diff": 0.0,
+        "p95_abs_cp_diff": 35.0,
+        "exact_mate_pairs": 9,
+        "any_mate_pairs": 9,
+        "classification_pairs": 348,
+        "classification_agreement": 333,
+        "classification_distinct_game_plies": 116,
+        "paired_median_latency_ratio": 2.5358637396251424
+      }
+    },
+    "unique_board_states": 113
+  },
+  "native_sweep": {
+    "attribution": {
+      "agent": "Codex",
+      "agent_session_id": null,
+      "run_id": "stockfish-20261229T142515Z-545154",
+      "git_branch": "codex/phase6-native-stockfish",
+      "git_commit": "2554a5b",
+      "working_dir": "C:\\CS\\CS Projects\\Web-Projects\\chess analyzer\\.worktrees\\phase6-native-stockfish",
+      "started_at": "2026-12-29T19:55:15.284+05:30",
+      "script_name": "native_resource_sweep.py",
+      "pid": 58264,
+      "ppid": 12592
+    },
+    "counts": {
+      "total": 576,
+      "completed": 576,
+      "passed": 576,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    },
+    "variants": {
+      "1x1": {
+        "positions_per_second": 1.5222797993318566,
+        "individual_replay_pps": [
+          1.5287530793323938,
+          1.5158611084851736
+        ],
+        "first_pv_median_ms": 1.0995999909937382,
+        "latency_median_ms": 616.4923498872668,
+        "latency_p95_ms": 1503.9841250982136,
+        "peak_rss_mib": 358.95703125,
+        "cpu_s_per_position": 0.6486002604166666,
+        "avg_active_cores": 0.9873510742736733,
+        "setup_median_s": 0.2012087998446077
+      },
+      "2x1": {
+        "positions_per_second": 2.5734836612753442,
+        "individual_replay_pps": [
+          2.5924234889783384,
+          2.5548185690495067
+        ],
+        "first_pv_median_ms": 1.2218999909237027,
+        "latency_median_ms": 698.6273499205709,
+        "latency_p95_ms": 1233.90755004948,
+        "peak_rss_mib": 574.9609375,
+        "cpu_s_per_position": 0.6780598958333334,
+        "avg_active_cores": 1.7449760632931453,
+        "setup_median_s": 0.3901533499592915
+      },
+      "4x1": {
+        "positions_per_second": 4.8858070846571025,
+        "individual_replay_pps": [
+          4.886934409276781,
+          4.884680280022999
+        ],
+        "first_pv_median_ms": 1.5115499263629317,
+        "latency_median_ms": 723.808899987489,
+        "latency_p95_ms": 1221.0244500893168,
+        "peak_rss_mib": 978.390625,
+        "cpu_s_per_position": 0.7023111979166666,
+        "avg_active_cores": 3.431357026415266,
+        "setup_median_s": 0.7789146997965872
+      },
+      "8x1": {
+        "positions_per_second": 8.172333608280727,
+        "individual_replay_pps": [
+          8.137765589937517,
+          8.207196559058106
+        ],
+        "first_pv_median_ms": 2.319999970495701,
+        "latency_median_ms": 836.1843499587849,
+        "latency_p95_ms": 1682.928574969992,
+        "peak_rss_mib": 1742.48046875,
+        "cpu_s_per_position": 0.7722981770833334,
+        "avg_active_cores": 6.311478348192065,
+        "setup_median_s": 1.5304699499392882
+      },
+      "1x2": {
+        "positions_per_second": 0.9978674470852584,
+        "individual_replay_pps": [
+          1.0009634836597097,
+          0.9947905038858057
+        ],
+        "first_pv_median_ms": 1.2612000573426485,
+        "latency_median_ms": 791.2384499795735,
+        "latency_p95_ms": 2479.477524990216,
+        "peak_rss_mib": 383.44140625,
+        "cpu_s_per_position": 1.98583984375,
+        "avg_active_cores": 1.981604935203001,
+        "setup_median_s": 0.2152421500068158
+      },
+      "1x4": {
+        "positions_per_second": 0.6336264570730921,
+        "individual_replay_pps": [
+          0.6511919969113892,
+          0.6169836677769733
+        ],
+        "first_pv_median_ms": 1.402850029990077,
+        "latency_median_ms": 888.3361499756575,
+        "latency_p95_ms": 4430.3281749016605,
+        "peak_rss_mib": 428.9921875,
+        "cpu_s_per_position": 6.26416015625,
+        "avg_active_cores": 3.9691376063431143,
+        "setup_median_s": 0.22711360012181103
+      }
+    }
+  }
+}

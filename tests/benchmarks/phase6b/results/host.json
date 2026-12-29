@@ -1,0 +1,12 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.2",
+  "physical_cores": 16,
+  "logical_cores": 32,
+  "ram_bytes": 16937586688,
+  "battery": "sbattery(percent=78, secsleft=<BatteryTime.POWER_TIME_UNLIMITED: -2>, power_plugged=True)",
+  "psutil": "7.2.2",
+  "chrome": "159.0.8154.113",
+  "node": "v24.13.0",
+  "cpu_model": "AMD Ryzen 9 9955HX 16-Core Processor"
+}

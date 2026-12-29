@@ -33,6 +33,9 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[FEATURE_SPECIFICATION]] | Detailed functional requirements for imports, analysis, coaching, and all 9 application pages |
 | [[UI_UX_GUIDELINES]] | Original dark visual identity, design tokens, wireframes, responsive layouts, and accessibility |
 | [[CHESS_ENGINE]] | Stockfish WASM/native integration, 4 performance presets, hardware detection, and COOP/COEP headers |
+| [[NATIVE_STOCKFISH]] | Optional desktop engine setup, UCI lifecycle, verification and future integration |
+| [[NATIVE_STOCKFISH_BENCHMARK]] | Paired native vs WASM comparison protocol and telemetry requirements |
+| [[NATIVE_STOCKFISH_PHASE6B]] | Measured native vs WASM results and native worker recommendations |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
 | [[ANALYSIS_ACCURACY_AUDIT]] | Phase 5A independent accuracy, classification, EPR, and Stockfish reference benchmark audit |
 | [[ADAPTIVE_ANALYSIS]] | Phase 5B adaptive two-pass review architecture, cache versioning, and benchmark results |

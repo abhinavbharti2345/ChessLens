@@ -1,0 +1,22 @@
+{
+  "native_uci": "Stockfish 19 by the Stockfish developers (see AUTHORS file)\nNetwork saved successfully to default.nnue",
+  "exported_network": "nn-1a298aa575a0.nnue",
+  "exported_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+  "exported_size_bytes": 98511183,
+  "wasm": {
+    "full": {
+      "network_names": [
+        "nn-1a298aa575a0.nnue"
+      ],
+      "native_export_file_offset": -1,
+      "native_export_memory_offset": 35488
+    },
+    "lite": {
+      "network_names": [
+        "nn-61e7af4bb97d.nnue"
+      ],
+      "native_export_file_offset": -1,
+      "native_export_memory_offset": -1
+    }
+  }
+}

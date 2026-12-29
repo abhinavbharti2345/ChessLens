@@ -6,9 +6,13 @@ import { cn } from '@/utils/cn';
 import { useEngineStore } from '../store/useEngineStore';
 
 export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean }) {
-  const { status, capabilities, liveLines, currentEval, error, autoAnalyze, setAutoAnalyze } =
+  const { status, liveLines, currentEval, error, autoAnalyze, setAutoAnalyze } =
     useEngineStore();
-  const { depth: targetDepth } = useSettingsStore();
+  const { depth: targetDepth, engineVariant } = useSettingsStore();
+  const source = status === 'analyzing' ? undefined : currentEval?.source;
+  const engineLabel = source === 'native'
+    ? 'Native Stockfish'
+    : source ? `Stockfish WASM ${engineVariant === 'lite' ? 'Lite' : 'Full'}` : 'Stockfish';
 
   const displayDepth = liveLines[0]?.depth ?? currentEval?.depth ?? 0;
 
@@ -19,16 +23,12 @@ export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean })
           <Cpu className="h-3.5 w-3.5 text-accentPrimary" />
           <span className="font-semibold text-white">Analysis</span>
           <span className="text-[11px] text-textSecondary font-mono">
-            depth={status === 'analyzing' ? `${displayDepth}/${targetDepth}` : displayDepth || targetDepth} | Stockfish 19 Lite
+            depth={status === 'analyzing' ? `${displayDepth}/${targetDepth}` : displayDepth || targetDepth} | {engineLabel}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono text-textSecondary">
-            {capabilities.activeVariant === 'wasm-mt'
-              ? `${capabilities.recommendedThreads}T`
-              : '1T'}
-          </span>
+          {source === 'wasm-st' && <span className="text-[10px] font-mono text-textSecondary">1T</span>}
           <Button
             size="sm"
             variant="ghost"

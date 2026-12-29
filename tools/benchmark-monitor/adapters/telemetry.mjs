@@ -275,6 +275,13 @@ export class BenchmarkTelemetry {
     const elapsed_ms = Date.now() - this._startedMs;
     this.emit('run_cancelled', { severity: 'warning', metrics: { elapsed_ms }, message, component: 'orchestrator', status: 'idle' });
   }
+
+  runFailed({ message = 'Benchmark failed' } = {}) {
+    if (this._closed) return;
+    this._closed = true;
+    const elapsed_ms = Date.now() - this._startedMs;
+    this.emit('run_failed', { severity: 'error', metrics: { elapsed_ms }, message, component: 'orchestrator', status: 'failed' });
+  }
 }
 
 export function createTelemetry(options) {

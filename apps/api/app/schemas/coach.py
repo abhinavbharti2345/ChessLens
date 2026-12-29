@@ -24,8 +24,10 @@ class CoachPromptRequest(BaseModel):
 
 
 class EngineAnalyzeRequest(BaseModel):
-    fen: str
+    fen: str = Field(min_length=1, max_length=120, pattern=r"^[^\r\n]+$")
     depth: int = Field(default=18, ge=1, le=32)
     multipv: int = Field(default=3, ge=1, le=5)
     threads: int = Field(default=1, ge=1, le=16)
     hash_mb: int = Field(default=64, ge=16, le=1024)
+    movetime_ms: int | None = Field(default=None, ge=50, le=300_000)
+    nodes: int | None = Field(default=None, ge=1, le=1_000_000_000)

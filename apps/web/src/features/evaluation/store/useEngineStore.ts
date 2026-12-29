@@ -14,7 +14,9 @@ import {
 import { useBoardStore } from '@/features/chessboard';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { detectEngineCapabilities } from '../services/hardwareDetector';
+import { NativeStockfishAdapter } from '../services/NativeStockfishAdapter';
 import { StockfishWasmAdapter } from '../services/StockfishWasmAdapter';
+import { APP_ENV } from '@/config/env';
 
 export type EngineStatus = 'idle' | 'initializing' | 'analyzing' | 'error';
 
@@ -32,7 +34,8 @@ interface EngineState {
   stopAnalysis: () => void;
 }
 
-let adapterInstance: StockfishWasmAdapter | null = null;
+let wasmAdapter: StockfishWasmAdapter | null = null;
+let nativeAdapter: NativeStockfishAdapter | null = null;
 let currentAbortController: AbortController | null = null;
 
 const ARROW_STYLES = [
@@ -112,12 +115,14 @@ export const useEngineStore = create<EngineState>((set, get) => ({
       currentAbortController.abort();
       currentAbortController = null;
     }
-    adapterInstance?.stop();
+    nativeAdapter?.stop();
     set({ status: 'idle' });
   },
 
   analyzeFen: async (fen: string, options?: { showArrows?: boolean }) => {
     if (!get().autoAnalyze) return;
+    if (APP_ENV.enableNativeEngine &&
+        engineResourceCoordinator.getActiveTasks().some((task) => task !== 'live')) return;
     const showArrows = options?.showArrows ?? true;
 
     if (currentAbortController) {
@@ -138,61 +143,65 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     });
     const coordinatorToken = engineResourceCoordinator.acquire('live', plan, () => {
       controller.abort();
-      adapterInstance?.stop();
+      if (currentAbortController === controller) set({ status: 'idle', liveLines: [] });
     });
 
-    set({ activeFen: fen, error: null });
-
-    // Check IndexedDB position cache first
-    const cached = await getCachedPositionEval(fen, depth, multipv, engineVariant);
-    if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) return;
-
-    if (cached) {
-      set({
-        status: 'idle',
-        currentEval: cached,
-        liveLines: cached.lines,
-      });
-      if (showArrows) {
-        syncArrowsFromLines(cached.lines, fen);
-      }
-      return;
-    }
+    const { signal } = controller;
+    const isCurrent = () => !signal.aborted && useBoardStore.getState().getCurrentFen() === fen;
+    const analysisOptions = {
+      depth, multipv, threads: plan.threadsPerWorker, hashMb: hashMb || plan.hashMbPerWorker,
+    };
+    const onProgress = (partial: PrincipalVariation[]) => {
+      if (!isCurrent()) return;
+      set({ liveLines: partial });
+      if (showArrows) syncArrowsFromLines(partial, fen);
+    };
+    set({ activeFen: fen, error: null, status: 'analyzing', liveLines: [] });
 
     try {
-      if (!adapterInstance || adapterInstance.engineVariant !== engineVariant) {
-        adapterInstance?.dispose();
-        set({ status: 'initializing' });
-        const variant = caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st';
-        adapterInstance = new StockfishWasmAdapter(variant, engineVariant);
-        await adapterInstance.init();
+      let result: EvalResult | null = null;
+      if (APP_ENV.enableNativeEngine) {
+        const adapter = nativeAdapter ??= new NativeStockfishAdapter();
+        try {
+          result = await adapter.analyzePosition(fen, analysisOptions, onProgress, signal);
+        } catch (err) {
+          if (!isCurrent()) return;
+          console.warn('Native Stockfish unavailable, using WASM.', err);
+          adapter.dispose();
+          nativeAdapter = null;
+          set({ liveLines: [] });
+        }
       }
-      if (controller.signal.aborted) return;
-
-      set({ status: 'analyzing', liveLines: [] });
-
-      const result = await adapterInstance.analyzePosition(
-        fen,
-        {
-          depth,
-          multipv,
-          threads: plan.threadsPerWorker,
-          hashMb: hashMb || plan.hashMbPerWorker,
-        },
-        (partial) => {
-          if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) {
-            return;
+      if (result === null) {
+        result = await getCachedPositionEval(fen, depth, multipv, engineVariant) ?? null;
+        if (!isCurrent()) return;
+        if (result === null) {
+          if (!wasmAdapter || wasmAdapter.engineVariant !== engineVariant) {
+            wasmAdapter?.dispose();
+            wasmAdapter = new StockfishWasmAdapter(
+              caps.activeVariant === 'wasm-mt' ? 'wasm-mt' : 'wasm-st', engineVariant,
+            );
           }
-          set({ liveLines: partial });
-          if (showArrows) {
-            syncArrowsFromLines(partial, fen);
+          const adapter = wasmAdapter;
+          const discard = () => {
+            if (wasmAdapter === adapter) {
+              adapter.dispose();
+              wasmAdapter = null;
+            }
+          };
+          signal.addEventListener('abort', discard, { once: true });
+          try {
+            result = await adapter.analyzePosition(fen, analysisOptions, onProgress, signal);
+          } catch (err) {
+            discard();
+            throw err;
+          } finally {
+            signal.removeEventListener('abort', discard);
           }
-        },
-        controller.signal
-      );
-
-      if (controller.signal.aborted || useBoardStore.getState().getCurrentFen() !== fen) return;
-
+          if (isCurrent()) void setCachedPositionEval(result, multipv, engineVariant);
+        }
+      }
+      if (!isCurrent()) return;
       set({
         status: 'idle',
         currentEval: result,
@@ -201,17 +210,15 @@ export const useEngineStore = create<EngineState>((set, get) => ({
       if (showArrows) {
         syncArrowsFromLines(result.lines, fen);
       }
-      void setCachedPositionEval(result, multipv, engineVariant);
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return;
-      }
+      if (!isCurrent()) return;
       set({
         status: 'error',
         error: err instanceof Error ? err.message : 'Stockfish analysis failed',
       });
     } finally {
       engineResourceCoordinator.release('live', coordinatorToken);
+      if (currentAbortController === controller) currentAbortController = null;
     }
   },
 }));
