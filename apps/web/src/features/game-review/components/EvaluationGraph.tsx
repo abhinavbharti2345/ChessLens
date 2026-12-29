@@ -28,6 +28,7 @@ export function EvaluationGraph({ plies, currentPly, onSelectPly }: EvaluationGr
           label: `${p.moveNumber}${p.side === 'w' ? '.' : '...'} ${p.san}`,
           evalClamped: Math.max(-1000, Math.min(1000, cp)),
           evalText: formatEngineScore(p.evalAfter),
+          isCarriedForward: p.evalOrigin === 'carried_forward',
         };
       }),
     [plies]
@@ -66,6 +67,11 @@ export function EvaluationGraph({ plies, currentPly, onSelectPly }: EvaluationGr
                   <div className="rounded border border-borderSubtle bg-elevated px-2 py-1 text-xs shadow">
                     <div className="font-mono font-semibold text-textPrimary">{item.label}</div>
                     <div className="font-mono text-accentPrimary">{item.evalText}</div>
+                    {item.isCarriedForward && (
+                      <div className="text-[10px] text-textSecondary">
+                        Carried forward (forced move)
+                      </div>
+                    )}
                   </div>
                 );
               }}

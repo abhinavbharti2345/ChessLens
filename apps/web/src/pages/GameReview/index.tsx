@@ -63,7 +63,8 @@ export function GameReviewPage() {
     stopAnalysis,
   } = useEngineStore();
   const { hintLevel, hintFen, resetHint } = useCoachStore();
-  const { preset, engineVariant, depth, setPreset, setEngineVariant } = useSettingsStore();
+  const { preset, engineVariant, depth, analysisMode, setPreset, setEngineVariant, setAnalysisMode } =
+    useSettingsStore();
   const {
     isAnalyzing,
     progress,
@@ -221,10 +222,12 @@ export function GameReviewPage() {
             plyCount={mainlineMoves.length}
             engineVariant={engineVariant}
             preset={preset}
+            analysisMode={analysisMode}
             isMultiThreaded={capabilities.activeVariant === 'wasm-mt'}
             hasExistingReview={analyzedPlies.length > 0}
             onChangeEngineVariant={setEngineVariant}
             onChangePreset={setPreset}
+            onChangeAnalysisMode={setAnalysisMode}
             onStartReview={() => {
               setShowSetup(false);
               setActiveTab('review');
@@ -251,7 +254,8 @@ export function GameReviewPage() {
 
           <div className="text-base text-textSecondary">
             {game.whiteName} vs {game.blackName} • Stockfish 19{' '}
-            {engineVariant === 'full' ? 'Full' : 'Lite'} (d={depth})
+            {engineVariant === 'full' ? 'Full' : 'Lite'} (d={depth}
+            {analysisMode === 'adaptive' ? ', Adaptive' : ''})
           </div>
 
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#161512]">
@@ -519,10 +523,12 @@ export function GameReviewPage() {
                   plyCount={mainlineMoves.length}
                   engineVariant={engineVariant}
                   preset={preset}
+                  analysisMode={analysisMode}
                   isMultiThreaded={capabilities.activeVariant === 'wasm-mt'}
                   hasExistingReview={analyzedPlies.length > 0}
                   onChangeEngineVariant={setEngineVariant}
                   onChangePreset={setPreset}
+                  onChangeAnalysisMode={setAnalysisMode}
                   onStartReview={() => {
                     setShowSetup(false);
                     void runFullAnalysis(game);

@@ -1,5 +1,13 @@
 import Dexie, { type Table } from 'dexie';
-import type { AnalyzedPly, GameResult, GameSource, PerformancePreset, Side } from '@chesslens/shared-types';
+import type {
+  AnalysisMode,
+  AnalyzedPly,
+  EngineVariant,
+  GameResult,
+  GameSource,
+  PerformancePreset,
+  Side,
+} from '@chesslens/shared-types';
 
 export interface StoredGameRecord {
   id?: number;
@@ -23,8 +31,12 @@ export interface StoredGameRecord {
 export interface StoredAnalysisRecord {
   gameId: number;
   analyzedAt: number;
+  classificationVersion?: number;
+  analysisMode?: AnalysisMode;
+  engineVariant?: EngineVariant;
   preset: PerformancePreset;
   depth: number;
+  pass1Depth?: number;
   multipv: number;
   whiteAccuracy: number;
   blackAccuracy: number;

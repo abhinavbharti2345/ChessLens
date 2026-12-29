@@ -7,6 +7,7 @@ import {
 import type {
   AnalyzedPly,
   EngineScore,
+  EvalOrigin,
   EvalResult,
   GameResult,
   MoveClassification,
@@ -22,6 +23,14 @@ export {
   type DeterministicHint,
   type HintTerminalReason,
 } from './hints';
+
+export {
+  resolvePlyEvalWithOrigin,
+  selectAdaptivePass2Plies,
+  type AdaptivePass2Plan,
+  type AdaptivePass2Target,
+  type EscalationReason,
+} from './adaptive';
 
 export function scoreToCentipawnEquiv(score: EngineScore): number {
   if (score.type === 'cp') {
@@ -97,6 +106,48 @@ function isMateForSide(score: EngineScore, side: Side): boolean {
 }
 
 /**
+ * Converts Stockfish attacker-move mate distance M (e.g. +M2 = mate on attacker's 2nd move)
+ * into explicit half-moves (plies) remaining from the side-to-move's position.
+ */
+export function mateMovesToPlies(mateMoves: number, isAttackerTurn: boolean): number {
+  const moves = Math.max(0, Math.abs(mateMoves));
+  if (moves === 0) return 0;
+  return isAttackerTurn ? Math.max(0, 2 * moves - 1) : 2 * moves;
+}
+
+function classifyDefendingMate(
+  beforeMoves: number,
+  afterMoves: number,
+  isBestMove: boolean
+): MoveClassification {
+  if (isBestMove) return 'best';
+  // Optimal defense maintains attacker move count (beforePlies=2*M -> afterPlies=2*M-1 after defender moves, i.e., afterMoves === beforeMoves)
+  return afterMoves >= beforeMoves ? 'good' : 'inaccuracy';
+}
+
+function classifyAttackingMateDelay(
+  beforeMoves: number,
+  afterMoves: number,
+  isDeliveredCheckmate: boolean
+): MoveClassification {
+  if (beforeMoves === 1 && !isDeliveredCheckmate) {
+    return afterMoves > 2 ? 'mistake' : 'inaccuracy';
+  }
+  const optimalRemainingMoves = Math.max(0, beforeMoves - 1);
+  if (beforeMoves > 1 && afterMoves < optimalRemainingMoves) {
+    return 'best';
+  }
+  const delayMoves = afterMoves - optimalRemainingMoves;
+  if (delayMoves >= 5) {
+    return 'mistake';
+  }
+  if (delayMoves >= 2) {
+    return 'inaccuracy';
+  }
+  return 'excellent';
+}
+
+/**
  * Classifies a move using Win% loss, CPL, MultiPV gap, sacrifice context, and mate edge cases.
  */
 export function classifyMove(params: {
@@ -121,7 +172,7 @@ export function classifyMove(params: {
   const winBefore = params.winProbBefore ?? 50;
   const winAfter = params.winProbAfter ?? 50;
 
-  // Mate edge cases (ANALYSIS_ALGORITHMS.md §2.2)
+  // Mate edge cases (ANALYSIS_ALGORITHMS.md §2.2, explicit move/ply semantics for White and Black)
   if (evalBefore && evalAfter) {
     const opp: Side = side === 'w' ? 'b' : 'w';
 
@@ -132,29 +183,20 @@ export function classifyMove(params: {
 
     // Delaying/managing mate when already in forced mate
     if (isMateForSide(evalBefore, opp) && isMateForSide(evalAfter, opp)) {
-      if (params.isBestMove) return 'best';
-      const beforeDist = Math.abs(evalBefore.value);
-      const afterDist = Math.abs(evalAfter.value);
-      return afterDist >= beforeDist ? 'good' : 'inaccuracy';
+      return classifyDefendingMate(
+        Math.abs(evalBefore.value),
+        Math.abs(evalAfter.value),
+        params.isBestMove
+      );
     }
 
-    // Delaying an available forced mate (never classify a delayed forced mate as 'best')
+    // Delaying an available forced mate (never classify a non-best delayed forced mate as 'best')
     if (isMateForSide(evalBefore, side) && isMateForSide(evalAfter, side) && !params.isBestMove) {
-      const beforeDist = Math.abs(evalBefore.value);
-      const afterDist = Math.abs(evalAfter.value);
-      if (beforeDist === 1 && !(evalAfter.type === 'mate' && evalAfter.isCheckmate)) {
-        return afterDist > 2 ? 'mistake' : 'inaccuracy';
-      }
-      if (beforeDist > 1 && afterDist < beforeDist - 1) {
-        return 'best';
-      }
-      if (afterDist >= beforeDist + 4) {
-        return 'mistake';
-      }
-      if (afterDist > beforeDist) {
-        return 'inaccuracy';
-      }
-      return 'excellent';
+      return classifyAttackingMateDelay(
+        Math.abs(evalBefore.value),
+        Math.abs(evalAfter.value),
+        Boolean(evalAfter.type === 'mate' && evalAfter.isCheckmate)
+      );
     }
 
     // Missing a forced mate
@@ -217,8 +259,11 @@ export function analyzePly(params: {
   evalAfter: EvalResult;
   isBook: boolean;
   legalMoveCount: number;
+  evalOrigin?: EvalOrigin;
+  analysisDepth?: number;
+  passUsed?: 1 | 2;
 }): AnalyzedPly {
-  const { move, evalBefore, evalAfter, isBook, legalMoveCount } = params;
+  const { move, evalBefore, evalAfter, isBook, legalMoveCount, evalOrigin, analysisDepth, passUsed } = params;
   const isDeliveredCheckmate = move.san.endsWith('#');
   const scoreBefore = evalBefore.lines[0]?.score ?? { type: 'cp', value: 0 };
   const scoreAfter: EngineScore = isDeliveredCheckmate
@@ -283,5 +328,8 @@ export function analyzePly(params: {
       evalBefore.lines[0]?.pvSan.slice(0, 6) ??
       (evalBefore.bestMoveSan ? [evalBefore.bestMoveSan] : []),
     tacticalPatterns: detectTacticalPatterns(move.fenAfter, scoreAfter),
+    ...(evalOrigin ? { evalOrigin } : {}),
+    ...(analysisDepth !== undefined ? { analysisDepth } : {}),
+    ...(passUsed !== undefined ? { passUsed } : {}),
   };
 }

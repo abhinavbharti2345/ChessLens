@@ -1,4 +1,4 @@
-import type { EngineVariant, PerformancePreset } from '@chesslens/shared-types';
+import type { AnalysisMode, EngineVariant, PerformancePreset } from '@chesslens/shared-types';
 
 const BASE_MS_PER_PLY: Record<Exclude<PerformancePreset, 'custom'>, number> = {
   quick: 70,
@@ -22,6 +22,7 @@ export function estimateReviewTime(params: {
   preset: PerformancePreset;
   engineVariant: EngineVariant;
   isMultiThreaded: boolean;
+  analysisMode?: AnalysisMode;
 }): ReviewTimeEstimate {
   const effectivePlies = Math.max(10, params.plyCount);
   const presetKey: Exclude<PerformancePreset, 'custom'> =
@@ -30,6 +31,9 @@ export function estimateReviewTime(params: {
   let msPerPly = BASE_MS_PER_PLY[presetKey];
   if (params.engineVariant === 'full') msPerPly *= 2.1;
   if (!params.isMultiThreaded) msPerPly *= 1.6;
+  if (params.analysisMode === 'adaptive' && presetKey !== 'quick') {
+    msPerPly *= 0.65;
+  }
 
   const initOverheadMs = params.engineVariant === 'full' ? 3500 : 800;
   const totalSec = (effectivePlies * msPerPly + initOverheadMs) / 1000;

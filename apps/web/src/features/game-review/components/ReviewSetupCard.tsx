@@ -1,6 +1,6 @@
-import { Clock, Cpu, Info, Play, Zap } from 'lucide-react';
-import { ENGINE_PRESETS } from '@chesslens/shared-config';
-import type { EngineVariant, PerformancePreset } from '@chesslens/shared-types';
+import { Clock, Cpu, Info, Play, Sparkles, Zap } from 'lucide-react';
+import { ADAPTIVE_ANALYSIS_DEFAULTS, ENGINE_PRESETS } from '@chesslens/shared-config';
+import type { AnalysisMode, EngineVariant, PerformancePreset } from '@chesslens/shared-types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { cn } from '@/utils/cn';
@@ -10,10 +10,12 @@ interface ReviewSetupCardProps {
   plyCount: number;
   engineVariant: EngineVariant;
   preset: PerformancePreset;
+  analysisMode?: AnalysisMode;
   isMultiThreaded: boolean;
   hasExistingReview: boolean;
   onChangeEngineVariant: (variant: EngineVariant) => void;
   onChangePreset: (preset: Exclude<PerformancePreset, 'custom'>) => void;
+  onChangeAnalysisMode?: (mode: AnalysisMode) => void;
   onStartReview: () => void;
   onCancel?: () => void;
 }
@@ -29,18 +31,22 @@ export function ReviewSetupCard({
   plyCount,
   engineVariant,
   preset,
+  analysisMode = 'fixed',
   isMultiThreaded,
   hasExistingReview,
   onChangeEngineVariant,
   onChangePreset,
+  onChangeAnalysisMode,
   onStartReview,
   onCancel,
 }: ReviewSetupCardProps) {
+  const effectiveDepth = ENGINE_PRESETS[preset === 'custom' ? 'standard' : preset].depth;
   const estimate = estimateReviewTime({
     plyCount,
     preset,
     engineVariant,
     isMultiThreaded,
+    analysisMode,
   });
 
   return (
@@ -142,6 +148,54 @@ export function ReviewSetupCard({
           })}
         </div>
       </div>
+
+      {/* Strategy Toggle (Opt-in Adaptive Two-Pass) */}
+      {onChangeAnalysisMode && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-textSecondary">
+            <span>Review Strategy</span>
+            {effectiveDepth < ADAPTIVE_ANALYSIS_DEFAULTS.MIN_TARGET_DEPTH_FOR_TWO_PASS && (
+              <span className="font-normal normal-case text-[11px]">
+                Quick preset already runs at Pass 1 depth
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onChangeAnalysisMode('fixed')}
+              className={cn(
+                'rounded-control border px-3.5 py-2.5 text-left transition-colors',
+                analysisMode === 'fixed'
+                  ? 'border-accentPrimary bg-accentPrimary/15 text-white'
+                  : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
+              )}
+            >
+              <div className="text-sm font-semibold">Fixed Depth (Default)</div>
+              <div className="text-[11px] text-textSecondary">Every position at d={effectiveDepth}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onChangeAnalysisMode('adaptive')}
+              className={cn(
+                'rounded-control border px-3.5 py-2.5 text-left transition-colors',
+                analysisMode === 'adaptive'
+                  ? 'border-accentPrimary bg-accentPrimary/15 text-white'
+                  : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
+              )}
+            >
+              <div className="flex items-center gap-1.5 text-sm font-semibold">
+                <span>Adaptive Two-Pass</span>
+                <Sparkles className="h-3.5 w-3.5 text-accentPrimary" />
+              </div>
+              <div className="text-[11px] text-textSecondary">
+                Pass 1 d={ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH} • Pass 2 verify d={effectiveDepth}
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Expected Time Banner */}
       <div className="flex items-center justify-between rounded-control border border-borderSubtle bg-[#262522] px-4 py-3 text-base">

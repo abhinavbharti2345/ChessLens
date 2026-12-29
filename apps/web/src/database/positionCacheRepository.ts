@@ -1,5 +1,5 @@
 import { normalizeFen } from '@chesslens/chess-core';
-import { CACHE_LIMITS } from '@chesslens/shared-config';
+import { CACHE_LIMITS, CACHE_VERSIONS } from '@chesslens/shared-config';
 import type { EngineVariant, EvalResult } from '@chesslens/shared-types';
 import { db } from '@/database/db';
 
@@ -8,7 +8,7 @@ export function buildPositionCacheKey(
   multipv: number,
   engineVariant: EngineVariant = 'lite'
 ): string {
-  return `${normalizedFen}::${engineVariant}::mpv${multipv}`;
+  return `${CACHE_VERSIONS.ENGINE_ID}-v${CACHE_VERSIONS.POSITION_CACHE_VERSION}::${normalizedFen}::${engineVariant}::mpv${multipv}`;
 }
 
 export async function getCachedPositionEval(

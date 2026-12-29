@@ -7,6 +7,7 @@ import {
   computeGameAccuracy,
   computeMoveAccuracy,
   isMaterialSacrifice,
+  mateMovesToPlies,
   scoreToWhiteWinProbability,
 } from './index';
 
@@ -453,5 +454,154 @@ describe('analysis-core', () => {
     const bLoss = bWinBefore - (100 - scoreToWhiteWinProbability(bAfter));
     expect(wLoss).toBeCloseTo(bLoss, 6);
     expect(computeMoveAccuracy(wLoss)).toBeCloseTo(computeMoveAccuracy(bLoss), 6);
+  });
+
+  it('enforces explicit move/ply mate distance semantics symmetrically for White and Black', () => {
+    expect(mateMovesToPlies(2, true)).toBe(3); // Attacker M2: W-B-W = 3 plies
+    expect(mateMovesToPlies(2, false)).toBe(4); // Defender against M2: W-B-W-B = 4 plies
+
+    // Black defending M3 keeps M3 -> good; shortens to M2 -> inaccuracy
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 10,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 3 },
+        evalAfter: { type: 'mate', value: 3 },
+        winProbBefore: 0,
+        winProbAfter: 0,
+      })
+    ).toBe('good');
+
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 10,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 3 },
+        evalAfter: { type: 'mate', value: 2 },
+        winProbBefore: 0,
+        winProbAfter: 0,
+      })
+    ).toBe('inaccuracy');
+
+    // Black delaying M2 to M3 (total M4) -> inaccuracy; finding faster M2 from M4 -> best
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 18,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -2 },
+        evalAfter: { type: 'mate', value: -3 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 18,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -4 },
+        evalAfter: { type: 'mate', value: -2 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('best');
+  });
+
+  it('handles declined sacrifices, Black sacrifices, already-crushing games, and unsound sacs', () => {
+    // Legal's Trap declined Queen sac (5. Nxe5, PV 5...dxe5) exposes Qd1 -> brilliant
+    const legal = parsePgnGame('1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5');
+    const legalMove = legal.moves[legal.moves.length - 1]!;
+    const legalRes = analyzePly({
+      move: legalMove,
+      evalBefore: {
+        fen: legalMove.fenBefore,
+        normalizedFen: legalMove.fenBefore,
+        depth: 18,
+        lines: [
+          {
+            multipv: 1,
+            depth: 18,
+            score: { type: 'cp', value: 245 },
+            pvUci: ['f3e5'],
+            pvSan: ['Nxe5'],
+            nodes: 100,
+            nps: 1000,
+          },
+        ],
+        bestMoveUci: 'f3e5',
+        bestMoveSan: 'Nxe5',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      evalAfter: {
+        fen: legalMove.fenAfter,
+        normalizedFen: legalMove.fenAfter,
+        depth: 18,
+        lines: [
+          {
+            multipv: 1,
+            depth: 18,
+            score: { type: 'cp', value: 245 },
+            pvUci: ['d6e5'],
+            pvSan: ['dxe5'],
+            nodes: 100,
+            nps: 1000,
+          },
+        ],
+        bestMoveUci: 'd6e5',
+        bestMoveSan: 'dxe5',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      isBook: false,
+      legalMoveCount: 30,
+    });
+    expect(legalRes.classification).toBe('brilliant');
+
+    // Unsound sac (WPL > 1.5%) must NOT be brilliant
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 25,
+        isBestMove: false,
+        winProbLoss: 25,
+        centipawnLoss: 400,
+        isSacrifice: true,
+        winProbBefore: 55,
+        winProbAfter: 30,
+      })
+    ).toBe('blunder');
+
+    // Already crushing position (winBefore >= 92%) must NOT be brilliant
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 25,
+        isBestMove: true,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        isSacrifice: true,
+        winProbBefore: 95,
+        winProbAfter: 95,
+      })
+    ).toBe('best');
   });
 });

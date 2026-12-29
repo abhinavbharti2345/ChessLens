@@ -115,6 +115,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
 
     const sideToMove: Side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
     const pvMap = new Map<number, PrincipalVariation>();
+    const pv1History: Array<{ depth: number; bestMove: string; cpEquiv: number }> = [];
     let lastEmit = 0;
 
     return new Promise<EvalResult>((resolve, reject) => {
@@ -164,6 +165,20 @@ export class StockfishWasmAdapter implements IEngineAdapter {
               nps: parsed.nps ?? 0,
             });
 
+            if (multipv === 1 && (parsed.depth ?? 0) >= 6 && pvUci[0]) {
+              const cpEquiv =
+                parsed.score.type === 'cp'
+                  ? Math.max(-1500, Math.min(1500, parsed.score.value))
+                  : parsed.score.value > 0
+                    ? 1500
+                    : -1500;
+              pv1History.push({
+                depth: parsed.depth ?? 0,
+                bestMove: pvUci[0],
+                cpEquiv,
+              });
+            }
+
             const now = performance.now();
             if (onProgress && now - lastEmit >= 100) {
               lastEmit = now;
@@ -182,6 +197,19 @@ export class StockfishWasmAdapter implements IEngineAdapter {
             const bestMoveSan =
               lines[0]?.pvSan[0] ?? uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
 
+            const recent = pv1History.slice(-4);
+            let bestMoveChanges = 0;
+            let maxScoreDriftCp = 0;
+            for (let i = 1; i < recent.length; i++) {
+              if (recent[i]!.bestMove !== recent[i - 1]!.bestMove) {
+                bestMoveChanges += 1;
+              }
+              maxScoreDriftCp = Math.max(
+                maxScoreDriftCp,
+                Math.abs(recent[i]!.cpEquiv - recent[i - 1]!.cpEquiv)
+              );
+            }
+
             resolve({
               fen,
               normalizedFen: normalizeFen(fen),
@@ -191,6 +219,11 @@ export class StockfishWasmAdapter implements IEngineAdapter {
               bestMoveSan,
               timestamp: Date.now(),
               source: this.variant,
+              stability: {
+                bestMoveChanges,
+                maxScoreDriftCp,
+                unstable: bestMoveChanges > 0 || maxScoreDriftCp >= 25,
+              },
             });
           } else {
             // Terminal checkmate or stalemate emits `bestmove (none)` with no PV

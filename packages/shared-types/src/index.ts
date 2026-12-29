@@ -8,6 +8,10 @@ export type PerformancePreset = 'quick' | 'standard' | 'deep' | 'maximum' | 'cus
 
 export type EngineVariant = 'lite' | 'full';
 
+export type AnalysisMode = 'fixed' | 'adaptive';
+
+export type EvalOrigin = 'searched' | 'cached' | 'carried_forward' | 'neutral_fallback';
+
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'master';
 
 export type MoveClassification =
@@ -36,6 +40,12 @@ export interface PrincipalVariation {
   nps: number;
 }
 
+export interface SearchStability {
+  bestMoveChanges: number;
+  maxScoreDriftCp: number;
+  unstable: boolean;
+}
+
 export interface EvalResult {
   fen: string;
   normalizedFen: string;
@@ -45,6 +55,7 @@ export interface EvalResult {
   bestMoveSan: string;
   timestamp: number;
   source: 'wasm-mt' | 'wasm-st' | 'native';
+  stability?: SearchStability;
 }
 
 export interface AnalyzedPly {
@@ -67,6 +78,9 @@ export interface AnalyzedPly {
   bestMoveSan: string;
   bestLineSan?: string[];
   tacticalPatterns: string[];
+  evalOrigin?: EvalOrigin;
+  analysisDepth?: number;
+  passUsed?: 1 | 2;
 }
 
 export interface CoachMoveContext {

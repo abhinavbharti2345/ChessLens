@@ -4,6 +4,8 @@ import {
   analyzePly,
   computeEstimatedPerformanceRating,
   computeGameAccuracy,
+  resolvePlyEvalWithOrigin,
+  selectAdaptivePass2Plies,
 } from '@chesslens/analysis-core';
 import {
   getLegalMoveCount,
@@ -11,11 +13,12 @@ import {
   normalizeFen,
   parsePgnGame,
 } from '@chesslens/chess-core';
+import { ADAPTIVE_ANALYSIS_DEFAULTS, CACHE_VERSIONS } from '@chesslens/shared-config';
 import {
   computeEngineResourcePlan,
   engineResourceCoordinator,
 } from '@chesslens/engine-core';
-import type { AnalyzedPly, EvalResult } from '@chesslens/shared-types';
+import type { AnalyzedPly, EvalOrigin, EvalResult } from '@chesslens/shared-types';
 import type { StoredGameRecord } from '@/database/db';
 import { getGameAnalysis, saveGameAnalysis } from '@/database/analysisRepository';
 import { savePuzzlesForGame } from '@/database/puzzleRepository';
@@ -203,8 +206,18 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
     const controller = new AbortController();
     reviewAbortController = controller;
 
-    const { preset, powerMode, depth, multipv, engineVariant } = useSettingsStore.getState();
+    const { preset, powerMode, depth, multipv, engineVariant, analysisMode } =
+      useSettingsStore.getState();
     const reviewMultipv = Math.min(multipv, 2);
+    const useAdaptiveTwoPass =
+      analysisMode === 'adaptive' && depth >= ADAPTIVE_ANALYSIS_DEFAULTS.MIN_TARGET_DEPTH_FOR_TWO_PASS;
+    const pass1Depth = useAdaptiveTwoPass
+      ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH
+      : depth;
+    const pass1Multipv = useAdaptiveTwoPass
+      ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_MULTIPV
+      : reviewMultipv;
+
     const caps = detectEngineCapabilities();
     const parsed = parsePgnGame(game.pgn);
     const moves = parsed.moves;
@@ -248,38 +261,68 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
     });
 
     const evalsByPly = new Map<number, EvalResult>();
-    const chunks = buildWorkerChunks(requiredPositions, plan.workerCount);
+    const searchOriginsByPly = new Map<number, 'searched' | 'cached'>();
+    const passUsedByPly = new Map<number, 1 | 2>();
+
+    const pass1Chunks = buildWorkerChunks(requiredPositions, plan.workerCount);
     const adapters = Array.from(
-      { length: chunks.length },
+      { length: Math.max(1, pass1Chunks.length) },
       () => new StockfishWasmAdapter(variant, engineVariant)
     );
+    const initializedAdapters = new Set<number>();
     disposeActiveAdapters();
     activeAdapters = adapters;
-    let completed = 0;
 
-    try {
+    const runChunkPass = async (
+      items: Array<{ ply: number; fen: string; requiredDepth?: number; requiredMultiPV?: number }>,
+      defaultDepth: number,
+      defaultMultipv: number,
+      passNum: 1 | 2,
+      progressBase: number,
+      progressSpan: number
+    ) => {
+      const targetByPly = new Map(items.map((it) => [it.ply, it]));
+      const chunks = buildWorkerChunks(
+        items.map(({ ply, fen }) => ({ ply, fen })),
+        adapters.length
+      );
+      let done = 0;
       await Promise.all(
         chunks.map(async (chunk, workerIdx) => {
           const adapter = adapters[workerIdx]!;
-          await adapter.init();
-          await adapter.newGame();
+          if (!initializedAdapters.has(workerIdx)) {
+            await adapter.init();
+            await adapter.newGame();
+            initializedAdapters.add(workerIdx);
+          }
 
           for (const pos of chunk) {
             if (controller.signal.aborted) break;
+            const meta = targetByPly.get(pos.ply);
+            const reqDepth = meta?.requiredDepth ?? defaultDepth;
+            const reqMultiPV = meta?.requiredMultiPV ?? defaultMultipv;
+            const existing = evalsByPly.get(pos.ply);
+            if (existing && existing.depth >= reqDepth && existing.lines.length >= reqMultiPV) {
+              done += 1;
+              continue;
+            }
+
             const cached = await getCachedPositionEval(
               pos.fen,
-              depth,
-              reviewMultipv,
+              reqDepth,
+              reqMultiPV,
               engineVariant
             );
             if (cached) {
               evalsByPly.set(pos.ply, cached);
+              searchOriginsByPly.set(pos.ply, 'cached');
+              passUsedByPly.set(pos.ply, passNum);
             } else {
               const res = await adapter.analyzePosition(
                 pos.fen,
                 {
-                  depth,
-                  multipv: reviewMultipv,
+                  depth: reqDepth,
+                  multipv: reqMultiPV,
                   threads: plan.threadsPerWorker,
                   hashMb: plan.hashMbPerWorker,
                 },
@@ -287,54 +330,82 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
                 controller.signal
               );
               evalsByPly.set(pos.ply, res);
-              void setCachedPositionEval(res, reviewMultipv, engineVariant);
+              searchOriginsByPly.set(pos.ply, 'searched');
+              passUsedByPly.set(pos.ply, passNum);
+              void setCachedPositionEval(res, reqMultiPV, engineVariant);
             }
-            completed += 1;
-            set({
-              progress: Math.min(99, Math.round((completed / requiredPositions.length) * 100)),
-            });
+            done += 1;
+            const pct = progressBase + Math.round((done / Math.max(1, items.length)) * progressSpan);
+            set({ progress: Math.min(99, pct) });
           }
         })
+      );
+    };
+
+    try {
+      await runChunkPass(
+        requiredPositions,
+        pass1Depth,
+        pass1Multipv,
+        1,
+        0,
+        useAdaptiveTwoPass ? 40 : 99
       );
 
       if (controller.signal.aborted) return;
 
-      const neutralEval = (fen: string): EvalResult => ({
-        fen,
-        normalizedFen: fen,
-        depth: 0,
-        lines: [
-          {
-            multipv: 1,
-            depth: 0,
-            score: { type: 'cp', value: 0 },
-            pvUci: [],
-            pvSan: [],
-            nodes: 0,
-            nps: 0,
-          },
-        ],
-        bestMoveUci: '',
-        bestMoveSan: '',
-        timestamp: Date.now(),
-        source: variant,
-      });
+      const isDrawPosition = (fenAfter: string) => {
+        try {
+          const c = new Chess(fenAfter);
+          return c.isStalemate() || c.isDraw();
+        } catch {
+          return false;
+        }
+      };
+
+      if (useAdaptiveTwoPass) {
+        const adaptivePlan = selectAdaptivePass2Plies({
+          initialFen: parsed.initialFen,
+          moves,
+          bookPlies,
+          legalCounts,
+          pass1Evals: evalsByPly,
+          pass1Origins: searchOriginsByPly,
+          requiredBasePositionsCount: requiredPositions.length,
+          targetDepth: depth,
+          targetMultipv: reviewMultipv,
+          drawAfterMove: isDrawPosition,
+        });
+
+        if (adaptivePlan.pass2Targets.length > 0 && !controller.signal.aborted) {
+          await runChunkPass(
+            adaptivePlan.pass2Targets,
+            depth,
+            reviewMultipv,
+            2,
+            40,
+            59
+          );
+        }
+      }
+
+      if (controller.signal.aborted) return;
 
       const plies: AnalyzedPly[] = [];
       for (let i = 0; i < moves.length; i++) {
         const move = moves[i]!;
         const legalCount = legalCounts[i]!;
         const isBook = move.ply <= bookPlies;
-        const evalBefore = evalsByPly.get(move.ply - 1) ?? neutralEval(move.fenBefore);
-        const evalAfter = resolveFallbackEvalAfter({
+        const { evalBefore, evalAfter, evalOrigin } = resolvePlyEvalWithOrigin({
           evalsByPly,
-          ply: move.ply,
-          san: move.san,
-          fenAfter: move.fenAfter,
+          searchOriginsByPly,
+          move,
           legalMoveCount: legalCount,
-          evalBefore,
-          neutralEval,
+          isDrawAfter: isDrawPosition(move.fenAfter),
         });
+
+        const plyPass: 1 | 2 | undefined =
+          passUsedByPly.get(move.ply) ?? passUsedByPly.get(move.ply - 1);
 
         plies.push(
           analyzePly({
@@ -343,6 +414,9 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
             evalAfter,
             isBook,
             legalMoveCount: legalCount,
+            evalOrigin: evalOrigin as EvalOrigin,
+            analysisDepth: evalAfter.depth || evalBefore.depth || undefined,
+            passUsed: plyPass,
           })
         );
       }
@@ -358,8 +432,12 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         await saveGameAnalysis({
           gameId: game.id,
           analyzedAt: Date.now(),
+          classificationVersion: CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION,
+          analysisMode: useAdaptiveTwoPass ? 'adaptive' : 'fixed',
+          engineVariant,
           preset,
           depth,
+          pass1Depth: useAdaptiveTwoPass ? pass1Depth : undefined,
           multipv: reviewMultipv,
           eco: detectedOpening?.eco ?? game.eco,
           openingName: detectedOpening?.name ?? game.openingName,
