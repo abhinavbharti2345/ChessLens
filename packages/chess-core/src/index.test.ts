@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   STANDARD_START_FEN,
   executeMove,
+  getHalfmoveClock,
   getKingInCheckSquare,
   getLegalTargetsForSquare,
+  inspectPositionForHint,
+  isAutomaticTerminalDraw,
+  isClaimableDraw,
   isLegalMove,
   isPromotionMove,
   isValidFen,
@@ -51,5 +55,27 @@ describe('chess-core', () => {
     expect(game.result).toBe('1-0');
     expect(game.moves).toHaveLength(4);
     expect(game.moves[3]?.uci).toBe('b8c6');
+  });
+
+  it('distinguishes claimable 50-move/3-fold draws from automatic terminal draws', () => {
+    const claimable50 = '4k3/8/8/8/8/8/R7/4K3 w - - 100 99';
+    const automatic75 = '4k3/8/8/8/8/8/R7/4K3 w - - 150 124';
+    const kbvk = '4k3/8/8/8/8/8/4B3/4K3 w - - 0 1';
+
+    expect(getHalfmoveClock(claimable50)).toBe(100);
+    expect(isClaimableDraw(claimable50)).toBe(true);
+    expect(isAutomaticTerminalDraw(claimable50)).toBe(false);
+
+    expect(isClaimableDraw(automatic75)).toBe(false);
+    expect(isAutomaticTerminalDraw(automatic75)).toBe(true);
+    expect(isAutomaticTerminalDraw(kbvk)).toBe(true);
+
+    const hintOn50Move = inspectPositionForHint(claimable50, 'a2a8');
+    expect(hintOn50Move.isDraw).toBe(false);
+    expect(hintOn50Move.move?.san).toBe('Ra8+');
+
+    const hintOn75Move = inspectPositionForHint(automatic75, 'a2a8');
+    expect(hintOn75Move.isDraw).toBe(true);
+    expect(hintOn75Move.move).toBeNull();
   });
 });

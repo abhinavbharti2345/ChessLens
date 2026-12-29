@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { Chess } from 'chess.js';
 import {
   analyzePly,
   computeEstimatedPerformanceRating,
@@ -8,6 +7,8 @@ import {
   selectAdaptivePass2Plies,
 } from '@chesslens/analysis-core';
 import {
+  getLegalMoveCount,
+  isAutomaticTerminalDraw,
   normalizeFen,
 } from '@chesslens/chess-core';
 import { CACHE_VERSIONS } from '@chesslens/shared-config';
@@ -27,7 +28,6 @@ import {
 import {
   createEngineAdapter, describeNativeReview, NativeReviewBusyError, openNativeReview,
 } from '@/features/evaluation';
-import { getLegalMoveCount } from '@chesslens/chess-core';
 import { buildWorkerChunks } from '../utils/planReviewEvaluations';
 import { createProvenance, gameHistory, reviewInputs, searchSignature } from '../utils/reviewEngine';
 
@@ -105,8 +105,7 @@ export function resolveFallbackEvalAfter(params: {
   if (legalMoveCount === 1 && !san.endsWith('#')) {
     let isDrawAfter = false;
     try {
-      const afterChess = new Chess(fenAfter);
-      isDrawAfter = afterChess.isStalemate() || afterChess.isDraw();
+      isDrawAfter = isAutomaticTerminalDraw(fenAfter);
     } catch {
       isDrawAfter = false;
     }

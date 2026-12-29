@@ -1,5 +1,12 @@
 import { Chess } from 'chess.js';
-import { getLegalMoveCount, identifyOpening, parsePgnGame } from '@chesslens/chess-core';
+import {
+  getLegalMoveCount,
+  identifyOpening,
+  isAutomaticTerminalDraw,
+  isClaimableDraw,
+  normalizeFen,
+  parsePgnGame,
+} from '@chesslens/chess-core';
 import { computeEngineResourcePlan, type EngineIdentity, type EnginePositionHistory } from '@chesslens/engine-core';
 import { ADAPTIVE_ANALYSIS_DEFAULTS } from '@chesslens/shared-config';
 import type { ReviewProvenance, StoredGameRecord } from '@/database/db';
@@ -72,15 +79,37 @@ export function searchSignature(provenance: ReviewProvenance, pass: 1 | 2, depth
 }
 
 export function gameHistory(input: ReviewInputs) {
-  const { initialFen, moves } = input.parsed;
+  const { initialFen, moves, result } = input.parsed;
   const board = new Chess(initialFen);
+  const automaticDrawFens = new Set<string>();
+  const claimableDrawFens = new Set<string>();
   const drawFens = new Set<string>();
+  const repetitionCounts = new Map<string, number>();
+  const initialKey = normalizeFen(board.fen());
+  repetitionCounts.set(initialKey, 1);
+
   const history = moves.map((move) => move.uci);
-  for (const move of moves) {
+  for (let i = 0; i < moves.length; i++) {
+    const move = moves[i]!;
     board.move({ from: move.uci.slice(0, 2), to: move.uci.slice(2, 4), promotion: move.uci[4] });
-    if (board.isDraw()) drawFens.add(move.fenAfter);
+    const key = normalizeFen(board.fen());
+    const count = (repetitionCounts.get(key) ?? 0) + 1;
+    repetitionCounts.set(key, count);
+
+    if (isAutomaticTerminalDraw(board, count)) {
+      automaticDrawFens.add(move.fenAfter);
+      drawFens.add(move.fenAfter);
+    } else if (isClaimableDraw(board, count)) {
+      claimableDrawFens.add(move.fenAfter);
+      // Treat a claimable draw as ending in 0.0 only when play actually ended there as 1/2-1/2.
+      if (i === moves.length - 1 && result === '1/2-1/2') {
+        drawFens.add(move.fenAfter);
+      }
+    }
   }
   return {
+    isAutomaticDrawAfter: (fen: string) => automaticDrawFens.has(fen),
+    isClaimableDrawAfter: (fen: string) => claimableDrawFens.has(fen),
     isDrawAfter: (fen: string) => drawFens.has(fen),
     at: (ply: number): EnginePositionHistory => ({ initialFen, moves: history.slice(0, ply) }),
   };

@@ -55,6 +55,37 @@ export function isValidFen(fen: string): boolean {
   }
 }
 
+export function getHalfmoveClock(fen: string): number {
+  const raw = fen.trim().split(/\s+/)[4];
+  const parsed = raw ? Number.parseInt(raw, 10) : 0;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+/**
+ * Returns true only for automatic FIDE terminal draws (stalemate, insufficient
+ * material, 75-move rule, or 5-fold repetition when repetition count is tracked).
+ * Does not treat claimable 50-move or 3-fold positions as automatically over.
+ */
+export function isAutomaticTerminalDraw(
+  fenOrChess: string | Chess,
+  repetitions = 0
+): boolean {
+  const chess = typeof fenOrChess === 'string' ? new Chess(fenOrChess) : fenOrChess;
+  if (chess.isStalemate() || chess.isInsufficientMaterial()) return true;
+  if (getHalfmoveClock(chess.fen()) >= 150) return true;
+  return repetitions >= 5;
+}
+
+/**
+ * Returns true when a side may claim a draw (50-move rule or 3-fold repetition)
+ * without the position already being an automatic terminal draw.
+ */
+export function isClaimableDraw(fenOrChess: string | Chess, repetitions = 0): boolean {
+  const chess = typeof fenOrChess === 'string' ? new Chess(fenOrChess) : fenOrChess;
+  if (isAutomaticTerminalDraw(chess, repetitions)) return false;
+  return getHalfmoveClock(chess.fen()) >= 100 || chess.isThreefoldRepetition() || repetitions >= 3;
+}
+
 export function isLegalMove(fen: string, moveSanOrUci: string): boolean {
   try {
     const chess = new Chess(fen);
@@ -155,7 +186,7 @@ export function inspectPositionForHint(
   const sideToMove: Side = chess.turn();
   const isCheckmate = chess.isCheckmate();
   const isStalemate = chess.isStalemate();
-  const isDraw = chess.isDraw();
+  const isDraw = isAutomaticTerminalDraw(chess);
 
   if (isCheckmate || isStalemate || isDraw || !bestMoveUci || bestMoveUci.length < 4) {
     return { sideToMove, isCheckmate, isStalemate, isDraw, move: null };
