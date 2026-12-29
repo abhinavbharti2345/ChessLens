@@ -110,17 +110,41 @@ Compared against a **`d=22`, `MultiPV=3`, fresh-hash-per-move** reference (`80,9
 
 - **Decision:** Reverted `useGameReviewStore.ts` to **contiguous `forward_chunks`** (`buildWorkerChunks`). Non-deterministic worker stealing altered transposition-table sharing order across runs, hurting both mean agreement (`89.1%` vs `90.0%`) and 3-run classification stability (`88.2%` vs `100.0%`) for only a `~0.5 s` speedup.
 
+#### 12 Single-Threaded Workers vs. 12 Multithreaded-Build (`Threads=1`) Workers (`benchmark-st-vs-mt1t.mjs`, 34 Positions, `d=18`, `MultiPV=2`)
+
+| Configuration | Init (ms) | Cold Search (ms) | Cold Total (ms) | Warm Search (ms) | Avg NPS / Worker | Sys CPU % |
+|---|---:|---:|---:|---:|---:|---:|
+| `12 × Lite-ST` (`stockfish-19-lite-single.js`) | 362 | 6,296 | 6,658 | 5,654 | 723,703 | 24.9% |
+| **`12 × Lite-MT` (`stockfish-19-lite.js`, `Threads=1`)** | 652 | **5,106** | **5,758** | **4,513** | **920,552** | 28.8% |
+
+- Despite higher pthread runtime startup (`652 ms` vs `362 ms`), the MT WASM binary set to `Threads=1` achieved **27.2% higher per-worker NPS** and finished the 34-position `d=18` cold pass **13.5% faster** end-to-end (`5,758 ms` vs `6,658 ms`).
+
 ### 5.3 Real Chrome Verification (`http://localhost:4173`, `crossOriginIsolated = true`, `32` Cores)
 
-- **Game Review Completion — Stockfish 19 Lite (`Standard d=18`, 26 plies):**
-  - Spawned `6` workers (`/engines/stockfish-19-lite.js`); completed in **`4,101.51 ms` (4.10 s)** with `0` console/worker errors.
-  - Main-thread JS heap (`performance.memory.usedJSHeapSize`): `6.92 MB` baseline -> **`53.28 MB` peak** -> `35.82 MB` after completion; all 6 workers received `stop` + `terminate()`.
-- **Game Review Cancellation — Stockfish 19 Full (`Deep d=22`, 4 workers on `/engines/stockfish-19.js`):**
-  - **Mid-review Cancel button** (`12%` progress at `7,792.45 ms`): all 4 workers received `stop` + `terminate()` immediately (`activeWorkersRemaining: 0`), main-thread JS heap peaked at `12.11 MB`, and `0` stale updates/errors occurred over a 2 s post-cancel window.
-  - **Mid-review Route Navigation** (`/review/1` -> `/`): all 4 workers terminated immediately with `0` stale updates or errors.
-- **Direct Worker Benchmark & Mid-Search Abort (`go depth 12` + `go depth 20` aborted at depth 6):**
-  - **Lite (`/engines/stockfish-19-lite.js`):** `177.80 ms` init, `101.29 ms` search (`d=12`), `0.030 ms` abort (`0` post-abort messages), `13.70 MB` peak main-thread JS heap.
-  - **Full (`/engines/stockfish-19.js`):** `632.55 ms` init, `92.17 ms` search (`d=12`), `0.030 ms` abort (`0` post-abort messages), `16.86 MB` peak main-thread JS heap.
+- **Environment & Selected WASM Variant:** `window.crossOriginIsolated = true`, `SharedArrayBuffer = true`, `navigator.hardwareConcurrency = 32`. UI displays **`WASM Multi-Thread`**; Settings `Balanced` power mode reports `Review: 8w × 1t (32MB/w)` and `Multi-Threaded (8 threads)`.
+
+#### In-Browser `benchmark-browser.mjs` Matrix (`go depth 12`, `MultiPV 3`)
+
+| Build | Threads Option Range | Init (ms) | Search (ms) | Nodes | NPS | Main-Thread JS Heap |
+|---|---|---:|---:|---:|---:|---|
+| `Lite ST` (`/engines/stockfish-19-lite-single.js`, 1T) | `min 1 max 1` | 98.24 | 90.45 | 85,814 | 1,009,576 | `8.71 → 8.51 MB` (full suite) |
+| `Lite MT` (`/engines/stockfish-19-lite.js`, 4T) | `min 1 max 32` | 548.83 | 209.44 | 199,970 | 3,703,148 | — |
+| `Full ST` (`/engines/stockfish-19-single.js`, 1T) | `min 1 max 1` | 480.84 | 135.42 | 75,103 | 573,305 | — |
+| `Full MT` (`/engines/stockfish-19.js`, 4T) | `min 1 max 32` | 927.58 | 274.60 | 244,011 | 2,033,425 | — |
+
+#### Full Uncached PGN Reviews in Chrome (`Standard d=18`, Position Cache Cleared Before Each Run)
+
+| Run | Engine Build | Plies | Total Review Time | Worker Pool Span | Workers × Threads | Hash / Worker | Peak Main-Thread JS Heap | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **Cold Lite** | `SF 19 Lite` (`stockfish-19-lite.js`) | 26 | `4,595.11 ms` | `4,536.73 ms` | `6 × 1t` | `32 MB` | `19.86 MB` (`7.28 → 18.69 MB`) | `0` |
+| **Warm Lite** (same tab) | `SF 19 Lite` (`stockfish-19-lite.js`) | 26 | `4,526.57 ms` | `4,503.82 ms` | `8 × 1t` | `32 MB` | `18.53 MB` (`10.85 → 18.53 MB`) | `0` |
+| **Full NNUE** (reloaded) | `SF 19 Full` (`stockfish-19.js`) | 20 | `8,198.88 ms` | `8,162.85 ms` | `4 × 1t` | `32 MB` | `13.01 MB` (`9.61 → 11.33 MB`) | `0` |
+
+*(Note: Cold Lite and Warm Lite used different PGNs and therefore different worker counts—`6 × 1t` vs `8 × 1t`—because `computeEngineResourcePlan` caps workers to the number of required non-book uncached plies in each game.)*
+
+#### Cancellation & Concurrent Feature Resource Limits in Chrome
+- **Cancellation (`SF 19 Full Deep d=22`, 4 workers):** Both clicking `Cancel` mid-review (`12%` / `7,792.45 ms`) and navigating away (`/review/1` → `/`) stopped and terminated all 4 workers immediately (`activeWorkersRemaining: 0`, `0` stale updates/errors over 2 s). Direct mid-search aborts (`go depth 20` stopped at `depth 6`) finished in `0.030 ms` with `0` post-abort messages (`Lite` `13.70 MB` peak JS heap, `Full` `16.86 MB` peak JS heap).
+- **Concurrent Features (`Live Analysis` → `Re-Analyze` Review / `Play Bot`):** Triggering `Re-Analyze` or navigating to `/play` while Live Analysis (`Threads=2`, `Hash=64`) was active sent `'stop'` immediately to the background Live worker so active searching threads never exceeded the active feature's budget (`8` active Review threads, or `2` active Play Bot threads). Note that the stopped Live worker stays instantiated (paused) until replaced/disposed (`9` instantiated workers / `10` configured threads max observed, `8` actively searching).
 
 ### 5.4 Centralized `EngineResourceManager` (`packages/engine-core/src/resourceManager.ts`)
 
