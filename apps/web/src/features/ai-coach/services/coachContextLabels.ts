@@ -121,3 +121,43 @@ export function serializeMoveContextForLlm(
     recentMoveHistorySan: ctx.recentMoveHistorySan,
   };
 }
+
+export interface CoachChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export const COACH_MAX_TOTAL_INPUT_CHARS = 11_000;
+export const COACH_MAX_HISTORY_CHARS = 6_000;
+
+/**
+ * Keeps the most recent chat turns that fit inside the num_ctx=4096 character budget
+ * while always reserving space for `systemPrompt` and `userPrompt` (which carry Stockfish engine facts).
+ */
+export function trimCoachConversationHistory(
+  turns: ReadonlyArray<CoachChatTurn> | undefined,
+  options: {
+    systemPrompt: string;
+    userPrompt: string;
+    maxHistoryChars?: number;
+    maxTotalChars?: number;
+  }
+): CoachChatTurn[] {
+  if (!turns || turns.length === 0) return [];
+  const maxTotal = options.maxTotalChars ?? COACH_MAX_TOTAL_INPUT_CHARS;
+  const maxHistory = options.maxHistoryChars ?? COACH_MAX_HISTORY_CHARS;
+  const reserved = options.systemPrompt.length + options.userPrompt.length;
+  const availableBudget = Math.min(maxHistory, Math.max(0, maxTotal - reserved));
+  if (availableBudget <= 0) return [];
+
+  const kept: CoachChatTurn[] = [];
+  let used = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const turn = turns[i]!;
+    if (used + turn.content.length > availableBudget) break;
+    kept.push(turn);
+    used += turn.content.length;
+  }
+  kept.reverse();
+  return kept;
+}

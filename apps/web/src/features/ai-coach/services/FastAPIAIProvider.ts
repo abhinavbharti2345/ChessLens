@@ -5,8 +5,12 @@ import type {
   AIStreamResult,
   CoachPromptRequest,
 } from '@chesslens/shared-types';
+import { buildCoachSystemPrompt } from '@chesslens/shared-config';
 import { APP_ENV } from '@/config/env';
-import { serializeMoveContextForLlm } from './coachContextLabels';
+import {
+  serializeMoveContextForLlm,
+  trimCoachConversationHistory,
+} from './coachContextLabels';
 
 export class FastAPIAIProvider implements AIProvider {
   readonly id = 'fastapi-proxy';
@@ -52,6 +56,17 @@ export class FastAPIAIProvider implements AIProvider {
     signal?: AbortSignal
   ): Promise<AIStreamResult> {
     const start = performance.now();
+    const serializedContext = serializeMoveContextForLlm(request.moveContext);
+    const systemPrompt = buildCoachSystemPrompt(request.skillLevel, request.mode);
+    const userPrompt = JSON.stringify({
+      mode: request.mode,
+      user_message: request.userMessage,
+      move_context: serializedContext,
+    });
+    const trimmedHistory = trimCoachConversationHistory(request.conversationHistory, {
+      systemPrompt,
+      userPrompt,
+    });
     const res = await fetch(`${this.apiBaseUrl}/coach/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -59,8 +74,8 @@ export class FastAPIAIProvider implements AIProvider {
         mode: request.mode,
         skill_level: request.skillLevel,
         user_message: request.userMessage,
-        move_context: serializeMoveContextForLlm(request.moveContext),
-        conversation_history: request.conversationHistory ?? [],
+        move_context: serializedContext,
+        conversation_history: trimmedHistory,
       }),
       signal,
     });

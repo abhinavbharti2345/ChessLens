@@ -615,20 +615,36 @@ export function ReviewCoachCard({
                 <span className="font-mono font-semibold text-classification-best">
                   {activePly.bestMoveSan}
                 </span>
-                {(activePly.bestLineSan ?? []).slice(1, 5).map((san, idx) => (
-                  <button
-                    key={`${san}-${idx}`}
-                    type="button"
-                    onClick={() => handleMovePillClick(san, activePly.fenBefore)}
-                    className="rounded bg-elevated px-1.5 py-0.5 font-mono text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
-                  >
-                    {san}
-                  </button>
-                ))}
+                {(() => {
+                  const stepped: Array<{ san: string; fen: string }> = [];
+                  try {
+                    const b = new Chess(activePly.fenBefore);
+                    const line = activePly.bestLineSan ?? [];
+                    if (line[0]) b.move(line[0]);
+                    for (const san of line.slice(1, 5)) {
+                      const f = b.fen();
+                      b.move(san);
+                      stepped.push({ san, fen: f });
+                    }
+                  } catch {
+                    // Fallback gracefully on malformed bestLineSan
+                  }
+                  return stepped.map((step, idx) => (
+                    <button
+                      key={`${step.san}-${idx}`}
+                      type="button"
+                      onClick={() => handleMovePillClick(step.san, step.fen)}
+                      className="rounded bg-elevated px-1.5 py-0.5 font-mono text-textPrimary hover:bg-accentPrimary/20 hover:text-white transition-colors"
+                    >
+                      {step.san}
+                    </button>
+                  ));
+                })()}
               </div>
               <CoachMarkdown
                 text={currentExplanation.text}
                 validationFen={currentExplanation.validationFen}
+                alternateFen={activePly.fenBefore}
                 onMoveClick={handleMovePillClick}
               />
             </div>

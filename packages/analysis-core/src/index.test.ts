@@ -183,6 +183,104 @@ describe('analysis-core', () => {
     ).toBe('mistake');
   });
 
+  it('classifies delayed forced mates longer than mate in 1 accurately for White and Black', () => {
+    // White had mate in 2, delayed to mate in 4 -> inaccuracy (never best)
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 22,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 2 },
+        evalAfter: { type: 'mate', value: 4 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+
+    // White had mate in 3, delayed to mate in 7 -> mistake
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 22,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 3 },
+        evalAfter: { type: 'mate', value: 7 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('mistake');
+
+    // White had mate in 3, non-best still mates in 3 -> excellent (never best)
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 22,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 3 },
+        evalAfter: { type: 'mate', value: 3 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('excellent');
+
+    // Black had mate in 2 (-2), delayed to mate in 4 (-4) -> inaccuracy
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 20,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -2 },
+        evalAfter: { type: 'mate', value: -4 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+
+    // Black had mate in 3 (-3), delayed to mate in 7 (-7) -> mistake
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 20,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -3 },
+        evalAfter: { type: 'mate', value: -7 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('mistake');
+
+    // Black had mate in 3 (-3), still mates in 3 (-3) -> excellent
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 20,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -3 },
+        evalAfter: { type: 'mate', value: -3 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('excellent');
+  });
+
   it('handles stalemate from winning and equal positions properly', () => {
     expect(
       classifyMove({

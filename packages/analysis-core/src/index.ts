@@ -137,12 +137,15 @@ export function classifyMove(params: {
       return afterDist >= beforeDist - 1 ? 'good' : 'inaccuracy';
     }
 
-    // Delaying an available forced mate (never classify a delayed mate-in-1 as 'best')
+    // Delaying an available forced mate (never classify a delayed forced mate as 'best')
     if (isMateForSide(evalBefore, side) && isMateForSide(evalAfter, side) && !params.isBestMove) {
       const beforeDist = Math.abs(evalBefore.value);
       const afterDist = Math.abs(evalAfter.value);
       if (beforeDist === 1 && !(evalAfter.type === 'mate' && evalAfter.isCheckmate)) {
         return afterDist > 2 ? 'mistake' : 'inaccuracy';
+      }
+      if (afterDist >= beforeDist + 4) {
+        return 'mistake';
       }
       if (afterDist > beforeDist + 1) {
         return 'inaccuracy';

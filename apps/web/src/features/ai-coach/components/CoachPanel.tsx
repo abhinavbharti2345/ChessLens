@@ -136,11 +136,13 @@ export function CoachPanel({
                   <div>
                     {parseAndValidateCoachMoves(msg.content, msg.validationFen ?? null).map(
                       (seg, i) =>
-                        seg.type === 'move' && msg.validationFen ? (
+                        seg.type === 'move' && (seg.fen ?? msg.validationFen) ? (
                           <button
                             key={i}
                             type="button"
-                            onClick={() => handleMovePillClick(seg.content, msg.validationFen!)}
+                            onClick={() =>
+                              handleMovePillClick(seg.content, seg.fen ?? msg.validationFen!)
+                            }
                             className="mx-0.5 inline-block rounded bg-accentPrimary/20 px-1 py-0.5 font-mono text-[11px] font-semibold text-accentPrimary hover:bg-accentPrimary/30"
                           >
                             {seg.content}

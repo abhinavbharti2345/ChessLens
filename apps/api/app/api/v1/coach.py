@@ -18,18 +18,29 @@ router = APIRouter(
 )
 
 
-MAX_HISTORY_CHARS = 6000
+MAX_TOTAL_INPUT_CHARS = 11_000
+MAX_HISTORY_CHARS = 6_000
 
 
 def trim_conversation_history(
-    turns: list[dict[str, str]], max_chars: int = MAX_HISTORY_CHARS
+    turns: list[dict[str, str]],
+    max_chars: int = MAX_HISTORY_CHARS,
+    *,
+    system_prompt: str = "",
+    user_prompt: str = "",
+    max_total_chars: int = MAX_TOTAL_INPUT_CHARS,
 ) -> list[dict[str, str]]:
-    """Keep the most recent turns that fit within the character budget for num_ctx=4096."""
+    """Keep the most recent turns within budget while always reserving room for system + engine facts."""
+    reserved = len(system_prompt) + len(user_prompt)
+    available_budget = min(max_chars, max(0, max_total_chars - reserved))
+    if available_budget <= 0:
+        return []
+
     kept: list[dict[str, str]] = []
     used = 0
     for turn in reversed(turns):
         cost = len(turn.get("content", ""))
-        if kept and used + cost > max_chars:
+        if used + cost > available_budget:
             break
         kept.append(turn)
         used += cost
@@ -45,15 +56,17 @@ async def stream_coach(request: CoachPromptRequest) -> StreamingResponse:
         timeout=settings.request_timeout_seconds,
     )
     system_prompt = build_coach_system_prompt(request.skill_level, request.mode)
-    history = trim_conversation_history(
-        [turn.model_dump() for turn in request.conversation_history]
-    )
     user_prompt = json.dumps(
         {
             "mode": request.mode,
             "user_message": request.user_message,
             "move_context": request.move_context,
         }
+    )
+    history = trim_conversation_history(
+        [turn.model_dump() for turn in request.conversation_history],
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
     )
 
     async def event_stream() -> AsyncIterator[str]:

@@ -7,7 +7,10 @@ import type {
 } from '@chesslens/shared-types';
 import { COACH_PROMPTS, buildCoachSystemPrompt } from '@chesslens/shared-config';
 import { APP_ENV } from '@/config/env';
-import { serializeMoveContextForLlm } from '@/features/ai-coach/services/coachContextLabels';
+import {
+  serializeMoveContextForLlm,
+  trimCoachConversationHistory,
+} from '@/features/ai-coach/services/coachContextLabels';
 
 export class OllamaDirectProvider implements AIProvider {
   readonly id = 'ollama-direct';
@@ -56,17 +59,20 @@ export class OllamaDirectProvider implements AIProvider {
     signal?: AbortSignal
   ): Promise<AIStreamResult> {
     const start = performance.now();
+    const systemPrompt = buildCoachSystemPrompt(request.skillLevel, request.mode);
+    const userPrompt = JSON.stringify({
+      mode: request.mode,
+      userMessage: request.userMessage,
+      moveContext: serializeMoveContextForLlm(request.moveContext),
+    });
+    const trimmedHistory = trimCoachConversationHistory(request.conversationHistory, {
+      systemPrompt,
+      userPrompt,
+    });
     const messages = [
-      { role: 'system', content: buildCoachSystemPrompt(request.skillLevel, request.mode) },
-      ...(request.conversationHistory ?? []),
-      {
-        role: 'user',
-        content: JSON.stringify({
-          mode: request.mode,
-          userMessage: request.userMessage,
-          moveContext: serializeMoveContextForLlm(request.moveContext),
-        }),
-      },
+      { role: 'system', content: systemPrompt },
+      ...trimmedHistory,
+      { role: 'user', content: userPrompt },
     ];
 
     const res = await fetch(`${this.baseUrl}/api/chat`, {
