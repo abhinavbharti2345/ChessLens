@@ -73,6 +73,7 @@ export function EvaluationGraph({ plies, currentPly, onSelectPly }: EvaluationGr
             <Area
               type="monotone"
               dataKey="evalClamped"
+              baseValue={0}
               stroke="#38bdf8"
               strokeWidth={1.5}
               fill="#38bdf8"

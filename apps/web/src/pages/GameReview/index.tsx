@@ -545,6 +545,8 @@ export function GameReviewPage() {
                     blackAccuracy={blackAccuracy}
                     whiteEPR={whiteEPR}
                     blackEPR={blackEPR}
+                    whiteOpponentRated={game.blackElo !== undefined}
+                    blackOpponentRated={game.whiteElo !== undefined}
                     plies={analyzedPlies}
                   />
 

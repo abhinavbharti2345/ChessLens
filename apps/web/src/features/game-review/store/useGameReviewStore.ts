@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Chess } from 'chess.js';
 import {
   analyzePly,
   computeEstimatedPerformanceRating,
@@ -7,6 +8,7 @@ import {
 import {
   getLegalMoveCount,
   identifyOpening,
+  normalizeFen,
   parsePgnGame,
 } from '@chesslens/chess-core';
 import {
@@ -53,11 +55,25 @@ function disposeActiveAdapters() {
   activeAdapters = [];
 }
 
-function computeSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
-  const whiteAccs = plies.filter((p) => p.side === 'w').map((p) => p.accuracy);
-  const blackAccs = plies.filter((p) => p.side === 'b').map((p) => p.accuracy);
-  const whiteAccuracy = computeGameAccuracy(whiteAccs);
-  const blackAccuracy = computeGameAccuracy(blackAccs);
+export function computeReviewSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
+  const isEvaluated = (p: AnalyzedPly) =>
+    p.classification !== 'book' && p.classification !== 'forced';
+
+  const whiteAll = plies.filter((p) => p.side === 'w').map((p) => p.accuracy);
+  const blackAll = plies.filter((p) => p.side === 'b').map((p) => p.accuracy);
+  const whiteEvaluated = plies
+    .filter((p) => p.side === 'w' && isEvaluated(p))
+    .map((p) => p.accuracy);
+  const blackEvaluated = plies
+    .filter((p) => p.side === 'b' && isEvaluated(p))
+    .map((p) => p.accuracy);
+
+  const whiteAccuracy = computeGameAccuracy(
+    whiteEvaluated.length > 0 ? whiteEvaluated : whiteAll
+  );
+  const blackAccuracy = computeGameAccuracy(
+    blackEvaluated.length > 0 ? blackEvaluated : blackAll
+  );
   const whiteEPR = computeEstimatedPerformanceRating({
     opponentElo: game.blackElo,
     result: game.result,
@@ -71,6 +87,38 @@ function computeSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
     gameAccuracy: blackAccuracy,
   });
   return { whiteAccuracy, blackAccuracy, whiteEPR, blackEPR };
+}
+
+export function resolveFallbackEvalAfter(params: {
+  evalsByPly: Map<number, EvalResult>;
+  ply: number;
+  san: string;
+  fenAfter: string;
+  legalMoveCount: number;
+  evalBefore: EvalResult;
+  neutralEval: (fen: string) => EvalResult;
+}): EvalResult {
+  const { evalsByPly, ply, san, fenAfter, legalMoveCount, evalBefore, neutralEval } = params;
+  const searched = evalsByPly.get(ply);
+  if (searched) return searched;
+
+  if (legalMoveCount === 1 && !san.endsWith('#')) {
+    let isDrawAfter = false;
+    try {
+      const afterChess = new Chess(fenAfter);
+      isDrawAfter = afterChess.isStalemate() || afterChess.isDraw();
+    } catch {
+      isDrawAfter = false;
+    }
+    return isDrawAfter
+      ? neutralEval(fenAfter)
+      : {
+          ...evalBefore,
+          fen: fenAfter,
+          normalizedFen: normalizeFen(fenAfter),
+        };
+  }
+  return neutralEval(fenAfter);
 }
 
 export const useGameReviewStore = create<GameReviewState>((set) => ({
@@ -278,7 +326,15 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         const legalCount = legalCounts[i]!;
         const isBook = move.ply <= bookPlies;
         const evalBefore = evalsByPly.get(move.ply - 1) ?? neutralEval(move.fenBefore);
-        const evalAfter = evalsByPly.get(move.ply) ?? neutralEval(move.fenAfter);
+        const evalAfter = resolveFallbackEvalAfter({
+          evalsByPly,
+          ply: move.ply,
+          san: move.san,
+          fenAfter: move.fenAfter,
+          legalMoveCount: legalCount,
+          evalBefore,
+          neutralEval,
+        });
 
         plies.push(
           analyzePly({
@@ -291,7 +347,7 @@ export const useGameReviewStore = create<GameReviewState>((set) => ({
         );
       }
 
-      const finalStats = computeSummaryStats(plies, game);
+      const finalStats = computeReviewSummaryStats(plies, game);
       set({
         analyzedPlies: plies,
         progress: 100,

@@ -1,7 +1,7 @@
 import { ANALYSIS_THRESHOLDS } from '@chesslens/shared-config';
 import {
+  detectMaterialSacrifice,
   detectTacticalPatterns,
-  getMaterialBalance,
   type ParsedMove,
 } from '@chesslens/chess-core';
 import type {
@@ -60,7 +60,8 @@ export function computeMoveAccuracy(winProbLoss: number): number {
 }
 
 /**
- * Volatility-weighted arithmetic/harmonic blend for overall Game Accuracy [0, 100].
+ * Arithmetic and harmonic mean blend for overall Game Accuracy in [0, 100].
+ * (Floors individual move accuracies at 1.0 in the harmonic term to avoid collapse.)
  */
 export function computeGameAccuracy(moveAccuracies: number[]): number {
   if (moveAccuracies.length === 0) return 100;
@@ -134,7 +135,7 @@ export function classifyMove(params: {
       if (params.isBestMove) return 'best';
       const beforeDist = Math.abs(evalBefore.value);
       const afterDist = Math.abs(evalAfter.value);
-      return afterDist >= beforeDist - 1 ? 'good' : 'inaccuracy';
+      return afterDist >= beforeDist ? 'good' : 'inaccuracy';
     }
 
     // Delaying an available forced mate (never classify a delayed forced mate as 'best')
@@ -144,10 +145,13 @@ export function classifyMove(params: {
       if (beforeDist === 1 && !(evalAfter.type === 'mate' && evalAfter.isCheckmate)) {
         return afterDist > 2 ? 'mistake' : 'inaccuracy';
       }
+      if (beforeDist > 1 && afterDist < beforeDist - 1) {
+        return 'best';
+      }
       if (afterDist >= beforeDist + 4) {
         return 'mistake';
       }
-      if (afterDist > beforeDist + 1) {
+      if (afterDist > beforeDist) {
         return 'inaccuracy';
       }
       return 'excellent';
@@ -192,6 +196,21 @@ export function classifyMove(params: {
   return 'blunder';
 }
 
+/**
+ * Detects whether a move genuinely sacrifices material by checking either:
+ * 1. Opponent's best PV capture sequence in `evalAfter` yields a net material loss >= 150 cp, or
+ * 2. The move leaves/exposes a non-pawn piece (N/B/R/Q) statically en prise.
+ */
+export function isMaterialSacrifice(move: ParsedMove, evalAfter: EvalResult): boolean {
+  return detectMaterialSacrifice({
+    fenBefore: move.fenBefore,
+    fenAfter: move.fenAfter,
+    side: move.side,
+    moveTo: move.to,
+    pvUci: evalAfter.lines[0]?.pvUci,
+  });
+}
+
 export function analyzePly(params: {
   move: ParsedMove;
   evalBefore: EvalResult;
@@ -221,11 +240,7 @@ export function analyzePly(params: {
     ? Math.max(0, winProbBefore - scoreToSideWinProbability(pv2Score, move.side))
     : 0;
 
-  const matBefore = getMaterialBalance(move.fenBefore);
-  const matAfter = getMaterialBalance(move.fenAfter);
-  const sideMatDelta =
-    move.side === 'w' ? matAfter.diff - matBefore.diff : -(matAfter.diff - matBefore.diff);
-  const isSacrifice = sideMatDelta <= -100;
+  const isSacrifice = isMaterialSacrifice(move, evalAfter);
 
   const isBestMove = move.uci === evalBefore.bestMoveUci;
 

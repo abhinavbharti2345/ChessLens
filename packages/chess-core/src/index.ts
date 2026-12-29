@@ -344,3 +344,107 @@ export function parsePgnMoves(pgn: string): { initialFen: string; moves: ParsedM
   const { initialFen, moves } = parsePgnGame(pgn);
   return { initialFen, moves };
 }
+
+function sideMaterialScore(fen: string, side: Side): number {
+  const bal = getMaterialBalance(fen);
+  return side === 'w' ? bal.diff : -bal.diff;
+}
+
+function worstStaticCaptureDeltaOnSquare(
+  fen: string,
+  defenderSide: Side,
+  targetSquare: Square,
+  baseMaterial: number
+): number {
+  const board = new Chess(fen);
+  let worstDelta = 0;
+  for (const m of board.moves({ verbose: true })) {
+    if (m.to !== targetSquare || !m.captured) continue;
+    if ((PIECE_VALUES[m.captured] ?? 0) < 300) continue;
+
+    const afterCap = new Chess(fen);
+    afterCap.move({ from: m.from, to: m.to, promotion: m.promotion });
+    const recaps = afterCap
+      .moves({ verbose: true })
+      .filter((r) => r.to === targetSquare && (r.isCapture() || r.isEnPassant()));
+    const bestRecapGain = recaps.length > 0 ? (PIECE_VALUES[m.piece] ?? 0) : 0;
+    const netDelta = sideMaterialScore(afterCap.fen(), defenderSide) + bestRecapGain - baseMaterial;
+    if (netDelta < worstDelta) {
+      worstDelta = netDelta;
+    }
+  }
+  return worstDelta;
+}
+
+/**
+ * Checks whether moving `fenBefore -> fenAfter` offers or sacrifices >= 100 cp on `moveTo`,
+ * >= 150 cp newly exposed non-pawn material, or >= 150 cp net material along `pvUci`.
+ */
+export function detectMaterialSacrifice(params: {
+  fenBefore: string;
+  fenAfter: string;
+  side: Side;
+  moveTo: Square;
+  pvUci?: string[];
+}): boolean {
+  const { fenBefore, fenAfter, side, moveTo, pvUci } = params;
+  try {
+    const baseMaterial = sideMaterialScore(fenBefore, side);
+
+    if (pvUci && pvUci.length > 0) {
+      const sim = new Chess(fenAfter);
+      let sawOppPieceCapture = false;
+      for (let i = 0; i < Math.min(pvUci.length, 4); i++) {
+        const uci = pvUci[i];
+        if (!uci || uci.length < 4) break;
+        const played = sim.move({
+          from: uci.slice(0, 2) as Square,
+          to: uci.slice(2, 4) as Square,
+          promotion: uci[4] as 'q' | 'r' | 'b' | 'n' | undefined,
+        });
+        if (!played || (!played.isCapture() && !played.isEnPassant())) break;
+        if (i === 0 && (PIECE_VALUES[played.captured ?? 'p'] ?? 0) >= 300) {
+          sawOppPieceCapture = true;
+        }
+      }
+      if (sawOppPieceCapture && sideMaterialScore(sim.fen(), side) - baseMaterial <= -150) {
+        return true;
+      }
+    }
+
+    const afterBoard = new Chess(fenAfter);
+    const candidateSquares = new Set<Square>();
+    for (const m of afterBoard.moves({ verbose: true })) {
+      if (m.captured && (PIECE_VALUES[m.captured] ?? 0) >= 300) {
+        candidateSquares.add(m.to);
+      }
+    }
+    if (candidateSquares.size === 0) return false;
+
+    const fenParts = fenBefore.split(' ');
+    fenParts[1] = side === 'w' ? 'b' : 'w';
+    fenParts[3] = '-';
+    const oppBeforeFen = fenParts.join(' ');
+
+    for (const sq of candidateSquares) {
+      const afterDelta = worstStaticCaptureDeltaOnSquare(fenAfter, side, sq, baseMaterial);
+      if (sq === moveTo && afterDelta <= -100) {
+        return true;
+      }
+      if (afterDelta <= -150) {
+        let beforeDelta = 0;
+        try {
+          beforeDelta = worstStaticCaptureDeltaOnSquare(oppBeforeFen, side, sq, baseMaterial);
+        } catch {
+          beforeDelta = 0;
+        }
+        if (afterDelta < beforeDelta - 50) {
+          return true;
+        }
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}

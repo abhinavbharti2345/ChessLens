@@ -34,6 +34,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[UI_UX_GUIDELINES]] | Original dark visual identity, design tokens, wireframes, responsive layouts, and accessibility |
 | [[CHESS_ENGINE]] | Stockfish WASM/native integration, 4 performance presets, hardware detection, and COOP/COEP headers |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
+| [[ANALYSIS_ACCURACY_AUDIT]] | Phase 5A independent accuracy, classification, EPR, and Stockfish reference benchmark audit |
 | [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
 | [[AI_COACH_BENCHMARK]] | Phase 4 local Ollama benchmark (`qwen3:8b` vs `qwen3.5:9b`), accuracy, latency, and hardware metrics |
 | [[DATA_STORAGE]] | Local-first IndexedDB + Dexie.js schema, caching, LRU eviction, and backup/export |

@@ -1,3 +1,4 @@
+import { parsePgnGame } from '@chesslens/chess-core';
 import { describe, expect, it } from 'vitest';
 import {
   analyzePly,
@@ -5,6 +6,7 @@ import {
   computeEstimatedPerformanceRating,
   computeGameAccuracy,
   computeMoveAccuracy,
+  isMaterialSacrifice,
   scoreToWhiteWinProbability,
 } from './index';
 
@@ -311,5 +313,145 @@ describe('analysis-core', () => {
         winProbAfter: 50,
       })
     ).toBe('best');
+  });
+
+  it('catches mate-in-2 delayed to mate-in-3 and shorter forced mate defense', () => {
+    // M2 delayed by 1 extra move -> mate +3 after move (total M4) is inaccuracy, not excellent
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 20,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 2 },
+        evalAfter: { type: 'mate', value: 3 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+
+    // Defending against M2 and allowing immediate M1 (-2 -> -1) is inaccuracy, not good
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 10,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -2 },
+        evalAfter: { type: 'mate', value: -1 },
+        winProbBefore: 0,
+        winProbAfter: 0,
+      })
+    ).toBe('inaccuracy');
+  });
+
+  it('detects genuine material sacrifices for brilliant moves without flagging equal trades', () => {
+    const morphy = parsePgnGame(
+      '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5'
+    );
+    const sacMove = morphy.moves[morphy.moves.length - 1]!;
+    expect(sacMove.san).toBe('Nxb5');
+
+    const res = analyzePly({
+      move: sacMove,
+      evalBefore: {
+        fen: sacMove.fenBefore,
+        normalizedFen: sacMove.fenBefore,
+        depth: 18,
+        lines: [
+          {
+            multipv: 1,
+            depth: 18,
+            score: { type: 'cp', value: 420 },
+            pvUci: ['c3b5'],
+            pvSan: ['Nxb5'],
+            nodes: 100,
+            nps: 1000,
+          },
+          {
+            multipv: 2,
+            depth: 18,
+            score: { type: 'cp', value: 260 },
+            pvUci: ['c4d3'],
+            pvSan: ['Bd3'],
+            nodes: 100,
+            nps: 1000,
+          },
+        ],
+        bestMoveUci: 'c3b5',
+        bestMoveSan: 'Nxb5',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      evalAfter: {
+        fen: sacMove.fenAfter,
+        normalizedFen: sacMove.fenAfter,
+        depth: 18,
+        lines: [
+          {
+            multipv: 1,
+            depth: 18,
+            score: { type: 'cp', value: 450 },
+            pvUci: ['c6b5', 'c4b5'],
+            pvSan: ['cxb5', 'Bxb5+'],
+            nodes: 100,
+            nps: 1000,
+          },
+        ],
+        bestMoveUci: 'c6b5',
+        bestMoveSan: 'cxb5',
+        timestamp: 0,
+        source: 'wasm-st',
+      },
+      isBook: false,
+      legalMoveCount: 35,
+    });
+    expect(res.classification).toBe('brilliant');
+
+    // Equal exchange trade (1.e4 d5 2.exd5) where opponent recaptures Qxd5 cleanly is NOT a sacrifice
+    const eqGame = parsePgnGame('1. e4 d5 2. exd5');
+    const eqMove = eqGame.moves[eqGame.moves.length - 1]!;
+    expect(
+      isMaterialSacrifice(eqMove, {
+        fen: eqMove.fenAfter,
+        normalizedFen: eqMove.fenAfter,
+        depth: 18,
+        lines: [
+          {
+            multipv: 1,
+            depth: 18,
+            score: { type: 'cp', value: 20 },
+            pvUci: ['d8d5', 'b1c3'],
+            pvSan: ['Qxd5', 'Nc3'],
+            nodes: 100,
+            nps: 1000,
+          },
+        ],
+        bestMoveUci: 'd8d5',
+        bestMoveSan: 'Qxd5',
+        timestamp: 0,
+        source: 'wasm-st',
+      })
+    ).toBe(false);
+  });
+
+  it('maintains White/Black symmetry for identical relative evaluations', () => {
+    const wScore = { type: 'cp' as const, value: 180 };
+    const bScore = { type: 'cp' as const, value: -180 };
+    const wAfter = { type: 'cp' as const, value: 80 };
+    const bAfter = { type: 'cp' as const, value: -80 };
+
+    const wWinBefore = scoreToWhiteWinProbability(wScore);
+    const bWinBefore = 100 - scoreToWhiteWinProbability(bScore);
+    expect(wWinBefore).toBeCloseTo(bWinBefore, 6);
+
+    const wLoss = wWinBefore - scoreToWhiteWinProbability(wAfter);
+    const bLoss = bWinBefore - (100 - scoreToWhiteWinProbability(bAfter));
+    expect(wLoss).toBeCloseTo(bLoss, 6);
+    expect(computeMoveAccuracy(wLoss)).toBeCloseTo(computeMoveAccuracy(bLoss), 6);
   });
 });

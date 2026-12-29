@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 import { normalizeFen, uciListToSan } from '@chesslens/chess-core';
 import {
   buildGoCommand,
@@ -172,24 +173,66 @@ export class StockfishWasmAdapter implements IEngineAdapter {
           return;
         }
 
-        const bestMoveUci = parseBestMoveLine(line);
-        if (bestMoveUci) {
+        if (line.startsWith('bestmove ')) {
+          const parsedBest = parseBestMoveLine(line);
           settled = true;
           cleanup();
           const lines = buildSortedLines();
-          const bestMoveSan =
-            lines[0]?.pvSan[0] ?? uciListToSan(fen, [bestMoveUci])[0] ?? bestMoveUci;
+          if (parsedBest) {
+            const bestMoveSan =
+              lines[0]?.pvSan[0] ?? uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
 
-          resolve({
-            fen,
-            normalizedFen: normalizeFen(fen),
-            depth: lines[0]?.depth ?? options.depth,
-            lines,
-            bestMoveUci,
-            bestMoveSan,
-            timestamp: Date.now(),
-            source: this.variant,
-          });
+            resolve({
+              fen,
+              normalizedFen: normalizeFen(fen),
+              depth: lines[0]?.depth ?? options.depth,
+              lines,
+              bestMoveUci: parsedBest,
+              bestMoveSan,
+              timestamp: Date.now(),
+              source: this.variant,
+            });
+          } else {
+            // Terminal checkmate or stalemate emits `bestmove (none)` with no PV
+            let terminalScore: PrincipalVariation['score'] = { type: 'cp', value: 0 };
+            try {
+              const chess = new Chess(fen);
+              if (chess.isCheckmate()) {
+                terminalScore = {
+                  type: 'mate',
+                  value: sideToMove === 'w' ? -1 : 1,
+                  isCheckmate: true,
+                };
+              }
+            } catch {
+              // Keep neutral draw fallback if FEN is malformed
+            }
+            const terminalLines: PrincipalVariation[] =
+              lines.length > 0
+                ? lines
+                : [
+                    {
+                      multipv: 1,
+                      depth: 0,
+                      score: terminalScore,
+                      pvUci: [],
+                      pvSan: [],
+                      nodes: 0,
+                      nps: 0,
+                    },
+                  ];
+
+            resolve({
+              fen,
+              normalizedFen: normalizeFen(fen),
+              depth: 0,
+              lines: terminalLines,
+              bestMoveUci: '',
+              bestMoveSan: '',
+              timestamp: Date.now(),
+              source: this.variant,
+            });
+          }
         }
       };
 
