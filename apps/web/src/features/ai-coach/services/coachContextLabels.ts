@@ -1,3 +1,4 @@
+import { Chess, type PieceSymbol } from 'chess.js';
 import type {
   AnalyzedPly,
   CoachMoveContext,
@@ -5,6 +6,15 @@ import type {
   PrincipalVariation,
   Side,
 } from '@chesslens/shared-types';
+
+const PIECE_NAMES: Record<PieceSymbol, string> = {
+  p: 'pawn',
+  n: 'knight',
+  b: 'bishop',
+  r: 'rook',
+  q: 'queen',
+  k: 'king',
+};
 
 /**
  * Format a White-perspective EngineScore into explicit plain-word text
@@ -46,16 +56,56 @@ export function formatContinuationType(
 export function describePlayedMove(
   san: string,
   moveNumber: number,
-  side: Side
-): { isCapture: boolean; isCheck: boolean; summary: string } {
-  const isCapture = san.includes('x');
+  side: Side,
+  fenBefore?: string,
+  uci?: string
+): {
+  isCapture: boolean;
+  isCheck: boolean;
+  movedPiece?: string;
+  capturedPiece?: string;
+  summary: string;
+} {
+  let isCapture = san.includes('x');
   const isCheck = san.includes('+') || san.includes('#');
   const prefix = `${moveNumber}${side === 'w' ? '.' : '...'}`;
-  const captureText = isCapture ? 'capture' : 'not a capture';
+
+  let movedPiece: string | undefined;
+  let capturedPiece: string | undefined;
+
+  if (fenBefore) {
+    try {
+      const board = new Chess(fenBefore);
+      const from = uci && uci.length >= 4 ? uci.slice(0, 2) : undefined;
+      const to = uci && uci.length >= 4 ? uci.slice(2, 4) : undefined;
+      const promotion = uci && uci.length >= 5 ? uci[4] : undefined;
+      const move = from && to ? board.move({ from, to, promotion }) : board.move(san);
+      if (move) {
+        const moverLabel = move.color === 'w' ? 'White' : 'Black';
+        const oppLabel = move.color === 'w' ? 'Black' : 'White';
+        movedPiece = `${moverLabel} ${PIECE_NAMES[move.piece]}`;
+        if (move.captured) {
+          isCapture = true;
+          const capSquare = move.flags.includes('e') ? `${move.to[0]}${move.from[1]}` : move.to;
+          capturedPiece = `${oppLabel} ${PIECE_NAMES[move.captured]} on ${capSquare}`;
+        }
+      }
+    } catch {
+      // Fallback safely to SAN-only flags if fenBefore is unavailable or malformed
+    }
+  }
+
+  const captureText = capturedPiece
+    ? `captures ${capturedPiece}`
+    : isCapture
+      ? 'capture'
+      : 'not a capture';
   const checkText = isCheck ? 'check' : 'not a check';
   return {
     isCapture,
     isCheck,
+    ...(movedPiece ? { movedPiece } : {}),
+    ...(capturedPiece ? { capturedPiece } : {}),
     summary: `${prefix} ${san} (${captureText}, ${checkText})`,
   };
 }
@@ -100,10 +150,12 @@ export function buildCoachMoveContext(params: {
   ply: AnalyzedPly;
   recentHistorySan: string[];
   principalVariations: PrincipalVariation[];
+  alternativeLinesBefore?: PrincipalVariation[];
   bestLine?: string[];
   opening?: { eco: string; name: string } | null;
 }): CoachMoveContext {
-  const { ply, recentHistorySan, principalVariations, bestLine, opening } = params;
+  const { ply, recentHistorySan, principalVariations, alternativeLinesBefore, bestLine, opening } =
+    params;
   const movingSide = ply.side === 'w' ? 'White' : 'Black';
   const opponentSide = ply.side === 'w' ? 'Black' : 'White';
   const afterSide = ply.side === 'w' ? 'b' : 'w';
@@ -118,7 +170,7 @@ export function buildCoachMoveContext(params: {
           ? [ply.bestMoveSan]
           : [];
 
-  const played = describePlayedMove(ply.san, ply.moveNumber, ply.side);
+  const played = describePlayedMove(ply.san, ply.moveNumber, ply.side, ply.fenBefore, ply.uci);
 
   return {
     fenBefore: ply.fenBefore,
@@ -131,12 +183,29 @@ export function buildCoachMoveContext(params: {
     playerMoveSan: ply.san,
     playerMoveUci: ply.uci,
     playedMoveSummary: played.summary,
+    ...(played.movedPiece ? { movedPiece: played.movedPiece } : {}),
+    ...(played.capturedPiece ? { capturedPiece: played.capturedPiece } : {}),
     isCapture: played.isCapture,
     isCheck: played.isCheck,
     bestMoveSan: ply.bestMoveSan,
     bestMoveUci: ply.bestMoveUci,
     bestLine: resolvedBestLine,
     bestLineNumbered: formatNumberedSanLine(resolvedBestLine, ply.moveNumber, ply.side),
+    ...(alternativeLinesBefore && alternativeLinesBefore.length > 0
+      ? {
+          alternativeLinesBefore: alternativeLinesBefore.slice(0, 3).map((pv) => {
+            const pvMoves = pv.pvSan.slice(0, 6);
+            return {
+              multipv: pv.multipv,
+              score: pv.score,
+              scoreText: formatCoachEvalText(pv.score),
+              continuationType: formatContinuationType(pv.score),
+              pvSan: pvMoves,
+              pvNumbered: formatNumberedSanLine(pvMoves, ply.moveNumber, ply.side),
+            };
+          }),
+        }
+      : {}),
     classification: ply.classification,
     evalBefore: ply.evalBefore,
     evalAfter: ply.evalAfter,
@@ -179,11 +248,23 @@ export function serializeMoveContextForLlm(
     opponentSide: ctx.opponentSide,
     playedMoveSummary: ctx.playedMoveSummary,
     playerMoveSan: ctx.playerMoveSan,
+    ...(ctx.movedPiece ? { movedPiece: ctx.movedPiece } : {}),
+    ...(ctx.capturedPiece ? { capturedPiece: ctx.capturedPiece } : {}),
     isCapture: ctx.isCapture,
     isCheck: ctx.isCheck,
     classification: ctx.classification,
     bestMoveSan: ctx.bestMoveSan,
     bestLineNumbered: ctx.bestLineNumbered,
+    ...(ctx.alternativeLinesBefore
+      ? {
+          alternativeLinesBefore: ctx.alternativeLinesBefore.map((pv) => ({
+            multipv: pv.multipv,
+            scoreText: pv.scoreText,
+            continuationType: pv.continuationType,
+            pvNumbered: pv.pvNumbered,
+          })),
+        }
+      : {}),
     evalBeforeText: ctx.evalBeforeText,
     evalAfterText: ctx.evalAfterText,
     winChanceSummary: ctx.winChanceSummary,

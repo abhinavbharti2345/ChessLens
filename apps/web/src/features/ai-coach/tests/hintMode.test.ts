@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EvalResult } from '@chesslens/shared-types';
+import type { CoachMoveContext, EvalResult } from '@chesslens/shared-types';
 import { CoachOrchestrator } from '../services/coachOrchestrator';
 import { useCoachStore } from '../store/useCoachStore';
 
@@ -98,5 +98,65 @@ describe('Hint Mode (useCoachStore)', () => {
     });
 
     expect(useCoachStore.getState().activeHintExplanation).toBeNull();
+  });
+
+  it('aligns Hint Level 4 principalVariations strictly to fenAfter and puts fenBefore candidates in alternativeLinesBefore', async () => {
+    const startAfterE4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+    const multiEval: EvalResult = {
+      fen: startAfterE4E5,
+      normalizedFen: startAfterE4E5,
+      depth: 18,
+      bestMoveUci: 'g1f3',
+      bestMoveSan: 'Nf3',
+      timestamp: 0,
+      source: 'wasm-st',
+      lines: [
+        {
+          multipv: 1,
+          depth: 18,
+          nodes: 2000,
+          nps: 80000,
+          score: { type: 'cp', value: 28 },
+          pvUci: ['g1f3', 'b8c6', 'f1b5'],
+          pvSan: ['Nf3', 'Nc6', 'Bb5'],
+        },
+        {
+          multipv: 2,
+          depth: 18,
+          nodes: 2000,
+          nps: 80000,
+          score: { type: 'cp', value: 22 },
+          pvUci: ['f1c4', 'g8f6'],
+          pvSan: ['Bc4', 'Nf6'],
+        },
+      ],
+    };
+
+    let capturedCtx: CoachMoveContext | undefined;
+    vi.spyOn(CoachOrchestrator.prototype, 'streamWithFallback').mockImplementation(
+      async (req, onChunk) => {
+        capturedCtx = req.moveContext;
+        onChunk({ text: 'Nf3 develops with tempo.' });
+        return {
+          fullText: 'Nf3 develops with tempo.',
+          model: 'qwen3:8b',
+          durationMs: 25,
+          isFallback: false,
+        };
+      }
+    );
+
+    await useCoachStore.getState().explainHintMove({
+      fen: startAfterE4E5,
+      evalResult: multiEval,
+      isStillCurrent: () => true,
+    });
+
+    expect(capturedCtx?.bestLineNumbered).toBe('2. Nf3 Nc6 3. Bb5');
+    // Post-bestMove continuation must start on opponent turn (2... Nc6), NOT reverse turn dots onto 2. Nf3
+    expect(capturedCtx?.principalVariations[0]?.pvSan).toEqual(['Nc6', 'Bb5']);
+    expect(capturedCtx?.principalVariations[0]?.pvNumbered).toBe('2... Nc6 3. Bb5');
+    // Alternative lines from fenBefore live in alternativeLinesBefore with White's dot (2. Bc4)
+    expect(capturedCtx?.alternativeLinesBefore?.[0]?.pvNumbered).toBe('2. Bc4 Nf6');
   });
 });

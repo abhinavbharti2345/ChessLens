@@ -104,4 +104,87 @@ describe('coachContextLabels', () => {
     expect(llmPayload?.evalAfter).toBeUndefined();
     expect(llmPayload?.evalBeforeText).toBe('White is slightly better (+0.20)');
   });
+
+  it('deterministically identifies moved piece, captured piece type and color (including en passant), and before vs after alternatives', () => {
+    // Fried Liver: 6... Kxf7 captures White knight on f7 (never pawn/king confusion)
+    const friedLiverAfter = 'r1bqkb1r/ppp2kpp/2n5/3np3/2B5/8/PPPP1PPP/RNBQK2R w KQ - 0 7';
+    const friedLiverBefore = 'r1bqkb1r/ppp2Npp/2n5/3np3/2B5/8/PPPP1PPP/RNBQK2R b KQ - 0 6';
+    const capturedDesc = describePlayedMove('Kxf7', 6, 'b', friedLiverBefore, 'e8f7');
+    expect(capturedDesc).toEqual({
+      isCapture: true,
+      isCheck: false,
+      movedPiece: 'Black king',
+      capturedPiece: 'White knight on f7',
+      summary: '6... Kxf7 (captures White knight on f7, not a check)',
+    });
+
+    // En passant: 5. exf6 e.p. after 1.e4 d5 2.e5 f5 (e5 pawn captures f5 pawn on f6)
+    const epFenBefore = 'rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3';
+    const epDesc = describePlayedMove('exf6', 3, 'w', epFenBefore, 'e5f6');
+    expect(epDesc.movedPiece).toBe('White pawn');
+    expect(epDesc.capturedPiece).toBe('Black pawn on f5');
+    expect(epDesc.summary).toBe('3. exf6 (captures Black pawn on f5, not a check)');
+
+    // Perspective consistency: White-perspective scores converted accurately to Black's winChanceSummary + fenBefore vs fenAfter PVs
+    const ply: AnalyzedPly = {
+      ply: 12,
+      moveNumber: 6,
+      side: 'b',
+      san: 'Kxf7',
+      uci: 'e8f7',
+      fenBefore: friedLiverBefore,
+      fenAfter: friedLiverAfter,
+      evalBefore: { type: 'cp', value: 110 }, // +1.10 White better
+      evalAfter: { type: 'cp', value: 95 },   // +0.95 White better
+      winProbBefore: 41.2,
+      winProbAfter: 42.3,
+      winProbLoss: 0,
+      centipawnLoss: 0,
+      accuracy: 98,
+      classification: 'great',
+      bestMoveUci: 'e8f7',
+      bestMoveSan: 'Kxf7',
+      bestLineSan: ['Kxf7', 'Qf3+', 'Ke6'],
+      tacticalPatterns: [],
+    };
+    const ctx = buildCoachMoveContext({
+      ply,
+      recentHistorySan: ['Nxf7'],
+      principalVariations: [
+        {
+          multipv: 1,
+          depth: 18,
+          nodes: 5000,
+          nps: 100000,
+          score: { type: 'cp', value: 95 },
+          pvUci: ['d1f3', 'f7e6'],
+          pvSan: ['Qf3+', 'Ke6'],
+        },
+      ],
+      alternativeLinesBefore: [
+        {
+          multipv: 2,
+          depth: 18,
+          nodes: 5000,
+          nps: 100000,
+          score: { type: 'cp', value: 420 },
+          pvUci: ['d8e7', 'd1h5'],
+          pvSan: ['Qe7', 'Qh5+'],
+        },
+      ],
+    });
+
+    expect(ctx.movedPiece).toBe('Black king');
+    expect(ctx.capturedPiece).toBe('White knight on f7');
+    expect(ctx.evalBeforeText).toBe('White is clearly better (+1.10)');
+    expect(ctx.winChanceSummary).toBe("Black's win chance: 41.2% -> 42.3%");
+    expect(ctx.bestLineNumbered).toBe('6... Kxf7 7. Qf3+ Ke6');
+    expect(ctx.principalVariations[0]?.pvNumbered).toBe('7. Qf3+ Ke6');
+    expect(ctx.alternativeLinesBefore?.[0]?.pvNumbered).toBe('6... Qe7 7. Qh5+');
+
+    const serialized = serializeMoveContextForLlm(ctx);
+    expect(serialized?.capturedPiece).toBe('White knight on f7');
+    expect(serialized?.movedPiece).toBe('Black king');
+    expect(Array.isArray(serialized?.alternativeLinesBefore)).toBe(true);
+  });
 });

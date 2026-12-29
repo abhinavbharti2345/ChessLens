@@ -620,11 +620,25 @@ Key turning points: ${turningPoints.join('; ')}`;
       legalMoveCount,
     });
 
+    const topLine = evalResult.lines[0];
+    const postBestLines: PrincipalVariation[] =
+      topLine && topLine.pvSan.length > 1 && topLine.pvUci[0] === uci
+        ? [
+            {
+              ...topLine,
+              pvUci: topLine.pvUci.slice(1),
+              pvSan: topLine.pvSan.slice(1),
+            },
+          ]
+        : [];
+    const altLinesBefore = evalResult.lines.slice(1);
+
     const moveContext = buildCoachMoveContext({
       ply: analyzed,
       recentHistorySan: [],
-      principalVariations: evalResult.lines,
-      bestLine: evalResult.lines[0]?.pvSan.slice(0, 6),
+      principalVariations: postBestLines,
+      alternativeLinesBefore: altLinesBefore,
+      bestLine: topLine?.pvSan.slice(0, 6),
       opening,
     });
 

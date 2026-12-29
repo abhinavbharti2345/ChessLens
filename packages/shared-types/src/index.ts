@@ -80,12 +80,22 @@ export interface CoachMoveContext {
   playerMoveSan: string;
   playerMoveUci: string;
   playedMoveSummary?: string;
+  movedPiece?: string;
+  capturedPiece?: string;
   isCapture?: boolean;
   isCheck?: boolean;
   bestMoveSan: string;
   bestMoveUci: string;
   bestLine?: string[];
   bestLineNumbered?: string;
+  alternativeLinesBefore?: Array<{
+    multipv: number;
+    score?: EngineScore;
+    scoreText?: string;
+    continuationType?: 'forced mate' | 'one possible continuation, not forced';
+    pvSan: string[];
+    pvNumbered?: string;
+  }>;
   classification: MoveClassification;
   evalBefore?: EngineScore;
   evalAfter?: EngineScore;

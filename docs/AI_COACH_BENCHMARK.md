@@ -1,7 +1,7 @@
 # ChessLens AI Coach Model Benchmark (`qwen3:8b` vs `qwen3.5:9b`)
 
-> **Status:** Phase 4.1 Audit Corrections Complete — **Awaiting Blind Human Grading**  
-> **Default Model Status:** Retained at `qwen3:8b` (no automatic switch performed; final recommendation withheld until blind review grades are returned for `tests/benchmarks/coach_blind_review.md`).  
+> **Status:** Consolidated Phase 4 + Independent Holdout (`821b836`) Review Complete — **Awaiting Blind Human Grading**  
+> **Default Model Status:** Retained at `qwen3:8b` (Pass Rule #1 is not consistently satisfied across both datasets, and blind human qualitative grading remains open).  
 > **Thinking Mode Default:** Disabled (`"think": false`) in both backend ([ollama.py](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/apps/api/app/providers/ai/ollama.py)) and frontend ([OllamaProvider.ts](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/apps/web/src/services/ai/OllamaProvider.ts)).
 
 ---
@@ -170,3 +170,46 @@ Separating non-context legal moves clarifies instruction-following drift vs fact
 - Automated checker & reliability tests: [coach_checker.py](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/apps/api/app/services/ai/coach_checker.py) & [test_coach_reliability.py](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/apps/api/tests/test_coach_reliability.py)
 - Frozen dataset & results: [coach_benchmark_dataset.json](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/tests/benchmarks/coach_benchmark_dataset.json) & [coach_benchmark_results.json](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/tests/benchmarks/coach_benchmark_results.json)
 - Blind 20-position review: [coach_blind_review.md](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/tests/benchmarks/coach_blind_review.md) (key in [coach_blind_key.json](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/tests/benchmarks/coach_blind_key.json))
+
+---
+
+## 8. Consolidated Cross-Evaluation: Phase 4 vs Independent Holdout (`821b836`)
+
+Codex completed an independent paired holdout benchmark on `codex/phase4-holdout-audit` (`821b836`, `holdout-20261229T073358Z`): `30` distinct positions × `3` repetitions × `2` models = **`180` inferences** (`think: false`, `temperature: 0.15`, `num_ctx: 4096`, `keep_alive: "10m"`), scored with the corrected `89f4002` checker and analyzed with **20,000-sample position-cluster bootstraps**.
+
+### 8.1 Side-by-Side Comparison
+
+| Dimension | Original Phase 4 (`52×3` Warm + SF20) | Codex Holdout (`30×3`, `821b836`) | Interpretation |
+| :--- | :--- | :--- | :--- |
+| **Dataset Scope & SHA** | `52` curated multi-mode cases (`312` warm + `40` SF-active) | `30` independent positions (`SHA-256: 99082d8e...`, `explain_move` only) | Holdout avoids overfit to Phase 4 cases; covers openings (6), middlegames (6), endgames (5), tactics (6), defense (4), positional (3) |
+| **`qwen3:8b` Checker Flags** | `20 / 156` (`12.82%` run, `10/52 = 19.23%` pos) | `9 / 90` (`10.0%` run, `8/30 = 26.7%` pos) | Similar overall rate (~10–13% run-level) |
+| **`qwen3.5:9b` Checker Flags** | `8 / 156` (`5.13%` run, `6/52 = 11.54%` pos) | `11 / 90` (`12.2%` run, `9/30 = 30.0%` pos) | **Phase 4 gap did not replicate on holdout** (`+2.2%`, 95% CI `[-7.8%, +12.2%]`) |
+| **Flagged Breakdown (Holdout)** | See Section 4 (`wrong_square: 9 vs 2`, `illegal: 7 vs 6`, `false_forced_mate: 4 vs 0`) | `qwen3:8b`: `false_forced_mate: 6`, `wrong_square: 2`, `illegal: 1`<br>`qwen3.5:9b`: `false_forced_mate: 10`, `illegal: 1`, `wrong_square: 0` | Outside `false_forced_mate`, `qwen3.5:9b` had `1/90` (`illegal_move:bxc6`) vs `qwen3:8b` `3/90` (`illegal_move:Qb4`, `wrong_square` × 2) |
+| **Why `false_forced_mate` Spiked** | `buildCoachMoveContext` provided plain-word evals + `continuationType: "one possible continuation, not forced"` | `run-holdout.py` used custom raw-cp `evalBeforeText` (`"Stockfish depth 18 score X cp..."`) without `continuationType` | Context formatting difference, not model deterioration; explains `16/20` holdout flags |
+| **Median Latency (`8b` vs `9b`)** | Warm: `2.56s` vs `3.08s` (`+0.52s`)<br>SF Active: `3.03s` vs `3.52s` | Overall: `8.19s` vs `10.72s`<br>Warm-resident subset: `2.73s` (`n=43`) vs `3.49s` (`n=44`) | Paired mean delta **`+1.61s`** (95% CI `[+0.76s, +2.45s]`) — `9b` is consistently slower |
+| **Mean Gen Speed (`8b` vs `9b`)** | Warm median: `50.0` vs `36.8 tok/s` | Overall mean: `58.6` vs `40.3 tok/s` | Compute throughput matches across both runs |
+| **VRAM / CPU-GPU Split** | `8b`: `5.6 GB`, **`100% GPU`**<br>`9b`: `6.3 GB`, **`13%/87% CPU/GPU`** | `211` samples: VRAM `1476.6–7928.9 MB` (avg `6011 MB`), RAM peak `83.9%`, GPU peak `86°C` / `101 W` | `9b` leaves almost zero VRAM margin on 8 GB GPUs |
+
+### 8.2 Root-Cause Verification: Why Holdout Median Latency Appeared Much Higher
+
+Even though `run-holdout.py` specified `keep_alive: "10m"`, aggregate holdout medians (`8.19s` / `10.72s`) and TTFT medians (`5.93s` / `8.17s`) appear ~3× slower than the Phase 4 warm benchmark (`2.56s` / `3.08s`)—and unusually sit **above** the holdout means (`6.08s` / `7.69s`)—because of **model-switching eviction inside 8 GB VRAM**:
+
+1. `run-holdout.py` alternated models on every single position (`for i, c in enumerate(ds): for model in ...`), causing **`92` model switches across `180` inferences**.
+2. `qwen3:8b` (`5.6 GB`) + `qwen3.5:9b` (`6.3 GB`) = **`11.9 GB` > `8.15 GB` VRAM**, so Ollama evicted the previous model and executed a cold load on every switch:
+   - **`qwen3:8b` (`90` runs):** `43` warm-resident runs (`ttft < 1s`, median **`2.728s`**, P95 **`3.652s`**, TTFT `0.310s`) vs `47` switch-reloaded runs (`ttft >= 1s`, median **`8.943s`**, P95 **`10.005s`**, TTFT `6.468s`).
+   - **`qwen3.5:9b` (`90` runs):** `44` warm-resident runs (`ttft < 1s`, median **`3.487s`**, P95 **`4.452s`**, TTFT `0.510s`) vs `46` switch-reloaded runs (`ttft >= 1s`, median **`11.523s`**, P95 **`12.952s`**, TTFT `8.531s`).
+3. Because slightly over 50% of runs hit reloads (`47/90` and `46/90`), the overall median landed in the cold-reload mode while warm inference P95 (`3.65s` and `4.45s`) remained tightly consistent with Phase 4 Stage 2 (`3.46s` and `4.83s`).
+
+### 8.3 Statistical Verification & Limitations of Both Datasets
+
+- **Statistical Validity:** Codex's position-cluster bootstrap (`20,000` resamples over the `30` positions) properly treats repeated inferences (`3` per position) as correlated within each position rather than `90` independent observations. The resulting CIs (`[-7.8%, +12.2%]` run-level, `[-23.3%, +30.0%]` position-level) show no statistically reliable automated factual advantage for `qwen3.5:9b`, while the latency penalty (`+1.61s`, 95% CI `[+0.76s, +2.45s]`) is statistically robust.
+- **Original Phase 4 Dataset Limitations:** Non-independent trap/opening/endgame selection across `52` cases; multi-mode mixing (`explain_move`, `what_if`, `hint_level4`, `chat_followup`) increases prompt variance; hardware snapshots were end-of-block samples rather than continuous high-frequency polling.
+- **Independent Holdout Limitations (`821b836`):** Small `30`-position sample (`wide CIs`); omitted dedicated forced-mate / delayed-mate strata; `run-holdout.py` omitted ChessLens's production `buildCoachMoveContext` word labels (`continuationType`, `winChanceSummary`, `classification`); per-position model alternation inflated median latency with reload overhead; telemetry lacked per-process GPU VRAM breakdown and CPU temperatures.
+
+### 8.4 Consolidated Phase 4 Decision (Retain `qwen3:8b` Pending Blind Grading)
+
+1. **Retain `qwen3:8b` as the default model** (`apps/api/app/core/config.py`) with **`think: false`**.
+2. **Evidence against switching right now:**
+   - **Pass Rule #1 fails replication:** `qwen3.5:9b` showed fewer automated flags in Phase 4 (`5.13%` vs `12.82%`) but slightly more on the independent holdout (`12.2%` vs `10.0%`; difference `+2.2%`, 95% CI `[-7.8%, +12.2%]`).
+   - **Latency & Hardware Cost:** `qwen3.5:9b` is consistently slower (`+0.5s` to `+0.8s` warm, `+1.61s` paired mean overall), loads `~2–3s` slower on cold starts, spills `13%` onto CPU/RAM at `num_ctx=4096` (vs `100% GPU` for `qwen3:8b`), and leaves minimal RAM/VRAM margin during simultaneous Stockfish analysis (`89–90%` RAM).
+3. **Required next step before finalizing any change:** Complete blinded human qualitative grading on both [coach_blind_review.md](file:///c:/CS/CS%20Projects/Web-Projects/chess%20analyzer/tests/benchmarks/coach_blind_review.md) and Codex's `holdout-blind-review.json` (`holdout-rubric.md`) without opening either unblinding key early.

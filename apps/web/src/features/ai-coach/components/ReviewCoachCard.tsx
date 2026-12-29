@@ -131,11 +131,14 @@ export function ReviewCoachCard({
     if (!isKeyMomentClassification(activePly.classification)) return;
     if (activeMoveExplanation?.ply === activePly.ply) return;
 
+    const matchingPvs =
+      !isEngineAnalyzing && currentEval?.fen === activePly.fenAfter ? principalVariations : [];
+
     void explainAnalyzedMove({
       gameId,
       ply: activePly,
       recentHistorySan,
-      principalVariations,
+      principalVariations: matchingPvs,
       opening,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,12 +178,12 @@ export function ReviewCoachCard({
                   nodes: 0,
                   nps: 0,
                   score: variationAnchorPly.evalAfter,
-                  pvUci: variationAnchorPly.bestMoveUci ? [variationAnchorPly.bestMoveUci] : [],
-                  pvSan: variationAnchorPly.bestMoveSan ? [variationAnchorPly.bestMoveSan] : [],
+                  pvUci: [],
+                  pvSan: [],
                 },
               ],
-              bestMoveUci: variationAnchorPly.bestMoveUci,
-              bestMoveSan: variationAnchorPly.bestMoveSan,
+              bestMoveUci: '',
+              bestMoveSan: '',
               timestamp: Date.now(),
               source: 'wasm-mt',
             }
@@ -260,11 +263,15 @@ export function ReviewCoachCard({
     if (!input.trim() || isStreaming) return;
     const text = input;
     setInput('');
+    const matchingPvs =
+      activePly && !isEngineAnalyzing && currentEval?.fen === activePly.fenAfter
+        ? principalVariations
+        : [];
     const moveCtx = activePly
       ? buildCoachMoveContext({
           ply: activePly,
           recentHistorySan,
-          principalVariations,
+          principalVariations: matchingPvs,
           opening,
         })
       : undefined;
@@ -682,15 +689,19 @@ export function ReviewCoachCard({
                 size="sm"
                 variant="secondary"
                 disabled={isStreaming}
-                onClick={() =>
+                onClick={() => {
+                  const matchingPvs =
+                    !isEngineAnalyzing && currentEval?.fen === activePly.fenAfter
+                      ? principalVariations
+                      : [];
                   void explainAnalyzedMove({
                     gameId,
                     ply: activePly,
                     recentHistorySan,
-                    principalVariations,
+                    principalVariations: matchingPvs,
                     opening,
-                  })
-                }
+                  });
+                }}
               >
                 <Sparkles className="h-3.5 w-3.5 text-accentSecondary" />
                 <span>Explain Move</span>
