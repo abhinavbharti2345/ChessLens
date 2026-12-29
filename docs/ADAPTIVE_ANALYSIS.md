@@ -108,4 +108,23 @@ The scheduler (`packages/analysis-core/src/adaptive.ts`, `selectAdaptivePass2Pli
    - Because `great` requires both `isBestMove`, `WPL <= 1.0`, and `pvGapWpl >= 10.0` in `d=12` Pass 1 (or `>= 7.5` to trigger Pass 2), borderline quiet-looking moves whose `pvGap` only widens at `d=18` can stay at `pass=1` as `best`, reducing `Great` sensitivity slightly (`-2.24%` overall exact agreement vs `ref_full_d20`).
 4. **Node WASM vs Real Browser Note:**
    - Benchmarks ran Stockfish WASM workers in Node.js (with `coordinatorRssMb` reflecting main coordinator RSS; actual browser Web Workers with IndexedDB cache and full multi-threaded `wasm-mt` memory will exhibit slightly different absolute latencies).
-5. **Decision Recommendation:** Keep Adaptive Two-Pass **opt-in** in `ReviewSetupCard` while reviewing whether to keep `Fixed` as default or refine `Great` escalation.
+5. **Position Cache History Limitation:**
+   - `normalizeFen` (`packages/chess-core/src/index.ts`) keeps FEN fields 1–4 only, omitting halfmove clock (`field 5`) and repetition history; near-50-move-draw (`halfmove >= 90`) or threefold-repetition transpositions share cache keys with non-draw occurrences.
+6. **Decision Recommendation:** Keep Adaptive Two-Pass **opt-in** in `ReviewSetupCard` while reviewing whether to keep `Fixed` as default or refine `Great` escalation.
+
+---
+
+## 4. Integration Readiness & Native Engine Integration Plan
+
+### 4.1 Readiness Checklist Summary
+- **Cache Reuse Controls:** `getCachedPositionEval` enforces `record.depth >= minDepth`, `parsed.lines.length >= minMultiPV`, `engineVariant` (`lite` vs `full`), `ENGINE_ID` (`sf19`), and `POSITION_CACHE_VERSION` (`2`).
+- **Classification Version Invalidation:** `getGameAnalysis` and `listAllAnalyses` enforce `classificationVersion === CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION` (`2`), rejecting legacy pre-Phase-5A/5B records.
+- **UI & Cancellation:** `useSettingsStore` defaults `analysisMode` to `'fixed'`; `ReviewSetupCard` provides opt-in `'adaptive'` selection; `useGameReviewStore` shares one `AbortController` and worker pool across Pass 1 (`0–40%`) and Pass 2 (`40–99%`), cleaning up on `stopFullAnalysis()`, `resetReview()`, or `engineResourceCoordinator` preemption. (Note: `hydrateFromCache` loads any valid cached review regardless of current `analysisMode` until `Re-Analyze` is triggered.)
+
+### 4.2 Native Stockfish Integration Plan (Phase 6B Coordination)
+1. **Engine Factory Injection:** Replace direct `new StockfishWasmAdapter(...)` instantiation in `useGameReviewStore.ts` with an `IEngineAdapter` factory selecting Codex's native adapter when available, while keeping `selectAdaptivePass2Plies` (`packages/analysis-core/src/adaptive.ts`) unchanged.
+2. **Optional `newGame()` Guard:** `IEngineAdapter` does not currently declare `newGame()`; add `newGame?(): Promise<void>` or guard `'newGame' in adapter` in `useGameReviewStore.ts` so native adapters work without breaking existing implementations.
+3. **Native Cache Key Identity:** Extend `buildPositionCacheKey` to incorporate `source` / native engine + NNUE network identifier so native Stockfish results do not collide with `sf19-v2` WASM cache entries.
+4. **Native Resource Allocation:** Update `computeEngineResourcePlan` (`packages/engine-core/src/resourceManager.ts`) for native multi-threaded processes (fewer processes × more threads) without altering Pass 1 / Pass 2 chunk logic.
+5. **Post-Integration Re-Benchmark:** Re-run `benchmark-adaptive.mjs` once Codex's Phase 6B native engine benchmark completes to verify whether two-pass overhead remains net-positive at native Stockfish speeds.
+
