@@ -9,13 +9,17 @@ updated: 2026-12-28
 # ChessLens — AI Coach Architecture (Qwen3 8B via Ollama)
 
 > [!info] Document Status
-> **Technical Specification** — Last Updated: `2026-12-28`
+> **Technical Specification** — Last Updated: `2026-12-29` (Phase 4 Baseline Closed)
 
 ---
 
-## 1. Design Philosophy
+## 1. Design Philosophy & Model Policy
 
 The AI Coach translates Stockfish's numerical evaluations and tactical motifs into clear, encouraging, human-readable coaching using **Qwen3 8B** (`qwen3:8b`) running locally via **Ollama**.
+
+- **Default Model (`qwen3:8b`, `think: false`):** Retained as the default production model after Phase 4 benchmarking and independent holdout cross-evaluation (fits 100% in 8 GB GPU VRAM at `num_ctx: 4096` with lower latency and consistent reliability).
+- **Optional Quality Model (`qwen3.5:9b`, `think: false`):** Supported as an optional alternative when slightly higher VRAM/RAM headroom and latency (`+0.5s–1.6s`) are acceptable; not set as default.
+- **Thinking Mode (`think: false`):** Disabled by default across backend and frontend to avoid multi-second/90s stalls and `num_ctx=4096` exhaustion.
 
 **Golden Rule:** *Stockfish evaluates; Qwen3 explains.* The LLM is **never** asked to calculate chess tactics from scratch or invent evaluations. Every prompt is grounded in structured Stockfish + `chess.js` facts, and every move suggested by the LLM is validated before being presented as playable.
 
@@ -127,9 +131,10 @@ LLMs can occasionally hallucinate illegal chess moves (e.g., moving a pinned pie
 ## 7. What-If Mode, Progressive Hint Mode & Prompt Grounding
 
 - **Single-Source Prompts (`packages/shared-config/src/coachPrompts.json`):** Shared between TypeScript (`@chesslens/shared-config`) and Python (`apps/api/app/prompts/coach_prompts.py`), with `temperature: 0.15`, `num_ctx: 4096`, `think: false`, and automatic `conversation_history` trimming (`<= 6000` chars).
-- **Word-Labeled Context:** `serializeMoveContextForLlm` strips raw numeric scores and sends explicit `movingSide`, `opponentSide`, `evalBeforeText`, `evalAfterText`, `winChanceSummary`, `playedMoveSummary` (capture/check), `bestLineNumbered`, and `continuationType` (`forced mate` vs `one possible continuation, not forced`).
+- **Word-Labeled Context & Deterministic Piece/Capture Identity:** `serializeMoveContextForLlm` strips raw numeric scores and sends explicit `movingSide`, `opponentSide`, `movedPiece`, `capturedPiece` (piece type + color + square, including en passant), `evalBeforeText`, `evalAfterText`, `winChanceSummary`, `playedMoveSummary`, `bestLineNumbered`, `alternativeLinesBefore` (when pre-move candidates apply, e.g. Hint Level 4), and `continuationType` (`forced mate` vs `one possible continuation, not forced`).
 - **What-If Mode (`mode: "what_if"`):** Triggered when playing a legal alternative move on the Game Review board. Stockfish evaluates the resulting position first, then Qwen3 explains the continuation/refutation alongside clickable PV pills, discarding stale responses if the user steps away.
-- **Progressive Hint Mode (`packages/analysis-core/src/hints.ts`):**
+- **Progressive Hint Mode (`packages/analysis-core/src/hints.ts` & `useCoachStore.ts`):**
   - **Level 1 (Theme):** Deterministic strategic/tactical clue without naming the piece, origin square, destination, or move.
   - **Level 2 (Piece):** Deterministic piece name + amber origin-square highlight on `ChessboardPanel`, hiding destination, board arrows, and `EngineLinesPanel`.
-  - **Level 3 (Reveal):** Reveals the best move, destination square, green board arrow, engine PV, and streams Qwen3's explanation. Hint state resets automatically when navigating to another position.
+  - **Level 3 (Idea):** Explains the tactical idea without revealing the exact move or arrows.
+  - **Level 4 (Reveal):** Reveals the best move, destination square, green board arrow, engine PV (stripped to `fenAfter` for `principalVariations`), `alternativeLinesBefore` from `fenBefore`, and streams Qwen3's explanation. Hint state resets automatically when navigating to another position.

@@ -31,5 +31,6 @@ Welcome to **ChessLens**. Follow these rules strictly on every task.
 - Write or update Vitest (`apps/web`, `packages/*`) or Pytest (`apps/api`) tests for every behavior change.
 - Run applicable checks after modifications (`pnpm typecheck`, `pnpm test:packages`, `pnpm test:web`, `uv run pytest`).
 - Update `docs/` whenever architectural decisions or module boundaries change.
+- **Benchmark Telemetry:** All newly created or modified benchmark scripts (Python, JS, or TS) MUST integrate the shared telemetry adapters (`tools/benchmark-monitor/adapters/telemetry.py` or `telemetry.mjs`) per `docs/BENCHMARK_TELEMETRY.md`. Every coding agent launching a benchmark MUST identify itself via `CHESSLENS_BENCHMARK_AGENT` (e.g., `AGY`, `Codex`, `Gemini`, `Claude`, `Manual`) and `CHESSLENS_AGENT_SESSION_ID` (when available) or explicit adapter attribution parameters. Never fabricate progress, hardware metrics, ownership, or connection states.
 - After modifying code files, run `graphify update .` to keep the knowledge graph current.
 - Clearly report all modified files, exact test results, and any known limitations.

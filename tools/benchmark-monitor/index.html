@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ChessLens · Benchmark Control Center</title>
+  <link rel="stylesheet" href="/styles.css?v=5">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">♞</span>
+      <div>
+        <b>ChessLens</b>
+        <small>BENCHMARK CONTROL CENTER</small>
+      </div>
+    </div>
+    <div class="top-right">
+      <select id="run-select" class="run-select" aria-label="Select benchmark run">
+        <option value="">Auto (latest run)</option>
+      </select>
+      <span id="connection" class="pill waiting"><i></i> CONNECTING</span>
+      <span id="clock" class="clock-chip">—</span>
+      <button id="stop-monitor" class="button danger" type="button" title="Stop Benchmark Monitor server">Stop Monitor</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Compact Benchmark Header & Progress -->
+    <section class="panel hero-band">
+      <div class="hero-top">
+        <div class="hero-id">
+          <div class="hero-eyebrow-row">
+            <span id="eyebrow" class="eyebrow">CHESSLENS · UNIFIED BENCHMARK TELEMETRY</span>
+            <span id="started-by" class="agent-badge unknown">Started by: Unknown</span>
+            <span id="concurrent-badges" class="concurrent-badges"></span>
+          </div>
+          <div class="hero-title-wrap">
+            <h1 id="bench-title">Live benchmark monitor</h1>
+            <p id="run-note" class="muted">Connecting to local read-only monitor…</p>
+          </div>
+          <div id="run-attribution" class="run-meta-strip"></div>
+        </div>
+
+        <div class="hero-stage-box">
+          <div class="stage-meta-row">
+            <span class="subhead">OBSERVED STAGE</span>
+            <span id="elapsed" class="mono-muted">Elapsed unavailable</span>
+          </div>
+          <b id="stage">Waiting for data</b>
+          <span id="live-model" class="muted">Current variant unavailable</span>
+        </div>
+      </div>
+
+      <div class="progress-strip">
+        <div class="progress-head">
+          <div class="progress-label">
+            <b>Overall execution</b>
+            <span id="progress-count" class="mono-muted">0 / 0</span>
+          </div>
+          <b id="progress-pct" class="progress-pct">0%</b>
+        </div>
+        <div class="track"><div id="progress-bar"></div></div>
+        <div class="stats-row">
+          <div class="stat-pill"><small>COMPLETED</small><strong id="done">0</strong></div>
+          <div class="stat-pill"><small>PENDING</small><strong id="pending">0</strong></div>
+          <div class="stat-pill pass"><small>PASSED</small><strong id="passed">0</strong></div>
+          <div class="stat-pill fail"><small>FAILED</small><strong id="failed">0</strong></div>
+          <div class="stat-pill"><small>SKIPPED</small><strong id="skipped">0</strong></div>
+          <div class="stat-pill eta"><small>EST. REMAINING</small><strong id="eta">Unavailable</strong></div>
+        </div>
+        <div id="progress-note" class="callout">Waiting for benchmark telemetry…</div>
+      </div>
+    </section>
+
+    <!-- Per-Variant / Model Progress -->
+    <section id="variant-grid" class="model-grid"></section>
+
+    <!-- Focal Section: Interactive Network Architecture + Side Inspector & Chess Position -->
+    <section class="focal-grid">
+      <article class="panel arch-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">OBSERVED SYSTEM TOPOLOGY</p>
+            <h2>Interactive architecture graph</h2>
+          </div>
+          <div class="arch-toolbar">
+            <span id="arch-topology-tag" class="tag">Topology: Auto</span>
+            <div class="zoom-controls" role="group" aria-label="Graph zoom and pan controls">
+              <button id="graph-zoom-out" class="button icon-btn" type="button" title="Zoom out">−</button>
+              <button id="graph-zoom-in" class="button icon-btn" type="button" title="Zoom in">+</button>
+              <button id="graph-fit" class="button" type="button" title="Fit entire graph to view">Fit</button>
+              <button id="graph-reset" class="button" type="button" title="Reset view and selection">Reset</button>
+            </div>
+          </div>
+        </div>
+        <p class="diagram-note">Drag to pan, scroll to zoom, click any node to inspect state &amp; processes. Edges animate only when confirmed by live events.</p>
+
+        <div id="diagram-shell" class="diagram-shell">
+          <svg id="architecture" viewBox="0 0 960 445" preserveAspectRatio="xMidYMid meet" aria-label="Interactive benchmark architecture network graph">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5z" fill="#4f5e6e"/>
+              </marker>
+              <marker id="arr-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M9 1.5L1.5 5L9 8.5z" fill="#4f5e6e"/>
+              </marker>
+              <marker id="arr-live" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5z" fill="#81b64c"/>
+              </marker>
+              <marker id="arr-live-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M9 1.5L1.5 5L9 8.5z" fill="#81b64c"/>
+              </marker>
+              <marker id="arr-sel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5z" fill="#60a5fa"/>
+              </marker>
+              <marker id="arr-sel-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M9 1.5L1.5 5L9 8.5z" fill="#60a5fa"/>
+              </marker>
+            </defs>
+            <g id="arch-viewport">
+              <g id="arch-clusters"></g>
+              <g id="arch-edges" class="edges"></g>
+              <g id="arch-edge-labels" class="edge-labels"></g>
+              <g id="arch-nodes"></g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="state-legend">
+          <span><i class="dot idle"></i>Idle / unobserved</span>
+          <span><i class="dot active"></i>Active</span>
+          <span><i class="dot processing"></i>Processing</span>
+          <span><i class="dot waiting"></i>Waiting</span>
+          <span><i class="dot completed"></i>Completed</span>
+          <span><i class="dot failed"></i>Failed</span>
+          <span class="legend-sep">|</span>
+          <span class="legend-edge">Solid: primary path</span>
+          <span class="legend-edge dashed">Dashed: optional / split</span>
+        </div>
+      </article>
+
+      <div class="side-stack">
+        <!-- Selected Component Inspector -->
+        <article class="panel inspector-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">COMPONENT INSPECTOR</p>
+              <h2 id="inspector-title">Select a graph node</h2>
+            </div>
+            <span id="inspector-state" class="tag">Idle</span>
+          </div>
+          <div id="node-detail" class="node-detail">
+            <b>Architecture node details</b>
+            <span>Click any node in the graph to inspect observed status, linked ChessLens processes, live metrics, and recent events.</span>
+          </div>
+        </article>
+
+        <!-- Current Chess Position -->
+        <article class="panel board-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">CURRENT POSITION</p>
+              <h2>Active board &amp; config</h2>
+            </div>
+            <div class="board-actions">
+              <button id="flip-board" class="button" type="button">Flip</button>
+              <button id="copy-fen" class="button" type="button">Copy FEN</button>
+            </div>
+          </div>
+          <div class="board-layout">
+            <div id="chessboard" class="chessboard" role="img" aria-label="Current benchmarked chess position"></div>
+            <div class="position-meta">
+              <div class="pos-badges">
+                <span class="tag" id="pos-side">Side: —</span>
+                <span class="tag" id="pos-move">Move: —</span>
+                <span class="tag" id="pos-played">Played: —</span>
+              </div>
+              <div class="fen-box">
+                <small>FEN</small>
+                <code id="pos-fen">No position reported yet</code>
+              </div>
+              <div class="config-grid">
+                <div><small>Variant / model</small><b id="cfg-variant">—</b></div>
+                <div><small>Depth / MultiPV</small><b id="cfg-depth">—</b></div>
+                <div><small>Workers / threads</small><b id="cfg-workers">—</b></div>
+                <div><small>Latency / NPS / tok/s</small><b id="cfg-perf">—</b></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Hardware Monitoring & ChessLens Processes -->
+    <section class="hw-proc-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">SYSTEM &amp; PROJECT TELEMETRY</p>
+            <h2>Hardware &amp; stage utilization</h2>
+          </div>
+          <div class="hw-scope-legend">
+            <span class="scope-badge sys">System-Wide</span>
+            <span class="scope-badge cl">ChessLens</span>
+            <span id="telemetry-state" class="tag">Waiting</span>
+          </div>
+        </div>
+
+        <div class="hardware-grid">
+          <div class="metric">
+            <div class="metric-top"><span>CPU (System)</span><b id="cpu-val">—</b></div>
+            <div class="meter"><i id="cpu-meter"></i></div>
+            <div class="metric-foot"><small id="cpu-sub">Per-core unavailable</small><small id="cpu-cl-share" class="cl-share">CL: —</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>GPU (System)</span><b id="gpu-val">—</b></div>
+            <div class="meter"><i id="gpu-meter"></i></div>
+            <div class="metric-foot"><small id="gpu-sub">NVML unavailable</small><small id="gpu-extra-mini" class="cl-share">—</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>RAM (System)</span><b id="ram-val">—</b></div>
+            <div class="meter"><i id="ram-meter"></i></div>
+            <div class="metric-foot"><small id="ram-sub">—</small><small id="ram-cl-share" class="cl-share">CL: —</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>VRAM (GPU)</span><b id="vram-val">—</b></div>
+            <div class="meter"><i id="vram-meter"></i></div>
+            <div class="metric-foot"><small id="vram-sub">—</small><small id="vram-cl-share" class="cl-share">CL: —</small></div>
+          </div>
+        </div>
+
+        <div class="core-wrap">
+          <div class="core-head">
+            <span class="subhead">LOGICAL CPU THREADS (8×4 HEATMAP)</span>
+            <div class="heat-legend">
+              <span class="h-low">Low</span>
+              <span class="h-mid">Med</span>
+              <span class="h-high">High</span>
+              <span class="h-hot">Peak</span>
+            </div>
+          </div>
+          <div id="cores" class="cores"></div>
+        </div>
+
+        <div class="gpu-stats-group" id="gpu-stats-group">
+          <div><small>GPU Device</small><b id="gpu-dev-name">—</b></div>
+          <div><small>Core Clock</small><b id="gpu-clock">—</b></div>
+          <div><small>Power Draw</small><b id="gpu-power">—</b></div>
+          <div><small>Temp</small><b id="gpu-temp">—</b></div>
+        </div>
+        <div class="telemetry-foot" id="hardware-extra">Temperature, clock and power unavailable</div>
+
+        <div class="chart-wrap">
+          <div class="chart-head">
+            <span class="subhead">RECENT UTILIZATION · MONITOR SESSION</span>
+            <div class="legend">
+              <span class="leg-cpu"><i></i>CPU</span>
+              <span class="leg-gpu"><i></i>GPU</span>
+              <span class="leg-ram"><i></i>RAM</span>
+              <em id="history-peak">Peak / avg pending</em>
+            </div>
+          </div>
+          <svg id="hardware-chart" viewBox="0 0 600 110" role="img" aria-label="Recent CPU, GPU, and RAM utilization history">
+            <g class="chart-grid">
+              <line x1="0" y1="14" x2="600" y2="14" /><text x="4" y="11">100%</text>
+              <line x1="0" y1="59" x2="600" y2="59" /><text x="4" y="56">50%</text>
+              <line x1="0" y1="104" x2="600" y2="104" /><text x="4" y="101">0%</text>
+            </g>
+            <path id="ram-path" class="ram-line"></path>
+            <path id="cpu-path" class="cpu-line"></path>
+            <path id="gpu-path" class="gpu-line"></path>
+          </svg>
+        </div>
+
+        <div class="stage-hw-wrap">
+          <span class="subhead">STAGE-SYNCHRONIZED UTILIZATION</span>
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr><th>Stage</th><th>Samples</th><th>CPU avg / peak</th><th>GPU avg / peak</th><th>RAM</th></tr>
+              </thead>
+              <tbody id="stage-hw-rows"><tr><td colspan="5" class="muted">Sampling stages…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">CHESSLENS PROCESS VIEW</p>
+            <h2>Related processes</h2>
+          </div>
+          <span id="proc-count-tag" class="tag">0 processes</span>
+        </div>
+
+        <div id="proc-totals" class="proc-totals">
+          <div><small>ChessLens CPU</small><b id="cl-cpu">—</b></div>
+          <div><small>ChessLens RAM</small><b id="cl-ram">—</b></div>
+          <div><small>ChessLens VRAM</small><b id="cl-vram">—</b></div>
+          <div><small>Shared Ollama</small><b id="cl-ollama">—</b></div>
+        </div>
+
+        <div id="process-list" class="process-list">
+          <span class="muted">No ChessLens process observed</span>
+        </div>
+
+        <div class="resource-peaks">
+          <div><small>System CPU peak / avg</small><b id="cpu-peak">—</b></div>
+          <div><small>System GPU peak / avg</small><b id="gpu-peak">—</b></div>
+          <div><small>System RAM peak / avg</small><b id="ram-peak">—</b></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Results & Historical Sessions -->
+    <section class="grid two">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">LIVE BENCHMARK RESULTS</p>
+            <h2>Recent cases</h2>
+          </div>
+          <span class="tag" id="result-tag">No saved data</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Case / variant</th><th>Outcome</th><th>Metrics</th></tr></thead>
+            <tbody id="result-rows"><tr><td colspan="3" class="muted">Waiting for benchmark results</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">HISTORICAL &amp; ACTIVE RUNS</p>
+            <h2>Benchmark sessions</h2>
+          </div>
+          <div class="session-controls">
+            <select id="filter-session-agent" class="run-select" aria-label="Filter sessions by agent">
+              <option value="">All agents</option>
+            </select>
+            <button id="export-run" class="button" type="button">Export JSON</button>
+            <span class="tag" id="sessions-tag">0 sessions</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Benchmark</th><th>Agent</th><th>Status</th><th>Progress</th><th>Perf</th></tr></thead>
+            <tbody id="session-rows"><tr><td colspan="5" class="muted">No sessions discovered yet</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- Live Execution Timeline -->
+    <section class="panel timeline-panel">
+      <div class="panel-head timeline-head">
+        <div>
+          <p class="eyebrow">SERVER-SENT EVENTS · SOURCE OBSERVATIONS</p>
+          <h2>Live execution timeline</h2>
+        </div>
+        <label class="toggle"><input id="autoscroll" type="checkbox" checked> Auto-scroll</label>
+      </div>
+      <div class="filters">
+        <input id="search" placeholder="Search observed events…">
+        <select id="filter-model"><option value="">All variants</option></select>
+        <select id="filter-stage"><option value="">All stages</option></select>
+        <select id="filter-severity">
+          <option value="">All severity</option>
+          <option>error</option>
+          <option>warning</option>
+          <option>info</option>
+        </select>
+        <button id="clear-log" class="button" type="button">Clear view</button>
+      </div>
+      <div id="timeline" class="timeline">
+        <div class="event info"><time>—</time><span>Connecting. Only source-backed observations will appear here.</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Read-only monitor · telemetry: <code>tools/benchmark-monitor/runs/*.jsonl</code> &amp; <code>tests/benchmarks/coach_benchmark_results.json</code></span>
+      <a href="/protocol.md" id="protocol-link">Event protocol</a>
+    </footer>
+  </main>
+
+  <script src="/app.js?v=5"></script>
+</body>
+</html>
