@@ -37,6 +37,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[NATIVE_STOCKFISH_BENCHMARK]] | Paired native vs WASM comparison protocol and telemetry requirements |
 | [[NATIVE_STOCKFISH_PHASE6B]] | Measured native vs WASM results and native worker recommendations |
 | [[UNIFIED_GAME_REVIEW]] | Native and WASM review pools, engine provenance, cache and verification |
+| [[COMBINED_ENGINE_BENCHMARK]] | Phase 6C Chrome measurements, matched networks, practical profiles and recommendations |
 | [[PHASE6C_VERIFICATION_REPORT]] | Independent Phase 6C correctness, real-browser, and draw-distinction verification report |
 | [[UNIFIED_ENGINE_REGRESSION_CHECKLIST]] | Independent Phase 6C regression fixture and integration verification checklist |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
