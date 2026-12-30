@@ -272,11 +272,20 @@ describe('Unified Engine Integration Verification (Phase 6C)', () => {
     expect(continuedHistory.isAutomaticDrawAfter(repPly8Fen)).toBe(false);
     expect(continuedHistory.isClaimableDrawAfter(repPly8Fen)).toBe(true);
     expect(continuedHistory.isDrawAfter(repPly8Fen)).toBe(false);
+    expect(isClaimableDraw(repPly8Fen)).toBe(false);
+    expect(continuedHistory.at(8).moves).toHaveLength(8);
+    const replay = new Chess(continuedHistory.at(8).initialFen);
+    for (const uci of continuedHistory.at(8).moves) {
+      replay.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+    }
+    expect(replay.fen()).toBe(repPly8Fen);
+    expect(replay.isThreefoldRepetition()).toBe(true);
 
     const fivefold = makeRecord(fixtures.fivefoldRepetitionPgn, '1/2-1/2');
     const fivefoldHistory = gameHistory(reviewInputs(fivefold));
     const fivefoldFen = parsePgnGame(fixtures.fivefoldRepetitionPgn).moves.at(-1)!.fenAfter;
     expect(fivefoldHistory.isAutomaticDrawAfter(fivefoldFen)).toBe(true);
+    expect(isAutomaticTerminalDraw(fivefoldFen)).toBe(false);
     expect(fivefoldHistory.isDrawAfter(fivefoldFen)).toBe(true);
 
     // resolveFallbackEvalAfter preserves evalBefore on claimable 50-move, zeros on K+B vs K / 75-move

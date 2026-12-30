@@ -15,6 +15,7 @@ type NativeEvent = {
 type NativeAnalysisOptions = EngineAnalysisOptions & { nodes?: number };
 export interface NativeSearchStart {
   pid: number;
+  init_ms?: number;
   config: { threads: number; hash_mb: number; multipv: number };
 }
 

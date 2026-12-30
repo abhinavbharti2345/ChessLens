@@ -608,13 +608,14 @@ function renderNodes(d) {
 
 function renderNativeComparison(run, protocolEvents) {
   const components = new Set(['orchestrator', 'contexts', 'fastapi', 'stockfish', 'cpu', 'validator', 'results']);
+  if (run.config?.source?.startsWith('wasm-')) components.delete('fastapi');
   const running = run.status === 'running';
   $('arch-topology-tag').textContent = 'Topology: Native Stockfish and WASM';
   const latest = new Map(protocolEvents.filter((event) => event.component && event.status)
     .map((event) => [event.component, event]));
   for (const component of Object.keys(GRAPH_NODES)) {
     const event = latest.get(component);
-    const state = running && event ? event.status : event?.status === 'failed' ? 'failed' : 'idle';
+    const state = running && event && components.has(component) ? event.status : event?.status === 'failed' ? 'failed' : 'idle';
     setNode(component, state, components.has(component) ? event?.message || 'Awaiting telemetry' : 'Unused', state);
   }
   document.querySelectorAll('.g-node').forEach((node) => {
@@ -734,7 +735,13 @@ function render(d) {
   $('cfg-variant').textContent = u?.active_case?.variant || cfg.variant || cfg.model || cfg.engine || '—';
   $('cfg-depth').textContent = `${cfg.depth ?? '—'} / ${cfg.multipv ?? '—'}`;
   $('cfg-workers').textContent = `${cfg.workers ?? '—'} / ${cfg.threads ?? '—'}`;
+  if (cfg.review_mode) {
+    $('cfg-variant').textContent = `${cfg.engine} · ${cfg.review_mode}`;
+    $('cfg-workers').textContent = `${lm.active_workers ?? '—'} active / ${cfg.workers ?? '—'} · ${cfg.threads}t`;
+  }
   const perfBits = [
+    cfg.review_mode && lm.pass ? `Pass ${lm.pass}` : null,
+    cfg.review_mode && lm.completed_plies != null ? `${lm.completed_plies}/${cfg.plies} plies` : null,
     lm.latency_ms != null ? `${Number(lm.latency_ms).toFixed(1)} ms` : null,
     lm.nps != null ? `${Math.round(lm.nps).toLocaleString()} nps` : null,
     lm.tps != null ? `${Number(lm.tps).toFixed(1)} tok/s` : null,

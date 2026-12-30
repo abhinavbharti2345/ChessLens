@@ -14,7 +14,10 @@ import { detectEngineCapabilities, wasmIdentity } from '@/features/evaluation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { buildWorkerChunks, computeRequiredEvalPlies } from './planReviewEvaluations';
 
-export function reviewInputs(game: StoredGameRecord) {
+export function reviewInputs(game: StoredGameRecord, workerLimit?: number) {
+  if (workerLimit !== undefined && (!Number.isSafeInteger(workerLimit) || workerLimit < 1)) {
+    throw new RangeError('The worker limit must be a positive integer.');
+  }
   const { preset, powerMode, engineVariant, analysisMode, depth, multipv: configuredMultipv,
     reviewBackend } = useSettingsStore.getState();
   const settings = { preset, powerMode, engineVariant, analysisMode, depth, reviewBackend };
@@ -32,11 +35,16 @@ export function reviewInputs(game: StoredGameRecord) {
     engineVariant: settings.engineVariant, positionCount: requiredPositions.length,
   });
   const multipv = Math.min(configuredMultipv, 2);
+  if (workerLimit && plan.workerCount > workerLimit) {
+    plan.totalEstimatedMemoryMb *= workerLimit / plan.workerCount;
+    plan.workerCount = workerLimit;
+    plan.totalThreads = workerLimit * plan.threadsPerWorker;
+  }
   const adaptive = settings.analysisMode === 'adaptive' &&
     settings.depth >= ADAPTIVE_ANALYSIS_DEFAULTS.MIN_TARGET_DEPTH_FOR_TWO_PASS;
   const pass1Depth = adaptive ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH : settings.depth;
   const pass1Multipv = adaptive ? ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_MULTIPV : multipv;
-  const nativeWorkers = Math.max(1, Math.min(requiredPositions.length,
+  const nativeWorkers = Math.max(1, Math.min(requiredPositions.length, workerLimit ?? Infinity,
     settings.powerMode === 'eco' ? 2 : settings.powerMode === 'balanced' ? 4 : 8));
   return {
     settings, parsed, opening, bookPlies, legalCounts, requiredPositions, plan, wasmSource,

@@ -90,11 +90,13 @@ def test_pool_real_workers_history_concurrency_recovery_and_cleanup(monkeypatch,
             first, other = await asyncio.gather(search(0), search(1))
             assert first[0][0] == other[0][0] == "search"
             assert first[0][1]["pid"] != other[0][1]["pid"]
+            assert first[0][1]["init_ms"] > 0
             assert first[0][1]["config"] == {"threads": 1, "hash_mb": 32, "multipv": 2}
             assert first[-1][0] == other[-1][0] == "result"
             assert "position startpos moves e2e4" in caplog.text
             again = await search(0)
             assert again[0][1]["pid"] == first[0][1]["pid"]
+            assert 0 <= again[0][1]["init_ms"] < first[0][1]["init_ms"]
 
             cycle = ["g1f3", "g8f6", "f3g1", "f6g8"] * 2
             repeated = chess.Board()

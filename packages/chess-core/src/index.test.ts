@@ -57,6 +57,15 @@ describe('chess-core', () => {
     expect(game.moves[3]?.uci).toBe('b8c6');
   });
 
+  it('gives a quiet checkmate precedence over the 75-move boundary', () => {
+    const mate = parsePgnGame('[SetUp "1"]\n[FEN "7k/5K2/6Q1/8/8/8/8/8 w - - 149 75"]\n\n75. Qg7# 1-0');
+    const fen = mate.moves[0]!.fenAfter;
+    expect(getHalfmoveClock(fen)).toBe(150);
+    expect(isAutomaticTerminalDraw(fen)).toBe(false);
+    expect(isClaimableDraw(fen)).toBe(false);
+    expect(inspectPositionForHint(fen, undefined)).toMatchObject({ isCheckmate: true, isDraw: false });
+  });
+
   it('distinguishes claimable 50-move/3-fold draws from automatic terminal draws', () => {
     const claimable50 = '4k3/8/8/8/8/8/R7/4K3 w - - 100 99';
     const automatic75 = '4k3/8/8/8/8/8/R7/4K3 w - - 150 124';

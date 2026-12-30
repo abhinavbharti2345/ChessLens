@@ -148,7 +148,10 @@ class NativeStockfishService:
         async with self._lock:
             analysis: chess.engine.AnalysisResult | None = None
             try:
+                loop = asyncio.get_running_loop()
+                started = loop.time()
                 engine = await self._get_engine()
+                init_ms = (loop.time() - started) * 1000
                 logical_cpus = os.cpu_count() or 1
                 threads = self._budget(engine, "Threads", request.threads,
                                        min(settings.engine_max_threads, max(1, logical_cpus - 1)))
@@ -168,9 +171,9 @@ class NativeStockfishService:
                 )
                 yield "search", {
                     "pid": self._transport.get_pid() if self._transport else None,
+                    "init_ms": init_ms,
                     "config": {"threads": threads, "hash_mb": hash_mb, "multipv": multipv},
                 }
-                loop = asyncio.get_running_loop()
                 deadline = loop.time() + 300
                 last_progress = -float("inf")
                 latest: dict[int, dict] = {}

@@ -71,6 +71,7 @@ export function isAutomaticTerminalDraw(
   repetitions = 0
 ): boolean {
   const chess = typeof fenOrChess === 'string' ? new Chess(fenOrChess) : fenOrChess;
+  if (chess.isCheckmate()) return false;
   if (chess.isStalemate() || chess.isInsufficientMaterial()) return true;
   if (getHalfmoveClock(chess.fen()) >= 150) return true;
   return repetitions >= 5;
@@ -82,7 +83,7 @@ export function isAutomaticTerminalDraw(
  */
 export function isClaimableDraw(fenOrChess: string | Chess, repetitions = 0): boolean {
   const chess = typeof fenOrChess === 'string' ? new Chess(fenOrChess) : fenOrChess;
-  if (isAutomaticTerminalDraw(chess, repetitions)) return false;
+  if (isAutomaticTerminalDraw(chess, repetitions) || chess.isCheckmate()) return false;
   return getHalfmoveClock(chess.fen()) >= 100 || chess.isThreefoldRepetition() || repetitions >= 3;
 }
 

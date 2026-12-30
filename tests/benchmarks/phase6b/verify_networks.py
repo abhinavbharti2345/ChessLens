@@ -70,7 +70,29 @@ def initial_memory(data):
     return memory
 
 
-def main(binary):
+def threaded_memory_offset(module, payload):
+    # The threaded release uses passive data segments initialized by the module start function.
+    # Instantiate only, with no UCI search or host calls, and compare the actual linear memory.
+    js = """
+    const fs = require('node:fs');
+    const mod = new WebAssembly.Module(fs.readFileSync(process.argv[1]));
+    const memory = new WebAssembly.Memory({initial: 2048, maximum: 32768, shared: true});
+    const imports = {};
+    for (const item of WebAssembly.Module.imports(mod)) {
+      imports[item.module] ??= {};
+      imports[item.module][item.name] = item.kind === 'memory' ? memory : () => {
+        throw new Error('Unexpected import during module initialization');
+      };
+    }
+    new WebAssembly.Instance(mod, imports);
+    console.log(Buffer.from(memory.buffer).indexOf(fs.readFileSync(0)));
+    """
+    result = subprocess.run(["node", "-e", js, str(module)], input=payload, capture_output=True,
+                            check=True, timeout=30)
+    return int(result.stdout)
+
+
+def main(binary, threaded=False):
     with TemporaryDirectory(prefix="stockfish-phase6b-") as directory:
         exported = Path(directory) / "default.nnue"
         result = subprocess.run([str(binary), "export_net", exported.name], cwd=directory,
@@ -79,12 +101,14 @@ def main(binary):
     network_sha256 = hashlib.sha256(payload).hexdigest()
     network_name = "nn-" + network_sha256[:12] + ".nnue"
     assets = {}
-    for variant, name in [("full", "stockfish-19-single.wasm"), ("lite", "stockfish-19-lite-single.wasm")]:
+    suffix = "" if threaded else "-single"
+    for variant, name in [("full", f"stockfish-19{suffix}.wasm"), ("lite", f"stockfish-19-lite{suffix}.wasm")]:
         with (ENGINES / name).open("rb") as source, mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as data:
             assets[variant] = {
                 "network_names": sorted({match.decode() for match in re.findall(NET, data)}),
                 "native_export_file_offset": data.find(payload),
-                "native_export_memory_offset": initial_memory(data).find(payload),
+                "native_export_memory_offset": (threaded_memory_offset(ENGINES / name, payload)
+                                                if threaded else initial_memory(data).find(payload)),
             }
     return {"native_uci": result.stdout.strip(), "exported_network": network_name,
             "exported_sha256": network_sha256, "exported_size_bytes": len(payload), "wasm": assets}
@@ -93,5 +117,6 @@ def main(binary):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--threaded", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(main(args.binary.resolve(strict=True)), indent=2))
+    print(json.dumps(main(args.binary.resolve(strict=True), args.threaded), indent=2))

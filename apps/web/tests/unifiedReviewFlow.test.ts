@@ -69,6 +69,25 @@ describe('unified review orchestration', () => {
     mocks.save.mockResolvedValue(undefined);
   });
 
+  it('limits the review budget and reports positions, including cache hits without starting workers', async () => {
+    useSettingsStore.getState().setReviewBackend('wasm');
+    const observe = vi.fn();
+    await useGameReviewStore.getState().runFullAnalysis(game, { workerLimit: 1, observe });
+    expect(useGameReviewStore.getState().provenance?.workers).toBe(1);
+    const events = observe.mock.calls.map(([event]) => event);
+    const positions = events.filter((event) => event.type === 'position');
+    expect(positions.length).toBeGreaterThan(0);
+    expect(positions.every((event) => event.origin === 'searched' && event.slot === 0)).toBe(true);
+    expect(events.filter((event) => event.type === 'init')).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'save', plies: 6 });
+    mocks.cached.mockImplementation(async (fen, depth, multipv) =>
+      evaluation(fen, { depth, multipv }, 'wasm-st'));
+    observe.mockClear();
+    await useGameReviewStore.getState().runFullAnalysis(game, { workerLimit: 1, observe });
+    expect(observe.mock.calls.some(([event]) => event.type === 'search')).toBe(false);
+    expect(observe.mock.calls.some(([event]) => event.origin === 'cached')).toBe(true);
+  });
+
   it('restarts with an independent WASM pass after a native result has arrived', async () => {
     let nativeSearches = 0;
     const close = vi.fn();

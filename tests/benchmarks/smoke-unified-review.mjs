@@ -212,7 +212,8 @@ try {
       const deadline = performance.now() + 12_000;
       while (performance.now() < deadline) {
         if (window.reviewNativeSearches > 0) {
-          const stop = [...document.querySelectorAll('button')].find((button) => /stop/i.test(button.innerText));
+          const stop = [...document.querySelectorAll('button')].find((button) =>
+            /^(Cancel|Stop \(\d+%\))$/.test(button.innerText.trim()));
           if (stop) {
             stop.click();
             await new Promise((resolve) => setTimeout(resolve, 400));

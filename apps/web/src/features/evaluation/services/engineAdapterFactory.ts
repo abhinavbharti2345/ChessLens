@@ -1,7 +1,7 @@
 import type { EngineIdentity, IEngineAdapter } from '@chesslens/engine-core';
 import type { EngineVariant } from '@chesslens/shared-types';
 import { APP_ENV } from '@/config/env';
-import { NativeStockfishAdapter } from './NativeStockfishAdapter';
+import { NativeStockfishAdapter, type NativeSearchStart } from './NativeStockfishAdapter';
 import { StockfishWasmAdapter } from './StockfishWasmAdapter';
 
 type WasmSource = 'wasm-st' | 'wasm-mt';
@@ -95,7 +95,11 @@ export async function openNativeReview(workers: number, signal: AbortSignal) {
   };
   try {
     const plan = await requestNativeInfo<NativePlan>(`${url}?workers=${workers}`, 'POST', signal);
-    return { ...plan, close, create: (slot: number) => createEngineAdapter({ backend: 'native', review: { id, slot } }) };
+    return {
+      ...plan, close,
+      create: (slot: number, onSearchStart?: (start: NativeSearchStart) => void): IEngineAdapter =>
+        new NativeStockfishAdapter(onSearchStart, { id, slot }),
+    };
   } catch (error) {
     await close();
     throw error;

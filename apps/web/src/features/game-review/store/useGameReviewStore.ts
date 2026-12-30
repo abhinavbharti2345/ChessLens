@@ -31,6 +31,22 @@ import {
 import { buildWorkerChunks } from '../utils/planReviewEvaluations';
 import { createProvenance, gameHistory, reviewInputs, searchSignature } from '../utils/reviewEngine';
 
+type ReviewEvent =
+  | { type: 'pool'; provenance: ReviewProvenance; ms: number; plies: number }
+  | { type: 'pass'; pass: number; positions: number }
+  | { type: 'init'; slot: number; ms: number }
+  | { type: 'dispatch'; slot: number; ply: number; fen: string; pass: number; depth: number; multipv: number }
+  | { type: 'search'; slot: number; pid?: number; initMs?: number }
+  | { type: 'position'; slot: number; ply: number; fen: string; pass: number; depth: number; multipv: number;
+      origin: 'cached' | 'searched' | 'reused'; ms: number; result: EvalResult }
+  | { type: 'classify'; plies: number }
+  | { type: 'save'; plies: number };
+
+interface ReviewOptions {
+  workerLimit?: number;
+  observe?: (event: ReviewEvent) => void;
+}
+
 interface GameReviewState {
   gameId: number | null;
   isAnalyzing: boolean;
@@ -46,8 +62,8 @@ interface GameReviewState {
   restored: boolean;
   notice: string | null;
 
-  hydrateFromCache: (game: StoredGameRecord) => Promise<void>;
-  runFullAnalysis: (game: StoredGameRecord) => Promise<void>;
+  hydrateFromCache: (game: StoredGameRecord, options?: ReviewOptions) => Promise<void>;
+  runFullAnalysis: (game: StoredGameRecord, options?: ReviewOptions) => Promise<void>;
   stopFullAnalysis: () => void;
   resetReview: () => void;
 }
@@ -158,11 +174,11 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     set({ isAnalyzing: false, progress: 0 });
   },
 
-  hydrateFromCache: async (game) => {
+  hydrateFromCache: async (game, options) => {
     if (!game.id || get().isAnalyzing) return;
     const epoch = ++reviewEpoch;
     try {
-      const input = reviewInputs(game);
+      const input = reviewInputs(game, options?.workerLimit);
       const cached = await getGameAnalysis(game.id);
       if (epoch !== reviewEpoch) return;
       const saved = cached?.provenance;
@@ -205,7 +221,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     }
   },
 
-  runFullAnalysis: async (game) => {
+  runFullAnalysis: async (game, { workerLimit, observe } = {}) => {
     const epoch = ++reviewEpoch;
     reviewAbortController?.abort();
     const controller = new AbortController();
@@ -213,7 +229,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     const current = () => epoch === reviewEpoch && !controller.signal.aborted;
     set({ ...emptyReview, gameId: game.id ?? null, isAnalyzing: true });
     try {
-      const input = reviewInputs(game);
+      const input = reviewInputs(game, workerLimit);
       const { settings, parsed, opening, bookPlies, legalCounts, requiredPositions,
         plan, adaptive, pass1Depth, pass1Multipv, multipv, wasmSource } = input;
       const { moves } = parsed;
@@ -237,6 +253,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
           : plan, () => controller.abort());
         let pool: Awaited<ReturnType<typeof openNativeReview>> | undefined;
         try {
+          const opened = performance.now();
           if (backend === 'native') {
             if (engineResourceCoordinator.hasCoachRequest()) {
               throw new NativeReviewBusyError('Wait for the current coach response.');
@@ -247,8 +264,11 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
           const provenance = createProvenance(game, input, pool?.identity ?? input.wasmIdentity,
             pool?.workers ?? plan.workerCount, pool);
           set({ provenance });
+          observe?.({ type: 'pool', provenance, ms: performance.now() - opened, plies: moves.length });
           for (let slot = 0; slot < provenance.workers; slot++) {
-            adapters.push(pool ? pool.create(slot) : createEngineAdapter({
+            adapters.push(pool ? pool.create(slot, observe && ((start) => {
+              observe({ type: 'search', slot, pid: start.pid, initMs: start.init_ms });
+            })) : createEngineAdapter({
               backend: 'wasm', source: wasmSource, variant: settings.engineVariant,
             }));
           }
@@ -263,6 +283,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
           ) => {
             const targetByPly = new Map(items.map((item) => [item.ply, item]));
             const chunks = buildWorkerChunks(items, adapters.length);
+            observe?.({ type: 'pass', pass, positions: items.length });
             let done = 0;
             const advance = () => {
               done++;
@@ -274,6 +295,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
               const adapter = adapters[slot]!;
               for (const position of chunk) {
                 signal.throwIfAborted();
+                const started = performance.now();
                 const target = targetByPly.get(position.ply);
                 const depth = target?.requiredDepth ?? defaultDepth;
                 const pv = target?.requiredMultiPV ?? defaultMultipv;
@@ -281,6 +303,8 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
                 const neededLines = Math.min(pv, legal);
                 const existing = evalsByPly.get(position.ply);
                 if (existing && (legal === 0 || (existing.depth >= depth && existing.lines.length >= neededLines))) {
+                  observe?.({ type: 'position', ...position, slot, pass, depth, multipv: pv,
+                    origin: 'reused', ms: performance.now() - started, result: existing });
                   advance();
                   continue;
                 }
@@ -296,13 +320,17 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
                   evalsByPly.set(position.ply, cached);
                   searchOriginsByPly.set(position.ply, 'cached');
                 } else {
+                  observe?.({ type: 'dispatch', ...position, slot, pass, depth, multipv: pv });
                   if (!initialized.has(slot)) {
+                    const init = performance.now();
                     await adapter.init();
                     signal.throwIfAborted();
                     await adapter.newGame?.();
                     signal.throwIfAborted();
                     initialized.add(slot);
+                    observe?.({ type: 'init', slot, ms: performance.now() - init });
                   }
+                  if (!pool) observe?.({ type: 'search', slot });
                   const result = await adapter.analyzePosition(position.fen, {
                     depth, multipv: pv, threads: provenance.threads, hashMb: provenance.hashMb,
                     history: context.history,
@@ -317,6 +345,9 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
                   if (legal > 0) void setCachedPositionEval(result, pv, settings.engineVariant, context);
                 }
                 passUsedByPly.set(position.ply, pass);
+                observe?.({ type: 'position', ...position, slot, pass, depth, multipv: pv,
+                  origin: cached ? 'cached' : 'searched', ms: performance.now() - started,
+                  result: evalsByPly.get(position.ply)! });
                 advance();
               }
             }));
@@ -335,6 +366,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
             }
           }
           signal.throwIfAborted();
+          observe?.({ type: 'classify', plies: moves.length });
           const plies = moves.map((move, i) => {
             const legalMoveCount = legalCounts[i]!;
             const { evalBefore, evalAfter, evalOrigin } = resolvePlyEvalWithOrigin({
@@ -375,6 +407,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
       const { plies, provenance } = result;
       const stats = computeReviewSummaryStats(plies, game);
       if (game.id !== undefined) {
+        observe?.({ type: 'save', plies: plies.length });
         await saveGameAnalysis({
           gameId: game.id, analyzedAt: Date.now(),
           classificationVersion: CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION,
