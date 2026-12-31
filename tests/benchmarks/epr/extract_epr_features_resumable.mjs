@@ -3,12 +3,13 @@
  *
  * - Strictly enforces shipped 2048 MiB OS free-RAM reserve (384 MiB headroom per worker).
  * - Persistent position cache + resumable per-game JSONL output (safe to pause/resume).
- * - Can seed exact-provenance games directly from Phase 8B.1 `dev_features.json`.
+ * - Can seed games with matching extraction and game keys.
  * - Up to 4 persistent Native Stockfish workers (1 thread, 32 MiB hash each).
  * - Emits AGY-attributed v2 telemetry including measured child Stockfish RSS & free RAM.
  */
 import { execSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { captureSearch, extractionKey, gameKey, positionKey } from './epr_uci.mjs';
 import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { performance } from 'node:perf_hooks';
@@ -60,9 +61,7 @@ async function sha256File(filePath) {
   return hash.digest('hex');
 }
 
-function sha256Text(s) {
-  return createHash('sha256').update(s).digest('hex');
-}
+
 
 function freeRamMiB() {
   return Math.round(os.freemem() / (1024 * 1024));
@@ -177,30 +176,11 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
       await waitPrefix('readyok');
     },
     async analyze({ fen, history, targetDepth, targetMultipv, parseUciInfoLine, parseBestMoveLine, normalizeFen, uciListToSan, Chess }) {
-      const sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w';
       const t0 = performance.now();
-      const linesByPv = new Map();
-      let maxNodes = 0;
-      const onLine = (line) => {
-        if (!line.startsWith('info ')) return;
-        const parsed = parseUciInfoLine(line, sideToMove);
-        if (!parsed || (parsed.depth ?? 0) > targetDepth) return;
-        if (typeof parsed.nodes === 'number' && parsed.nodes > maxNodes) maxNodes = parsed.nodes;
-        const mpv = parsed.multipv ?? 1;
-        if (mpv <= targetMultipv && parsed.score && parsed.pvUci?.length) {
-          const prev = linesByPv.get(mpv);
-          if (!prev || (parsed.depth ?? 0) >= prev.depth) {
-            linesByPv.set(mpv, {
-              multipv: mpv,
-              depth: parsed.depth ?? 0,
-              score: parsed.score,
-              pvUci: parsed.pvUci,
-              nodes: parsed.nodes ?? 0,
-              nps: parsed.nps ?? 0,
-            });
-          }
-        }
-      };
+      const { onLine, finish } = captureSearch({
+        fen, targetDepth, targetMultipv, parseUciInfoLine, parseBestMoveLine,
+        normalizeFen, uciListToSan, Chess, sourceKind,
+      });
       listeners.add(onLine);
       try {
         if (history && history.moves && history.moves.length > 0) {
@@ -210,35 +190,7 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
         }
         send(`go depth ${targetDepth}`);
         const bestLine = await waitPrefix('bestmove ', 90_000);
-        const bestMoveUci = bestLine.split(/\s+/)[1] === '0000' ? '' : (parseBestMoveLine(bestLine) ?? '');
-        const lines = [...linesByPv.values()]
-          .sort((a, b) => a.multipv - b.multipv)
-          .map((ln) => ({
-            ...ln,
-            pvSan: uciListToSan(fen, ln.pvUci.slice(0, 8)),
-          }));
-        const bestMoveSan = bestMoveUci ? (uciListToSan(fen, [bestMoveUci])[0] ?? bestMoveUci) : '';
-        if (!bestMoveUci && lines.length === 0) {
-          const board = new Chess(fen);
-          const terminalScore = board.isCheckmate()
-            ? { type: 'mate', value: sideToMove === 'w' ? -1 : 1, isCheckmate: true }
-            : { type: 'cp', value: 0 };
-          lines.push({ multipv: 1, depth: 0, score: terminalScore, pvUci: [], pvSan: [], nodes: 0, nps: 0 });
-        }
-        return {
-          result: {
-            fen,
-            normalizedFen: normalizeFen(fen),
-            depth: lines[0]?.depth ?? targetDepth,
-            lines,
-            bestMoveUci,
-            bestMoveSan,
-            timestamp: Date.now(),
-            source: sourceKind,
-          },
-          latencyMs: performance.now() - t0,
-          nodes: maxNodes || lines[0]?.nodes || 0,
-        };
+        return { ...finish(bestLine), latencyMs: performance.now() - t0 };
       } finally {
         listeners.delete(onLine);
       }
@@ -388,21 +340,7 @@ function summarizeSide({
   };
 }
 
-function sameProvenance(a, b) {
-  return (
-    a && b &&
-    a.engineSource === b.engineSource &&
-    a.buildSha256 === b.buildSha256 &&
-    a.networkAdvertised === b.networkAdvertised &&
-    a.depth === b.depth &&
-    a.multipv === b.multipv &&
-    a.threads === b.threads &&
-    a.hashMb === b.hashMb &&
-    a.analysisMode === b.analysisMode &&
-    a.classificationVersion === b.classificationVersion &&
-    a.positionCacheVersion === b.positionCacheVersion
-  );
-}
+
 
 const rawLines = readFileSync(inputPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
 const games = rawLines.map((line) => JSON.parse(line));
@@ -506,18 +444,9 @@ try {
     positionCacheVersion: CACHE_VERSIONS.POSITION_CACHE_VERSION,
     extractedAt: new Date().toISOString(),
   };
-  const provenanceKey = sha256Text(JSON.stringify({
-    e: provenance.engineSource,
-    b: provenance.buildSha256,
-    n: provenance.networkAdvertised,
-    d: provenance.depth,
-    m: provenance.multipv,
-    t: provenance.threads,
-    h: provenance.hashMb,
-    mode: provenance.analysisMode,
-    cv: provenance.classificationVersion,
-    pv: provenance.positionCacheVersion,
-  }));
+  const provenanceKey = extractionKey(provenance);
+  provenance.extractionKey = provenanceKey;
+  const inputById = new Map(games.map((game) => [game.id, game]));
 
   // Load resumable completed games JSONL (only entries matching provenanceKey)
   mkdirSync(path.dirname(outJsonlPath), { recursive: true });
@@ -527,29 +456,31 @@ try {
     for (const ln of readFileSync(outJsonlPath, 'utf8').split(/\r?\n/)) {
       if (!ln.trim()) continue;
       const obj = JSON.parse(ln);
-      if (obj.provenanceKey === provenanceKey && Array.isArray(obj.rows) && obj.rows.length === 2) {
+      const game = inputById.get(obj.gameId);
+      if (game && obj.provenanceKey === provenanceKey && obj.gameKey === gameKey(game) &&
+          Array.isArray(obj.rows) && obj.rows.length === 2) {
         completedByGame.set(obj.gameId, obj);
       }
     }
   }
 
-  // Optionally seed exact-provenance games from Phase 8B.1 dev_features.json
+  // Unversioned research snapshots remain readable for offline evaluation only.
   let seededCount = 0;
   if (seedJsonArg) {
     const seedPath = path.resolve(REPO_ROOT, seedJsonArg);
     if (existsSync(seedPath)) {
       const seedPayload = JSON.parse(readFileSync(seedPath, 'utf8'));
-      if (sameProvenance(seedPayload.provenance, provenance)) {
+      if (seedPayload.provenance?.extractionKey === provenanceKey &&
+          extractionKey(seedPayload.provenance) === provenanceKey) {
         const grouped = new Map();
         for (const r of seedPayload.rows || []) {
           if (!grouped.has(r.gameId)) grouped.set(r.gameId, []);
           grouped.get(r.gameId).push(r);
         }
-        const inputIds = new Set(games.map((g) => g.id));
-        const inputById = new Map(games.map((g) => [g.id, g]));
         for (const [gid, rs] of grouped.entries()) {
-          if (!inputIds.has(gid) || completedByGame.has(gid) || rs.length !== 2) continue;
           const rec = inputById.get(gid);
+          if (!rec || completedByGame.has(gid) || rs.length !== 2 ||
+              rs.some((row) => row.gameKey !== gameKey(rec))) continue;
           const enriched = rs.map((r) => ({
             ...r,
             split: rec.split ?? r.split,
@@ -559,7 +490,8 @@ try {
             dayOfWeek: rec.dayOfWeek ?? null,
             provisionalKnown: Boolean(rec.provisionalKnown),
           }));
-          const entry = { gameId: gid, provenanceKey, reusedFromSeed: true, rows: enriched, searchedPositions: 0, wallMs: 0, nodes: 0 };
+          const entry = { gameId: gid, gameKey: gameKey(rec), provenanceKey, reusedFromSeed: true,
+            rows: enriched, searchedPositions: 0, wallMs: 0, nodes: 0 };
           completedByGame.set(gid, entry);
           appendFileSync(outJsonlPath, `${JSON.stringify(entry)}\n`, 'utf8');
           seededCount++;
@@ -674,7 +606,7 @@ try {
 
     for (const req of required) {
       const prefix = uciHistory.slice(0, req.ply);
-      const cacheKey = sha256Text(`${provenanceKey}|${parsed.initialFen}|${prefix.join(' ')}`);
+      const cacheKey = positionKey(provenanceKey, parsed.initialFen, prefix);
       const cached = posCache.get(cacheKey);
       if (cached) {
         evalsByPly.set(req.ply, cached);
@@ -751,9 +683,10 @@ try {
     const gMs = performance.now() - gStart;
     const entry = {
       gameId: gameRecord.id,
+      gameKey: gameKey(gameRecord),
       provenanceKey,
       reusedFromSeed: false,
-      rows: [wRow, bRow],
+      rows: [wRow, bRow].map((row) => ({ ...row, gameKey: gameKey(gameRecord) })),
       searchedPositions: gameSearched,
       cacheHits: gameHits,
       nodes: gameNodes,
@@ -816,7 +749,7 @@ try {
   const summary = {
     gamesRequested: games.length,
     gamesCompleted: completedByGame.size,
-    gamesSeededFrom8b1: seededCount,
+    gamesSeeded: seededCount,
     gamesNewlyAnalyzed: doneNew,
     playerGameRows: rowsOut.length,
     workersUsed: workers.length,

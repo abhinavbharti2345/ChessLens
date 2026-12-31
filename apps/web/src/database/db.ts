@@ -42,8 +42,9 @@ export interface StoredAnalysisRecord {
   multipv: number;
   whiteAccuracy: number;
   blackAccuracy: number;
-  whiteEPR: number;
-  blackEPR: number;
+  /** Legacy fields on reviews saved before Phase 8C. */
+  whiteEPR?: number;
+  blackEPR?: number;
   eco?: string;
   openingName?: string;
   plies: AnalyzedPly[];

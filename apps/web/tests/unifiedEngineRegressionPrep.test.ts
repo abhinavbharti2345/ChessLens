@@ -35,6 +35,7 @@ import {
 import { NativeStockfishAdapter } from '@/features/evaluation/services/NativeStockfishAdapter';
 import {
   gameHistory,
+  createProvenance,
   reviewInputs,
 } from '@/features/game-review/utils/reviewEngine';
 import {
@@ -481,6 +482,21 @@ describe('Unified Engine Integration Verification (Phase 6C)', () => {
     await useGameReviewStore.getState().hydrateFromCache(testGame);
     expect(useGameReviewStore.getState().restored).toBe(false);
     expect(useGameReviewStore.getState().notice).toContain('different engine or search configuration');
+
+    const input = reviewInputs(testGame);
+    const compatible = {
+      ...legacyRecord,
+      provenance: createProvenance(testGame, input, input.wasmIdentity, input.plan.workerCount),
+    };
+    vi.spyOn(db.analyses, 'get').mockResolvedValueOnce(compatible);
+    await useGameReviewStore.getState().hydrateFromCache(testGame);
+    const restored = useGameReviewStore.getState();
+    expect(restored.restored).toBe(true);
+    expect(restored.analyzedPlies).toEqual(compatible.plies);
+    expect(restored.whiteAccuracy).toBe(90);
+    expect(restored.blackAccuracy).toBe(90);
+    expect(restored).not.toHaveProperty('whiteEPR');
+    expect(restored).not.toHaveProperty('blackEPR');
 
     // Coordinator preempts lower-priority live search when review acquires budget
     const cancelLive = vi.fn();

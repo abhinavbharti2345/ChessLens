@@ -15,6 +15,7 @@ import math
 import random
 import sys
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -70,9 +71,19 @@ def validate_three_way_pairs(rows: list[dict[str, Any]]) -> dict[str, Any]:
             raise AssertionError(f"Game {gid} metadata mismatch")
         if w["opponentRating"] != b["evaluatedRating"] or b["opponentRating"] != w["evaluatedRating"]:
             raise AssertionError(f"Game {gid} reciprocal rating mismatch")
+        for row in (w, b):
+            if row["featuresWithOpponent"]["opponentRating"] != row["opponentRating"]:
+                raise AssertionError(f"Game {gid} opponent feature mismatch")
+            if row["featuresNoOpponent"]["isWhite"] != int(row["side"] == "w"):
+                raise AssertionError(f"Game {gid} color feature mismatch")
+        if w["timeControlPool"] not in {"bullet", "blitz", "rapid", "classical"}:
+            raise AssertionError(f"Unknown time control for {gid}")
+        day = date.fromisoformat(w["utcDate"])
+        if day.isoformat() != w["utcDate"] or day >= date(2026, 12, 1):
+            raise AssertionError(f"Invalid development date for {gid}")
         wp = str(w["playerId"]).strip().lower()
         bp = str(b["playerId"]).strip().lower()
-        if not wp or not bp or wp == bp:
+        if not gid or wp in {"", "?", "none"} or bp in {"", "?", "none"} or wp == bp:
             raise AssertionError(f"Invalid player IDs in game {gid}: {wp}, {bp}")
         sp = w["split"]
         split_players[sp].update((wp, bp))
@@ -114,8 +125,8 @@ def make_group_kfold_indices(rows: list[dict[str, Any]], k: int = 5, seed: int =
         game_to_idxs[gid].append(i)
     for gid, idxs in game_to_idxs.items():
         if len(idxs) == 2:
-            p1 = str(rows[idxs[0]]["playerId"]).lower()
-            p2 = str(rows[idxs[1]]["playerId"]).lower()
+            p1 = str(rows[idxs[0]]["playerId"]).strip().lower()
+            p2 = str(rows[idxs[1]]["playerId"]).strip().lower()
             adj[p1].add(p2)
             adj[p2].add(p1)
     visited: set[str] = set()
@@ -135,7 +146,7 @@ def make_group_kfold_indices(rows: list[dict[str, Any]], k: int = 5, seed: int =
         cid += 1
     groups: dict[int, list[int]] = defaultdict(list)
     for i, r in enumerate(rows):
-        p = str(r["playerId"]).lower()
+        p = str(r["playerId"]).strip().lower()
         groups[comp_id.get(p, cid + i)].append(i)
     group_keys = sorted(groups.keys())
     rng = random.Random(seed)
@@ -319,6 +330,12 @@ def evaluate_phase8b2(
         for sp in ("train", "cal", "val")
     }
     tr, ca, va = rated["train"], rated["cal"], rated["val"]
+    for split, eligible in rated.items():
+        counts = defaultdict(int)
+        for row in eligible:
+            counts[row["gameId"]] += 1
+        if any(n != 2 for n in counts.values()):
+            raise ValueError(f"Partial eligible game in {split}. Use a paired eligibility mask.")
     ev.assert_strict_split_isolation(tr, ca)
     ev.assert_strict_split_isolation(tr, va)
     ev.assert_strict_split_isolation(ca, va)
@@ -581,8 +598,19 @@ def evaluate_phase8b2(
     drift_report: dict[str, Any] = {}
     if compat_sets and {"native_d12", "native_d18", "wasm_lite_d18"} <= set(compat_sets.keys()):
         idx_map = {k: {(r["gameId"], r["side"]): r for r in rs} for k, rs in compat_sets.items()}
-        common_keys = sorted(set(idx_map["native_d12"]) & set(idx_map["native_d18"]) & set(idx_map["wasm_lite_d18"]))
+        if any(len(idx_map[k]) != len(rs) for k, rs in compat_sets.items()):
+            raise ValueError("Duplicate engine comparison row.")
+        paired = set(idx_map["native_d18"])
+        if not paired or paired != set(idx_map["wasm_lite_d18"]) or not paired <= set(idx_map["native_d12"]):
+            raise ValueError("Incomplete engine comparison.")
+        if any((gid, "w") not in paired or (gid, "b") not in paired for gid, _ in paired):
+            raise ValueError("Missing color in engine comparison.")
+        common_keys = sorted(paired)
         aligned = {k: [idx_map[k][ck] for ck in common_keys] for k in ("native_d12", "native_d18", "wasm_lite_d18")}
+        for triplet in zip(*aligned.values(), strict=True):
+            for field in ("playerId", "evaluatedRating", "opponentRating", "split", "utcDate", "timeControlPool", "result"):
+                if len({r[field] for r in triplet}) != 1:
+                    raise ValueError(f"Engine comparison metadata mismatch: {field}")
         val_mask = [r.get("split") == "val" for r in aligned["native_d12"]]
         drift_models = [
             "ridge_accuracy_only", "spline_accuracy_only", "ridge_stable_continuous",

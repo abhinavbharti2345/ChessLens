@@ -73,8 +73,6 @@ export function GameReviewPage() {
     analyzedPlies,
     whiteAccuracy,
     blackAccuracy,
-    whiteEPR,
-    blackEPR,
     opening,
     error: reviewError,
     notice,
@@ -587,10 +585,6 @@ export function GameReviewPage() {
                     blackName={game.blackName}
                     whiteAccuracy={whiteAccuracy}
                     blackAccuracy={blackAccuracy}
-                    whiteEPR={whiteEPR}
-                    blackEPR={blackEPR}
-                    whiteOpponentRated={game.blackElo !== undefined}
-                    blackOpponentRated={game.whiteElo !== undefined}
                     plies={analyzedPlies}
                   />
 

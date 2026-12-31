@@ -8,10 +8,6 @@ interface AccuracySummaryCardsProps {
   blackName: string;
   whiteAccuracy: number | null;
   blackAccuracy: number | null;
-  whiteEPR: number | null;
-  blackEPR: number | null;
-  whiteOpponentRated?: boolean;
-  blackOpponentRated?: boolean;
   plies: AnalyzedPly[];
 }
 
@@ -33,34 +29,12 @@ export function AccuracySummaryCards({
   blackName,
   whiteAccuracy,
   blackAccuracy,
-  whiteEPR,
-  blackEPR,
-  whiteOpponentRated = true,
-  blackOpponentRated = true,
   plies,
 }: AccuracySummaryCardsProps) {
   if (whiteAccuracy === null || blackAccuracy === null) return null;
 
   const countTier = (side: 'w' | 'b', tier: MoveClassification) =>
     plies.filter((p) => p.side === side && p.classification === tier).length;
-
-  const evaluatedCount = (side: 'w' | 'b') =>
-    plies.filter(
-      (p) => p.side === side && p.classification !== 'book' && p.classification !== 'forced'
-    ).length;
-
-  const renderEprText = (side: 'w' | 'b', epr: number | null, oppRated: boolean) => {
-    if (epr === null) return null;
-    const reliable = oppRated && evaluatedCount(side) >= 5;
-    return (
-      <div
-        className="text-[11px] text-textSecondary tabular-nums"
-        title="Experimental accuracy heuristic — not an independently calibrated human Elo rating"
-      >
-        {reliable ? `Exp. EPR: ${epr}` : 'Exp. EPR: N/A'}
-      </div>
-    );
-  };
 
   return (
     <Card className="space-y-3 bg-[#21201d]">
@@ -70,7 +44,6 @@ export function AccuracySummaryCards({
           <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
             {whiteAccuracy.toFixed(1)}%
           </div>
-          {renderEprText('w', whiteEPR, whiteOpponentRated)}
         </div>
 
         <div className="rounded-control border border-borderSubtle bg-[#262522] p-2.5">
@@ -78,8 +51,12 @@ export function AccuracySummaryCards({
           <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
             {blackAccuracy.toFixed(1)}%
           </div>
-          {renderEprText('b', blackEPR, blackOpponentRated)}
         </div>
+      </div>
+
+      <div className="px-2 text-xs text-textSecondary">
+        <p className="font-medium">Estimated rating unavailable</p>
+        <p>One game gives too little evidence to estimate a player’s rating reliably.</p>
       </div>
 
       <div className="space-y-1.5 px-2">

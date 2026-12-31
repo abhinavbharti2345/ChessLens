@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalyzedPly, EvalResult } from '@chesslens/shared-types';
-import type { StoredGameRecord } from '@/database/db';
 import {
   computeReviewSummaryStats,
   resolveFallbackEvalAfter,
@@ -87,21 +86,8 @@ describe('useGameReviewStore', () => {
       makePly(6, 'b', 'good', 80),
     ];
 
-    const game = {
-      source: 'pgn',
-      pgn: '',
-      initialFen: '',
-      whiteName: 'W',
-      blackName: 'B',
-      whiteElo: 1500,
-      blackElo: 1500,
-      result: '1/2-1/2',
-      playedAt: 0,
-      importedAt: 0,
-      tags: [],
-    } satisfies StoredGameRecord;
-
-    const stats = computeReviewSummaryStats(plies, game);
+    const stats = computeReviewSummaryStats(plies);
+    expect(stats).toEqual({ whiteAccuracy: 50, blackAccuracy: 80 });
     expect(stats.whiteAccuracy).toBeCloseTo(50.0, 1);
     expect(stats.blackAccuracy).toBeCloseTo(80.0, 1);
   });

@@ -114,16 +114,16 @@ $$
 
 ---
 
-## 4. Estimated Performance Rating (EPR)
+## 4. Legacy Estimated Performance Rating (EPR)
 
-> [!note] Informational Heuristic
-> **EPR is an informational heuristic**, not an official Elo/Glicko rating.
+> [!note] Research formula
+> Phase 8C Game Review displays **Estimated rating unavailable**. The legacy formula remains available for research. See [[EPR_FINAL_VERIFICATION]].
 
-Given player's known/assumed rating $R_{\text{self}}$ (or opponent's rating $R_{\text{opp}}$, defaulting to `1500` if unrated), game result $W \in \{1, 0.5, 0\}$, and $\text{GameAccuracy}_S$:
+The inputs are opponent rating $R_{\text{opp}}$ (default `1500` if missing), game result $W \in \{1, 0.5, 0\}$ and $\text{GameAccuracy}_S$.
 
 1. Compute an accuracy-derived performance offset:
    $$\Delta_{\text{acc}} = (\text{GameAccuracy}_S - 75) \times 12$$
-2. Combine with opponent rating and game outcome:
+2. Combine with opponent rating and game outcome, then round to the nearest integer.
    $$\text{EPR}_S = \text{clamp}\left(R_{\text{opp}} + 400 \cdot (W - 0.5) \cdot 0.5 + \Delta_{\text{acc}},\ 400,\ 3000\right)$$
 
 ---

@@ -27,43 +27,29 @@ function makePly(ply: number, side: 'w' | 'b', classification: AnalyzedPly['clas
 }
 
 describe('AccuracySummaryCards', () => {
-  it('labels EPR as experimental and shows N/A when unrated or sample size is under 5 moves', () => {
-    const plies = [
-      ...Array.from({ length: 5 }, (_, i) => makePly(i * 2 + 1, 'w', 'best')),
-      ...Array.from({ length: 3 }, (_, i) => makePly(i * 2 + 2, 'b', 'best')),
-    ];
-
-    const { rerender } = render(
+  it.each([3, 12])('shows accuracy and classifications without a numerical rating for %i moves', (count) => {
+    const plies = Array.from({ length: count }, (_, i) => makePly(i + 1, i % 2 ? 'b' : 'w', 'best'));
+    render(
       <AccuracySummaryCards
         whiteName="Alice"
         blackName="Bob"
-        whiteAccuracy={95.0}
-        blackAccuracy={95.0}
-        whiteEPR={1900}
-        blackEPR={1850}
-        whiteOpponentRated
-        blackOpponentRated
+        whiteAccuracy={95}
+        blackAccuracy={84.3}
         plies={plies}
       />
     );
+    expect(screen.getByText('Estimated rating unavailable')).toBeInTheDocument();
+    expect(screen.getByText(/too little evidence/)).toBeInTheDocument();
+    expect(screen.getByText('95.0%')).toBeInTheDocument();
+    expect(screen.getByText('84.3%')).toBeInTheDocument();
+    expect(screen.getByText('Best')).toBeInTheDocument();
+    expect(screen.queryByText(/EPR/)).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByText('Exp. EPR: 1900')).toBeInTheDocument();
-    expect(screen.getByText('Exp. EPR: N/A')).toBeInTheDocument();
-
-    rerender(
-      <AccuracySummaryCards
-        whiteName="Alice"
-        blackName="Bob"
-        whiteAccuracy={95.0}
-        blackAccuracy={95.0}
-        whiteEPR={1900}
-        blackEPR={1850}
-        whiteOpponentRated={false}
-        blackOpponentRated={false}
-        plies={plies}
-      />
+  it('waits for both accuracy values before presenting a summary', () => {
+    const { container } = render(
+      <AccuracySummaryCards whiteName="Alice" blackName="Bob" whiteAccuracy={95} blackAccuracy={null} plies={[]} />
     );
-
-    expect(screen.getAllByText('Exp. EPR: N/A')).toHaveLength(2);
+    expect(container).toBeEmptyDOMElement();
   });
 });

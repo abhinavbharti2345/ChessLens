@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import {
   analyzePly,
-  computeEstimatedPerformanceRating,
   computeGameAccuracy,
   resolvePlyEvalWithOrigin,
   selectAdaptivePass2Plies,
@@ -54,8 +53,6 @@ interface GameReviewState {
   analyzedPlies: AnalyzedPly[];
   whiteAccuracy: number | null;
   blackAccuracy: number | null;
-  whiteEPR: number | null;
-  blackEPR: number | null;
   opening: { eco: string; name: string } | null;
   error: string | null;
   provenance: ReviewProvenance | null;
@@ -71,7 +68,7 @@ interface GameReviewState {
 let reviewAbortController: AbortController | null = null;
 let reviewEpoch = 0;
 
-export function computeReviewSummaryStats(plies: AnalyzedPly[], game: StoredGameRecord) {
+export function computeReviewSummaryStats(plies: AnalyzedPly[]) {
   const isEvaluated = (p: AnalyzedPly) =>
     p.classification !== 'book' && p.classification !== 'forced';
 
@@ -90,19 +87,7 @@ export function computeReviewSummaryStats(plies: AnalyzedPly[], game: StoredGame
   const blackAccuracy = computeGameAccuracy(
     blackEvaluated.length > 0 ? blackEvaluated : blackAll
   );
-  const whiteEPR = computeEstimatedPerformanceRating({
-    opponentElo: game.blackElo,
-    result: game.result,
-    side: 'w',
-    gameAccuracy: whiteAccuracy,
-  });
-  const blackEPR = computeEstimatedPerformanceRating({
-    opponentElo: game.whiteElo,
-    result: game.result,
-    side: 'b',
-    gameAccuracy: blackAccuracy,
-  });
-  return { whiteAccuracy, blackAccuracy, whiteEPR, blackEPR };
+  return { whiteAccuracy, blackAccuracy };
 }
 
 export function resolveFallbackEvalAfter(params: {
@@ -141,8 +126,6 @@ const emptyReview = {
   analyzedPlies: [] as AnalyzedPly[],
   whiteAccuracy: null,
   blackAccuracy: null,
-  whiteEPR: null,
-  blackEPR: null,
   error: null,
   provenance: null,
   restored: false,
@@ -206,7 +189,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
           ...emptyReview, gameId: game.id, opening: cached.eco && cached.openingName
             ? { eco: cached.eco, name: cached.openingName } : openingFrom(input),
           progress: 100, analyzedPlies: cached.plies, whiteAccuracy: cached.whiteAccuracy,
-          blackAccuracy: cached.blackAccuracy, whiteEPR: cached.whiteEPR, blackEPR: cached.blackEPR,
+          blackAccuracy: cached.blackAccuracy,
           provenance: saved, restored: true,
         });
       } else {
@@ -405,7 +388,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
       }
       if (!current()) return;
       const { plies, provenance } = result;
-      const stats = computeReviewSummaryStats(plies, game);
+      const stats = computeReviewSummaryStats(plies);
       if (game.id !== undefined) {
         observe?.({ type: 'save', plies: plies.length });
         await saveGameAnalysis({

@@ -95,6 +95,18 @@ def test_three_way_split_validator_rejects_overlap_and_bad_dates() -> None:
     )
     info = e2.validate_three_way_pairs(rows)
     assert info["games"] == {"train": 1, "cal": 1, "val": 1}
+    altered = [dict(r, utcDate="2026-11-31") if r["split"] == "val" else r for r in rows]
+    with pytest.raises(ValueError):
+        e2.validate_three_way_pairs(altered)
+    altered = [dict(r, utcDate="2027-01-01") if r["split"] == "val" else r for r in rows]
+    with pytest.raises(AssertionError, match="development date"):
+        e2.validate_three_way_pairs(altered)
+    altered = [dict(rows[0], featuresWithOpponent={"opponentRating": 1500}), *rows[1:]]
+    with pytest.raises(AssertionError, match="opponent feature"):
+        e2.validate_three_way_pairs(altered)
+    short = [dict(rows[0], featuresNoOpponent={**rows[0]["featuresNoOpponent"], "evaluatedMoveCount": 3}), *rows[1:]]
+    with pytest.raises(ValueError, match="Partial eligible game"):
+        e2.evaluate_phase8b2(short, {})
 
     # Case-insensitive overlap between cal and val rejected
     bad_overlap = (
