@@ -1,0 +1,355 @@
+{
+  "schemaVersion": "8b.2",
+  "createdAt": "2026-12-31T16:50:17.685659+00:00",
+  "seed": 20261231,
+  "sealedFuturePeriod": "2026-12-01 onward (ZERO games fetched, included, or inspected)",
+  "attrition": {
+    "legacy8b1TrainRead": 140,
+    "legacy8b1ValHeldSeparately": 60,
+    "newCandidatesRead": 5318,
+    "droppedReasons": {
+      "cal_player_overlap_with_later_or_legacy": 90,
+      "train_player_overlap_with_later_or_legacy": 90,
+      "val_player_overlap_with_later_or_legacy": 4
+    },
+    "postDisjointPoolSizes": {
+      "val": 1219,
+      "cal": 1447,
+      "train": 2608
+    },
+    "selectedCounts": {
+      "train": 600,
+      "cal": 200,
+      "val": 200,
+      "primaryTotal": 1000
+    }
+  },
+  "downloadAccounting": {
+    "prior8b2ProbeReserveBytes": 7471104,
+    "stage1PrefixBytes": 6291456,
+    "stage2ApiBytes": 3845763,
+    "totalNewAccountedBytes": 17608323,
+    "strictNewCeilingBytes": 67108864,
+    "withinCeiling": true,
+    "remainingBytes": 49500541
+  },
+  "coverage": {
+    "primaryAll": {
+      "games": 1000,
+      "playerGameRows": 2000,
+      "uniquePlayers": 1478,
+      "pools": {
+        "blitz": 324,
+        "bullet": 309,
+        "classical": 134,
+        "rapid": 233
+      },
+      "bandsBySide": {
+        "1100_1399": 305,
+        "1400_1699": 305,
+        "1700_1999": 328,
+        "2000_2299": 226,
+        "2300_2599": 195,
+        "2600_plus": 146,
+        "800_1099": 282,
+        "u800": 213
+      },
+      "months": {
+        "2026-06": 34,
+        "2026-07": 209,
+        "2026-08": 188,
+        "2026-09": 169,
+        "2026-10": 200,
+        "2026-11": 200
+      },
+      "uniqueDates": 148,
+      "uniqueUtcHours": 24,
+      "daysOfWeek": {
+        "Fri": 141,
+        "Mon": 125,
+        "Sat": 179,
+        "Sun": 108,
+        "Thu": 121,
+        "Tue": 197,
+        "Wed": 129
+      },
+      "origins": {
+        "phase8b1_reused_train": 133,
+        "phase8b2_api_ndjson": 841,
+        "phase8b2_prefix_2026-06": 9,
+        "phase8b2_prefix_2026-07": 15,
+        "phase8b2_prefix_2026-10": 2
+      },
+      "apiSources": {
+        "api": 1,
+        "arena": 59,
+        "friend": 22,
+        "lobby": 72,
+        "pool": 683,
+        "standard": 142,
+        "swiss": 4,
+        "tournament": 17
+      },
+      "provisionalKnownGames": 841,
+      "results": {
+        "0-1": 473,
+        "1-0": 491,
+        "1/2-1/2": 36
+      },
+      "dateRange": [
+        "2026-06-01",
+        "2026-11-29"
+      ],
+      "absEloGapMedian": 49,
+      "absEloGapWide150Share": 0.112,
+      "poolBandCellsPresent": 29
+    },
+    "train": {
+      "games": 600,
+      "playerGameRows": 1200,
+      "uniquePlayers": 896,
+      "pools": {
+        "blitz": 194,
+        "bullet": 186,
+        "classical": 80,
+        "rapid": 140
+      },
+      "bandsBySide": {
+        "1100_1399": 181,
+        "1400_1699": 177,
+        "1700_1999": 196,
+        "2000_2299": 141,
+        "2300_2599": 122,
+        "2600_plus": 85,
+        "800_1099": 171,
+        "u800": 127
+      },
+      "months": {
+        "2026-06": 34,
+        "2026-07": 209,
+        "2026-08": 188,
+        "2026-09": 169
+      },
+      "uniqueDates": 99,
+      "uniqueUtcHours": 24,
+      "daysOfWeek": {
+        "Fri": 78,
+        "Mon": 84,
+        "Sat": 110,
+        "Sun": 67,
+        "Thu": 62,
+        "Tue": 135,
+        "Wed": 64
+      },
+      "origins": {
+        "phase8b1_reused_train": 133,
+        "phase8b2_api_ndjson": 443,
+        "phase8b2_prefix_2026-06": 9,
+        "phase8b2_prefix_2026-07": 15
+      },
+      "apiSources": {
+        "api": 1,
+        "arena": 40,
+        "friend": 13,
+        "lobby": 43,
+        "pool": 346,
+        "standard": 140,
+        "tournament": 17
+      },
+      "provisionalKnownGames": 443,
+      "results": {
+        "0-1": 288,
+        "1-0": 294,
+        "1/2-1/2": 18
+      },
+      "dateRange": [
+        "2026-06-01",
+        "2026-09-26"
+      ],
+      "absEloGapMedian": 49,
+      "absEloGapWide150Share": 0.1233,
+      "poolBandCellsPresent": 29
+    },
+    "cal": {
+      "games": 200,
+      "playerGameRows": 400,
+      "uniquePlayers": 294,
+      "pools": {
+        "blitz": 64,
+        "bullet": 59,
+        "classical": 30,
+        "rapid": 47
+      },
+      "bandsBySide": {
+        "1100_1399": 62,
+        "1400_1699": 63,
+        "1700_1999": 65,
+        "2000_2299": 44,
+        "2300_2599": 36,
+        "2600_plus": 33,
+        "800_1099": 56,
+        "u800": 41
+      },
+      "months": {
+        "2026-10": 200
+      },
+      "uniqueDates": 25,
+      "uniqueUtcHours": 24,
+      "daysOfWeek": {
+        "Fri": 29,
+        "Mon": 13,
+        "Sat": 25,
+        "Sun": 27,
+        "Thu": 34,
+        "Tue": 36,
+        "Wed": 36
+      },
+      "origins": {
+        "phase8b2_api_ndjson": 198,
+        "phase8b2_prefix_2026-10": 2
+      },
+      "apiSources": {
+        "arena": 10,
+        "friend": 2,
+        "lobby": 14,
+        "pool": 171,
+        "standard": 2,
+        "swiss": 1
+      },
+      "provisionalKnownGames": 198,
+      "results": {
+        "0-1": 91,
+        "1-0": 99,
+        "1/2-1/2": 10
+      },
+      "dateRange": [
+        "2026-10-01",
+        "2026-10-30"
+      ],
+      "absEloGapMedian": 47,
+      "absEloGapWide150Share": 0.095,
+      "poolBandCellsPresent": 28
+    },
+    "val": {
+      "games": 200,
+      "playerGameRows": 400,
+      "uniquePlayers": 288,
+      "pools": {
+        "blitz": 66,
+        "bullet": 64,
+        "classical": 24,
+        "rapid": 46
+      },
+      "bandsBySide": {
+        "1100_1399": 62,
+        "1400_1699": 65,
+        "1700_1999": 67,
+        "2000_2299": 41,
+        "2300_2599": 37,
+        "2600_plus": 28,
+        "800_1099": 55,
+        "u800": 45
+      },
+      "months": {
+        "2026-11": 200
+      },
+      "uniqueDates": 24,
+      "uniqueUtcHours": 24,
+      "daysOfWeek": {
+        "Fri": 34,
+        "Mon": 28,
+        "Sat": 44,
+        "Sun": 14,
+        "Thu": 25,
+        "Tue": 26,
+        "Wed": 29
+      },
+      "origins": {
+        "phase8b2_api_ndjson": 200
+      },
+      "apiSources": {
+        "arena": 9,
+        "friend": 7,
+        "lobby": 15,
+        "pool": 166,
+        "swiss": 3
+      },
+      "provisionalKnownGames": 200,
+      "results": {
+        "0-1": 94,
+        "1-0": 98,
+        "1/2-1/2": 8
+      },
+      "dateRange": [
+        "2026-11-03",
+        "2026-11-29"
+      ],
+      "absEloGapMedian": 54,
+      "absEloGapWide150Share": 0.095,
+      "poolBandCellsPresent": 26
+    },
+    "legacy8b1ValDiagnostic": {
+      "games": 60,
+      "playerGameRows": 120,
+      "uniquePlayers": 120,
+      "pools": {
+        "blitz": 21,
+        "bullet": 16,
+        "classical": 10,
+        "rapid": 13
+      },
+      "bandsBySide": {
+        "1100_1399": 18,
+        "1400_1699": 19,
+        "1700_1999": 18,
+        "2000_2299": 19,
+        "2300_2599": 9,
+        "2600_plus": 9,
+        "800_1099": 17,
+        "u800": 11
+      },
+      "months": {
+        "2026-11": 60
+      },
+      "uniqueDates": 1,
+      "uniqueUtcHours": 0,
+      "daysOfWeek": {
+        "Sun": 60
+      },
+      "origins": {
+        "phase8b1_legacy_val": 60
+      },
+      "apiSources": {
+        "standard": 60
+      },
+      "provisionalKnownGames": 0,
+      "results": {
+        "0-1": 30,
+        "1-0": 25,
+        "1/2-1/2": 5
+      },
+      "dateRange": [
+        "2026-11-01",
+        "2026-11-01"
+      ],
+      "absEloGapMedian": 42,
+      "absEloGapWide150Share": 0.0833,
+      "poolBandCellsPresent": 29
+    }
+  },
+  "files": {
+    "expandedGamesJsonl": {
+      "path": "tests/benchmarks/epr/expanded_games.jsonl",
+      "sha256": "44a83a632e10b8bf7604b802a7ae787e9fc5f005ed0bf8628e294bece1fdfa68",
+      "bytes": 2130285
+    }
+  },
+  "invariantsVerified": {
+    "zeroPlayerOverlapAllPairs": true,
+    "zeroGameIdOverlapAllPairs": true,
+    "zeroRepeatHashOverlapAllPairs": true,
+    "strictlyChronologicalTrainBeforeCalBeforeVal": true,
+    "zeroFrozenTestRows": true,
+    "allHashesRecomputedAndVerified": true
+  }
+}

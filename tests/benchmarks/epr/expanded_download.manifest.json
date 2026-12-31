@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "8b.2",
+  "fetchedAt": "2026-12-31T16:50:07.986102+00:00",
+  "seed": 20261231,
+  "downloadAccounting": {
+    "prior8b2ProbeReserveBytes": 7471104,
+    "stage1PrefixBytes": 6291456,
+    "stage2ApiBytes": 3845763,
+    "totalNewAccountedBytes": 17608323,
+    "strictNewCeilingBytes": 67108864,
+    "withinCeiling": true,
+    "remainingBytes": 49500541
+  },
+  "sealedFuturePeriod": "2026-12-01 onward (ZERO rows fetched or included)",
+  "stage1Shards": [
+    {
+      "month": "2026-06",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-06.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/28241946492",
+      "bytesDownloaded": 2097152,
+      "sha256": "f8c8ebbce4730ecb7afbfb1449cf110ccad128e1139627f65e0b83d756170c4e",
+      "zstdFrames": 2,
+      "truncatedTrailingFrame": true,
+      "rawParsed": 6215,
+      "eligible": 5984
+    },
+    {
+      "month": "2026-07",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-07.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/29051046504",
+      "bytesDownloaded": 2097152,
+      "sha256": "05f090d1db000d9d339c427364e6592a2381ba2a7ac8e5e96ec66d06334fc285",
+      "zstdFrames": 2,
+      "truncatedTrailingFrame": true,
+      "rawParsed": 6292,
+      "eligible": 6098
+    },
+    {
+      "month": "2026-10",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/30982323881",
+      "bytesDownloaded": 2097152,
+      "sha256": "d58c5b686f7cf0a495ffd9398bbaffd44ead8e9a39c6bafa93401d0ba20cdee6",
+      "zstdFrames": 2,
+      "truncatedTrailingFrame": true,
+      "rawParsed": 6211,
+      "eligible": 6013
+    }
+  ],
+  "stage1PrefixExclusions": {
+    "too_few_plies": 301,
+    "bot_player": 97,
+    "ultrabullet": 97,
+    "not_rated_event": 117,
+    "unknown_time_control": 6,
+    "truncated_movetext_missing_result": 5
+  },
+  "stage2ApiStats": {
+    "requests": 461,
+    "status200": 451,
+    "status404": 10,
+    "status429": 0,
+    "otherErrors": 0,
+    "emptyResponses": 45,
+    "bytesDownloaded": 3845763,
+    "byTargetBucket": {
+      "train": {
+        "requests": 212,
+        "eligibleKept": 2144
+      },
+      "cal": {
+        "requests": 126,
+        "eligibleKept": 1329
+      },
+      "val": {
+        "requests": 123,
+        "eligibleKept": 1223
+      }
+    }
+  },
+  "stage2ApiExclusions": {
+    "too_few_plies": 118,
+    "provisional_rating": 424,
+    "empty_moves": 14,
+    "non_standard_variant": 18,
+    "unrecognized_result": 3,
+    "bot_player": 1
+  },
+  "apiRecordsEligible": 4696,
+  "rareCellPrefixFallbackCount": 622,
+  "apiCoverage": {
+    "pools": {
+      "blitz": 1625,
+      "bullet": 1478,
+      "classical": 462,
+      "rapid": 1131
+    },
+    "bandsBySide": {
+      "1100_1399": 1548,
+      "1400_1699": 1381,
+      "1700_1999": 1528,
+      "2000_2299": 965,
+      "2300_2599": 974,
+      "2600_plus": 766,
+      "800_1099": 1361,
+      "u800": 869
+    },
+    "months": {
+      "2026-06": 130,
+      "2026-07": 884,
+      "2026-08": 620,
+      "2026-09": 510,
+      "2026-10": 1329,
+      "2026-11": 1223
+    },
+    "daysOfWeek": {
+      "Fri": 734,
+      "Mon": 640,
+      "Sat": 706,
+      "Sun": 596,
+      "Thu": 701,
+      "Tue": 666,
+      "Wed": 653
+    },
+    "uniqueDates": 161,
+    "uniqueHours": 24,
+    "apiSources": {
+      "api": 2,
+      "arena": 349,
+      "friend": 94,
+      "lobby": 342,
+      "pool": 3872,
+      "swiss": 37
+    },
+    "eventTypes": {
+      "standard": 4310,
+      "tournament": 386
+    }
+  },
+  "outCandidatesSha256": "b71a6151254a84bf052624dec39bc89caf6c7f89885c3dcc55a687ac215f099a",
+  "outCandidatesBytes": 11204721
+}

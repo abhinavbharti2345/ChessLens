@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "8b.2",
+  "frozenBeforeEvaluation": true,
+  "phase": "8B.2",
+  "seed": 20261231,
+  "downloadBudget": {
+    "strictNewCumulativeCeilingBytes": 67108864,
+    "prior8b2ProbeReserveBytes": 131072,
+    "note": "Historical Phase 8B.1 download (12,646,816 B of 16 MiB ceiling) is recorded separately and NOT reused as free headroom."
+  },
+  "sealedFuturePeriod": {
+    "excludedFromDateInclusive": "2026-12-01",
+    "reason": "Independent frozen test period; NEVER downloaded, inspected, tuned on, or evaluated in Phase 8B.2."
+  },
+  "splitPolicy": {
+    "train": {
+      "dateRange": ["2026-06-01", "2026-09-30"],
+      "targetGames": 600,
+      "includesReused8b1TrainGames": 140
+    },
+    "cal": {
+      "dateRange": ["2026-10-01", "2026-10-31"],
+      "targetGames": 200,
+      "purpose": "Disjoint split-conformal interval calibration and uncertainty diagnostics only; NEVER used to fit model weights."
+    },
+    "val": {
+      "dateRange": ["2026-11-01", "2026-11-30"],
+      "targetGames": 200,
+      "purpose": "Fresh multi-day/multi-hour development validation (player-disjoint from train, cal, and legacy_8b1_val)."
+    },
+    "legacy_8b1_val": {
+      "dateRange": ["2026-11-01", "2026-11-01"],
+      "games": 60,
+      "purpose": "Previously inspected Phase 8B.1 validation cohort; kept strictly separate as descriptive regression continuity only, NOT independent evidence."
+    }
+  },
+  "engineExtraction": {
+    "engine": "native",
+    "expectedBinarySha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "expectedNetwork": "nn-1a298aa575a0.nnue",
+    "depth": 12,
+    "multipv": 2,
+    "threadsPerWorker": 1,
+    "hashMbPerWorker": 32,
+    "mode": "fixed",
+    "maxWorkers": 4,
+    "ramReserveMiB": 2048,
+    "estimatedWorkerMiB": 384
+  },
+  "stableContinuousFeatures": [
+    "gameAccuracy",
+    "meanWpl",
+    "medianWpl",
+    "p90Wpl",
+    "maxWpl",
+    "stdWpl",
+    "wplIqr",
+    "acplCapped500",
+    "blunderRate",
+    "bestMoveMatchRate",
+    "lateGameWplDelta",
+    "highLossBurstRate",
+    "meanLegalMoves",
+    "meanPvGapWpl",
+    "validPv2Rate",
+    "criticalPlyRate",
+    "tacticalPatternRate",
+    "remainingNonPawnMaterial"
+  ],
+  "noisyDiscreteFeaturesExcludedInStableSubset": [
+    "mistakeRate",
+    "inaccuracyRate",
+    "excellentRate",
+    "goodRate",
+    "bestRate",
+    "greatRate",
+    "brilliantRate",
+    "meanCpl",
+    "medianCpl",
+    "p90Cpl"
+  ],
+  "candidateModels": {
+    "trackA_noOpponent": [
+      "constant_train_mean",
+      "constant_train_median",
+      "result_only_train_median",
+      "ridge_context_only",
+      "ridge_accuracy_only",
+      "spline_accuracy_only",
+      "ridge_stable_continuous",
+      "ridge_stable_no_outcome",
+      "ridge_own_engine_complexity_context",
+      "ridge_full_no_outcome",
+      "ridge_full_plus_opp_observed",
+      "mlp_compact_stable",
+      "gbdt_stable_continuous"
+    ],
+    "trackB_knownOpponent": [
+      "production_heuristic_epr",
+      "opponent_only",
+      "opponent_plus_score_shift",
+      "offset_result_color",
+      "offset_context",
+      "offset_accuracy",
+      "offset_stable_continuous",
+      "offset_full_40",
+      "offset_gbdt_stable",
+      "unresidualized_ridge_full"
+    ],
+    "penaltiesSelectedViaTrainGroupKFold": [5.0, 25.0, 100.0, 300.0, 1000.0]
+  },
+  "acceptanceCriteria": {
+    "minMaeImprovementPctVsStrongestNonEngineBaseline": 5.0,
+    "minMaeImprovementPointsVsStrongestNonEngineBaseline": 10.0,
+    "requirePositiveLowerPairedCi95": true,
+    "requireNoRmseIncrease": true,
+    "maxAbsOverallBias": 30.0,
+    "maxAbsSupportedBandBias": 75.0,
+    "coverageTolerancePp": 5.0,
+    "maxCrossEngineMeanAbsDrift": 20.0,
+    "maxCrossEngineP95AbsDrift": 50.0,
+    "minSubgroupGamesDescriptiveOnly": 100,
+    "minSubgroupGamesInitialClaim": 200
+  },
+  "abstentionPolicy": {
+    "unavailableIfEvaluatedMovesLt": 5,
+    "withholdNumericalIfEvaluatedMovesLt": 10,
+    "lowConfidenceIfProvisional": true,
+    "lowConfidenceIfOodFeaturesCountGte": 2,
+    "oodAbsZScoreThreshold": 4.0,
+    "withholdIfEngineConfigUnvalidated": true
+  }
+}
