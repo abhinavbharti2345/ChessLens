@@ -47,19 +47,26 @@ export class StockfishWasmAdapter implements IEngineAdapter {
     await this.waitReady(this.worker!, 'ucinewgame');
   }
 
-  async init(): Promise<void> {
+  async init(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw new DOMException('Analysis aborted', 'AbortError');
     if (this.isInitialized && this.worker) return;
     const scriptUrl = WORKER_PATHS[this.engineVariant][this.variant];
     const worker = new Worker(scriptUrl);
     this.worker = worker;
+    const onAbort = () => this.cancelReady?.(new DOMException('Analysis aborted', 'AbortError'));
+    signal?.addEventListener('abort', onAbort, { once: true });
     try {
       await this.waitReady(worker, 'uci');
-      if (this.worker !== worker) throw new DOMException('Analysis aborted', 'AbortError');
+      if (signal?.aborted || this.worker !== worker) {
+        throw new DOMException('Analysis aborted', 'AbortError');
+      }
       this.isInitialized = true;
     } catch (error) {
       worker.terminate();
       if (this.worker === worker) this.worker = null;
       throw error;
+    } finally {
+      signal?.removeEventListener('abort', onAbort);
     }
   }
 
@@ -100,8 +107,9 @@ export class StockfishWasmAdapter implements IEngineAdapter {
     signal?: AbortSignal
   ): Promise<EvalResult> {
     this.stop();
+    if (signal?.aborted) throw new DOMException('Analysis aborted', 'AbortError');
     if (!this.worker || !this.isInitialized) {
-      await this.init();
+      await this.init(signal);
     }
     const worker = this.worker!;
 
@@ -156,16 +164,20 @@ export class StockfishWasmAdapter implements IEngineAdapter {
           const parsed = parseUciInfoLine(line, sideToMove);
           if (parsed && parsed.score && parsed.pvUci && parsed.pvUci.length > 0) {
             const multipv = parsed.multipv ?? 1;
+            const pvDepth = parsed.depth ?? 0;
             const pvUci = parsed.pvUci;
-            pvMap.set(multipv, {
-              multipv,
-              depth: parsed.depth ?? 0,
-              score: parsed.score,
-              pvUci,
-              pvSan: uciListToSan(fen, pvUci.slice(0, 8)),
-              nodes: parsed.nodes ?? 0,
-              nps: parsed.nps ?? 0,
-            });
+            const prevLine = pvMap.get(multipv);
+            if (!prevLine || pvDepth >= prevLine.depth) {
+              pvMap.set(multipv, {
+                multipv,
+                depth: pvDepth,
+                score: parsed.score,
+                pvUci,
+                pvSan: uciListToSan(fen, pvUci.slice(0, 8)),
+                nodes: parsed.nodes ?? 0,
+                nps: parsed.nps ?? 0,
+              });
+            }
 
             if (multipv === 1 && (parsed.depth ?? 0) >= 6 && pvUci[0]) {
               const cpEquiv =
@@ -195,14 +207,22 @@ export class StockfishWasmAdapter implements IEngineAdapter {
           const parsedBest = parseBestMoveLine(line);
           const lines = buildSortedLines();
           if (parsedBest && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(parsedBest)) {
+            const bestMoveSan = uciListToSan(fen, [parsedBest])[0];
+            if (!bestMoveSan) {
+              fail(new Error('Stockfish WASM returned an illegal bestmove for this position.'));
+              return;
+            }
+            if (lines.length === 0) {
+              fail(new Error('Stockfish WASM returned no evaluation line for bestmove.'));
+              return;
+            }
             settled = true;
             cleanup();
-            const bestMoveSan = uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
 
             resolve({
               fen,
               normalizedFen: normalizeFen(fen),
-              depth: lines[0]?.depth ?? options.depth,
+              depth: lines[0]!.depth,
               lines,
               bestMoveUci: parsedBest,
               bestMoveSan,

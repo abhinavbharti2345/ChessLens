@@ -3,6 +3,7 @@ import { StockfishWasmAdapter } from '../services/StockfishWasmAdapter';
 
 class FakeStockfishWorker {
   static reply = 'bestmove (none)';
+  static infoLines: string[] = ['info depth 0 score cp 0'];
   terminate = vi.fn();
   private listeners = new Set<(ev: MessageEvent<string>) => void>();
 
@@ -25,7 +26,7 @@ class FakeStockfishWorker {
       queueMicrotask(() => this.emit('readyok'));
     } else if (cmd.startsWith('go ')) {
       queueMicrotask(() => {
-        this.emit('info depth 0 score cp 0');
+        for (const info of FakeStockfishWorker.infoLines) this.emit(info);
         if (FakeStockfishWorker.reply) this.emit(FakeStockfishWorker.reply);
       });
     }
@@ -41,6 +42,7 @@ class FakeStockfishWorker {
 describe('StockfishWasmAdapter terminal positions', () => {
   afterEach(() => {
     FakeStockfishWorker.reply = 'bestmove (none)';
+    FakeStockfishWorker.infoLines = ['info depth 0 score cp 0'];
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -74,9 +76,11 @@ describe('StockfishWasmAdapter terminal positions', () => {
       const adapter = new StockfishWasmAdapter('wasm-mt', 'full');
       const fen = '4k3/8/8/8/8/8/8/4K2R w - - 0 1';
       await expect(adapter.analyzePosition(fen, { depth: 18, multipv: 2 })).rejects.toThrow(/no move|malformed/);
+      FakeStockfishWorker.infoLines = ['info depth 18 multipv 1 score cp 450 pv h1h8'];
       FakeStockfishWorker.reply = 'bestmove h1h8';
       const result = await adapter.analyzePosition(fen, { depth: 18, multipv: 2 });
       expect(result.bestMoveUci).toBe('h1h8');
+      expect(result.depth).toBe(18);
       adapter.dispose();
     }
   );
@@ -114,6 +118,59 @@ describe('StockfishWasmAdapter terminal positions', () => {
     expect(mateEval.depth).toBe(0);
     expect(mateEval.lines[0]?.score).toEqual({ type: 'mate', value: 1, isCheckmate: true });
 
+    adapter.dispose();
+  });
+
+  it('rejects bestmove (none) on claimable draws and insufficient material positions with legal moves', async () => {
+    vi.stubGlobal('Worker', FakeStockfishWorker);
+    const adapter = new StockfishWasmAdapter('wasm-st', 'lite');
+    // 50-move rule claimable draw (halfmove clock = 100) still has legal moves
+    const fiftyMoveFen = '4k3/8/8/8/8/8/8/4K2R w - - 100 60';
+    await expect(adapter.analyzePosition(fiftyMoveFen, { depth: 12, multipv: 2 }))
+      .rejects.toThrow(/no move for a position with legal moves/);
+    // Insufficient material (K+B vs K) still has legal moves
+    const insuffFen = '4k3/8/8/8/8/8/4B3/4K3 w - - 0 40';
+    await expect(adapter.analyzePosition(insuffFen, { depth: 12, multipv: 2 }))
+      .rejects.toThrow(/no move for a position with legal moves/);
+    adapter.dispose();
+  });
+
+  it('rejects illegal bestmove, empty PV on playable move, and preserves deeper PV over shallower updates', async () => {
+    vi.stubGlobal('Worker', FakeStockfishWorker);
+    const adapter = new StockfishWasmAdapter('wasm-mt', 'full');
+    const fen = '4k3/8/8/8/8/8/8/4K2R w - - 0 1';
+
+    // Illegal UCI move
+    FakeStockfishWorker.infoLines = ['info depth 12 multipv 1 score cp 400 pv h1h8'];
+    FakeStockfishWorker.reply = 'bestmove a1a8';
+    await expect(adapter.analyzePosition(fen, { depth: 12, multipv: 2 })).rejects.toThrow(/illegal bestmove/);
+
+    // Playable bestmove with no scored PV line
+    FakeStockfishWorker.infoLines = [];
+    FakeStockfishWorker.reply = 'bestmove h1h8';
+    await expect(adapter.analyzePosition(fen, { depth: 12, multipv: 2 })).rejects.toThrow(/no evaluation line/);
+
+    // Shallower info line arriving after deeper line must NOT overwrite it
+    FakeStockfishWorker.infoLines = [
+      'info depth 14 multipv 1 score cp 500 pv h1h8',
+      'info depth 8 multipv 1 score cp 100 pv h1h2',
+    ];
+    FakeStockfishWorker.reply = 'bestmove h1h8';
+    const res = await adapter.analyzePosition(fen, { depth: 14, multipv: 2 });
+    expect(res.depth).toBe(14);
+    expect(res.lines[0]?.score).toEqual({ type: 'cp', value: 500 });
+    expect(res.lines[0]?.pvUci).toEqual(['h1h8']);
+    adapter.dispose();
+  });
+
+  it('aborts immediately when signal is aborted during initialization', async () => {
+    vi.stubGlobal('Worker', FakeStockfishWorker);
+    const adapter = new StockfishWasmAdapter('wasm-mt', 'full');
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      adapter.analyzePosition('4k3/8/8/8/8/8/8/4K2R w - - 0 1', { depth: 12, multipv: 2 }, undefined, controller.signal)
+    ).rejects.toThrow(/aborted/i);
     adapter.dispose();
   });
 });

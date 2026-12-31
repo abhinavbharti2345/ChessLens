@@ -218,7 +218,9 @@ class NativeStockfishService:
                         yield "progress", {"lines": [latest[key] for key in sorted(latest)]}
                 best = await analysis.wait()
                 lines = [latest[key] for key in sorted(latest)]
-                if best.move is None and not any(board.legal_moves) and not lines:
+                if best.move is None:
+                    if any(board.legal_moves):
+                        raise HTTPException(503, "Native Stockfish returned no move for a position with legal moves.")
                     score = {"type": "cp", "value": 0}
                     if board.is_checkmate():
                         score = {"type": "mate", "value": -1 if board.turn else 1, "isCheckmate": True}

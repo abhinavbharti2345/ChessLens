@@ -41,6 +41,61 @@ def test_cpu_build_selection_uses_generic_when_flags_are_unavailable(tmp_path, m
     assert NativeStockfishService._select_engine_build(str(tmp_path)) == str(generic)
 
 
+def test_events_rejects_no_move_on_playable_position_and_overrides_dummy_terminal_line(monkeypatch) -> None:
+    class FakeAnalysis:
+        def __init__(self, infos, best_move):
+            self._infos = iter(infos)
+            self._best = SimpleNamespace(move=best_move)
+
+        async def next(self):
+            return next(self._infos, None)
+
+        async def wait(self):
+            return self._best
+
+        def stop(self):
+            pass
+
+    class FakeEngine:
+        def __init__(self, analysis):
+            self._analysis = analysis
+            self.options = {
+                "Threads": SimpleNamespace(min=1, max=8),
+                "Hash": SimpleNamespace(min=1, max=1024),
+                "MultiPV": SimpleNamespace(min=1, max=10),
+            }
+            self.returncode = asyncio.get_running_loop().create_future()
+
+        async def analysis(self, board, limit, multipv, options):
+            return self._analysis
+
+    async def run() -> None:
+        # 1. Playable position returning best.move=None must fail with HTTP 503
+        service = NativeStockfishService()
+        playable = chess.Board("4k3/8/8/8/8/8/8/4K2R w - - 0 1")
+        fake_playable = FakeEngine(FakeAnalysis([], None))
+        async def get_playable():
+            return fake_playable
+        monkeypatch.setattr(service, "_get_engine", get_playable)
+        with pytest.raises(HTTPException) as exc:
+            [f async for f in service.events(EngineAnalyzeRequest(fen=playable.fen(), depth=12, multipv=2), playable)]
+        assert exc.value.status_code == 503
+
+        # 2. Checkmate position returning dummy depth-0 cp-0 line must emit exact mate score
+        mated = chess.Board("6Qk/6K1/8/8/8/8/8/8 b - - 0 1")
+        dummy_info = {"multipv": 1, "depth": 0, "score": chess.engine.PovScore(chess.engine.Cp(0), chess.BLACK), "pv": []}
+        fake_mate = FakeEngine(FakeAnalysis([dummy_info], None))
+        async def get_mate():
+            return fake_mate
+        monkeypatch.setattr(service, "_get_engine", get_mate)
+        frames = [f async for f in service.events(EngineAnalyzeRequest(fen=mated.fen(), depth=18, multipv=2), mated)]
+        assert frames[-1][0] == "result"
+        assert frames[-1][1]["bestMoveUci"] == ""
+        assert frames[-1][1]["lines"][0]["score"] == {"type": "mate", "value": 1, "isCheckmate": True}
+
+    asyncio.run(run())
+
+
 def _import_without_cpuinfo(name, *args, **kwargs):
     if name == "cpuinfo":
         raise ImportError("cpuinfo unavailable")

@@ -1,7 +1,8 @@
+import { Chess } from 'chess.js';
 import { normalizeFen, uciListToSan } from '@chesslens/chess-core';
 import type { EngineAnalysisOptions, IEngineAdapter } from '@chesslens/engine-core';
 import { summarizeSearchStability } from '@chesslens/engine-core';
-import type { EvalResult, PrincipalVariation } from '@chesslens/shared-types';
+import type { EvalResult, PrincipalVariation, Side } from '@chesslens/shared-types';
 import { APP_ENV } from '@/config/env';
 
 type NativeLine = Omit<PrincipalVariation, 'pvSan'> & {
@@ -69,9 +70,9 @@ export class NativeStockfishAdapter implements IEngineAdapter {
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) controller.abort();
-    // A stalled review SSE connection may never send its result or close.
-    const timeout = this.lease && 'slot' in this.lease
-      ? setTimeout(() => controller.abort(new Error('Native Stockfish review timed out waiting for a result.')), 300_000)
+    // A stalled review or live-analysis SSE connection may never send its result or close.
+    const timeout = !(this.lease && 'bot' in this.lease)
+      ? setTimeout(() => controller.abort(new Error('Native Stockfish timed out waiting for a result.')), 300_000)
       : undefined;
     try {
       controller.signal.throwIfAborted();
@@ -116,7 +117,12 @@ export class NativeStockfishAdapter implements IEngineAdapter {
         if (!event || !data) return;
         controller.signal.throwIfAborted();
         if (event === 'search') {
-          const start = JSON.parse(data) as NativeSearchStart;
+          let start: NativeSearchStart;
+          try {
+            start = JSON.parse(data) as NativeSearchStart;
+          } catch {
+            throw new Error('Native Stockfish returned a malformed search header.');
+          }
           const cfg = start.config;
           if (bot && (cfg.threads !== 1 || cfg.hash_mb !== 32 || cfg.multipv !== options.multipv ||
               cfg.skill_level !== options.skillLevel || cfg.limit_strength !== options.limitStrength ||
@@ -126,7 +132,12 @@ export class NativeStockfishAdapter implements IEngineAdapter {
           this.onSearchStart?.(start);
           return;
         }
-        const payload = JSON.parse(data) as NativeEvent;
+        let payload: NativeEvent;
+        try {
+          payload = JSON.parse(data) as NativeEvent;
+        } catch {
+          throw new Error('Native Stockfish returned a malformed event payload.');
+        }
         if (event === 'progress') onProgress?.(convert(payload.lines));
         if (event === 'error') throw new Error(payload.message ?? 'Native Stockfish failed.');
         if (event === 'result') result = payload;
@@ -137,21 +148,65 @@ export class NativeStockfishAdapter implements IEngineAdapter {
         const frames = buffer.split(/\r?\n\r?\n/);
         buffer = frames.pop() ?? '';
         for (const frame of frames) consume(frame);
-        if (done) break;
+        if (done) {
+          if (buffer.trim()) consume(buffer);
+          break;
+        }
       }
       if (!result) throw new Error('Native Stockfish stream ended without a result.');
       const final = result as NativeEvent;
-      const lines = convert(final.lines);
-      if (bot && !final.bestMoveUci) throw new Error('Native bot returned no bestmove.');
-      const bestMoveUci = final.bestMoveUci ?? lines[0]?.pvUci[0] ?? '';
       if (final.fen !== fen) throw new Error('Native Stockfish returned a different position.');
+      const rawBest = final.bestMoveUci;
+      const isNoMove = !rawBest || rawBest === '(none)' || rawBest === '0000';
+      const lines = convert(final.lines);
+      if (isNoMove) {
+        if (bot) throw new Error('Native bot returned no bestmove.');
+        let chess: Chess;
+        try {
+          chess = new Chess(fen);
+        } catch {
+          throw new Error('Cannot verify the native Stockfish terminal result for an invalid position.');
+        }
+        const mate = chess.isCheckmate();
+        if (!mate && !chess.isStalemate()) {
+          throw new Error('Native Stockfish returned no move for a position with legal moves.');
+        }
+        const sideToMove: Side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+        return {
+          fen,
+          normalizedFen: normalizeFen(fen),
+          depth: 0,
+          lines: [{
+            multipv: 1,
+            depth: 0,
+            score: mate
+              ? { type: 'mate', value: sideToMove === 'w' ? -1 : 1, isCheckmate: true }
+              : { type: 'cp', value: 0 },
+            pvUci: [], pvSan: [], nodes: 0, nps: 0,
+          }],
+          bestMoveUci: '',
+          bestMoveSan: '',
+          timestamp: Date.now(),
+          source: 'native',
+        };
+      }
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(rawBest)) {
+        throw new Error('Native Stockfish returned a malformed bestmove.');
+      }
+      const bestMoveSan = uciListToSan(fen, [rawBest])[0];
+      if (!bestMoveSan) {
+        throw new Error('Native Stockfish returned an illegal bestmove for this position.');
+      }
+      if (lines.length === 0) {
+        throw new Error('Native Stockfish returned no evaluation line for bestmove.');
+      }
       return {
         fen,
         normalizedFen: normalizeFen(fen),
-        depth: final.depth ?? options.depth,
+        depth: lines[0]!.depth,
         lines,
-        bestMoveUci,
-        bestMoveSan: bestMoveUci ? uciListToSan(fen, [bestMoveUci])[0] ?? bestMoveUci : '',
+        bestMoveUci: rawBest,
+        bestMoveSan,
         timestamp: Date.now(),
         source: 'native',
         stability: final.pv1History ? summarizeSearchStability(final.pv1History) : undefined,

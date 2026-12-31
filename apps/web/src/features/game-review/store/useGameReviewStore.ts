@@ -359,7 +359,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
             }
           }
           signal.throwIfAborted();
-          set({ stage: 'Classifying moves', positions: null });
+          set({ progress: 99, stage: 'Classifying moves', positions: null });
           observe?.({ type: 'classify', plies: moves.length });
           const plies = moves.map((move, i) => {
             const legalMoveCount = legalCounts[i]!;
