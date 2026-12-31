@@ -10,6 +10,7 @@ Uses Python 3.14 stdlib compression.zstd multi-frame streaming (keeping complete
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import io
 import json
@@ -49,6 +50,23 @@ SHARDS = [
 ]
 
 
+def read_prefix(resp: httpx.Response, limit: int) -> bytes:
+    """Reject ignored ranges before consuming an archive response body."""
+    resp.raise_for_status()
+    if resp.status_code != 206 or not resp.headers.get("content-range", "").startswith(f"bytes 0-{limit - 1}/"):
+        raise ValueError("Expected the requested HTTP partial content range.")
+    if resp.headers.get("content-encoding", "identity") != "identity":
+        raise ValueError("Unexpected HTTP content encoding.")
+    raw = bytearray()
+    for chunk in resp.iter_raw():
+        if len(raw) + len(chunk) > limit:
+            raise ValueError("Oversized range response.")
+        raw.extend(chunk)
+    if len(raw) != limit:
+        raise ValueError("Incomplete range response.")
+    return bytes(raw)
+
+
 def decompress_complete_prefix(raw_bytes: bytes) -> tuple[str, int, bool]:
     """Decode all complete zstd frames, or a clean UTF-8 partial prefix of the first PGN frame."""
     chunks: list[bytes] = []
@@ -59,9 +77,8 @@ def decompress_complete_prefix(raw_bytes: bytes) -> tuple[str, int, bool]:
         dec = zstd.ZstdDecompressor()
         try:
             out = dec.decompress(data)
-        except Exception:
-            truncated = True
-            break
+        except zstd.ZstdError as exc:
+            raise ValueError("Corrupt zstd prefix.") from exc
         chunks.append(out)
         frames += 1
         if not dec.eof:
@@ -72,7 +89,7 @@ def decompress_complete_prefix(raw_bytes: bytes) -> tuple[str, int, bool]:
     if not raw_text:
         raise ValueError("No decompressed bytes obtained from zstd shard.")
     # Trim any trailing incomplete UTF-8 multibyte sequence if truncated inside a frame
-    text = raw_text.decode("utf-8", errors="ignore" if truncated else "strict")
+    text = codecs.getincrementaldecoder("utf-8")().decode(raw_text, final=not truncated)
     if truncated:
         # Cut cleanly at the last double-newline separating complete PGN games
         cut = text.rfind("\n\n")
@@ -90,6 +107,8 @@ def main() -> None:
     parser.add_argument("--max-bytes-per-shard", type=int, default=2 * 1024 * 1024)
     parser.add_argument("--max-total-bytes", type=int, default=CEILING_BYTES)
     args = parser.parse_args()
+    if not 0 < args.max_bytes_per_shard <= args.max_total_bytes <= CEILING_BYTES:
+        parser.error("Invalid cumulative download budget.")
 
     telemetry = BenchmarkTelemetry(
         benchmark="Phase 8B.1 Lichess Range-prefix fetch",
@@ -112,13 +131,13 @@ def main() -> None:
                 if PRIOR_SESSION_BYTES + spent_fresh + n_req > args.max_total_bytes:
                     raise RuntimeError(f"Cumulative ceiling ({args.max_total_bytes}) would be exceeded by {ym}.")
                 url = f"https://database.lichess.org/standard/lichess_db_standard_rated_{ym}.pgn.zst"
-                resp = client.get(
+                with client.stream(
+                    "GET",
                     url,
-                    headers={"Range": f"bytes=0-{n_req - 1}", "User-Agent": "ChessLens-Phase8B-DevStudy/0.1"},
+                    headers={"Range": f"bytes=0-{n_req - 1}", "Accept-Encoding": "identity", "User-Agent": "ChessLens-Phase8B-DevStudy/0.1"},
                     timeout=30,
-                )
-                resp.raise_for_status()
-                raw = resp.content
+                ) as resp:
+                    raw = read_prefix(resp, n_req)
                 spent_fresh += len(raw)
 
                 text, frames, truncated = decompress_complete_prefix(raw)
@@ -148,6 +167,8 @@ def main() -> None:
                     elif reason:
                         exclusions[reason] += 1
 
+                if not shard_records:
+                    raise ValueError(f"No eligible games in {ym}.")
                 shard_logs.append({
                     "month": ym,
                     "url": url,

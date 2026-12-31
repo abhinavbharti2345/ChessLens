@@ -125,7 +125,7 @@ def parse_signed_int_header(headers: chess.pgn.Headers, key: str) -> int | None:
 
 def parse_source_game_id(headers: chess.pgn.Headers, fallback_id: str, require_lichess_id: bool) -> str | None:
     site = headers.get("Site", "").strip()
-    if "lichess.org/" in site:
+    if site.startswith(("https://lichess.org/", "http://lichess.org/")):
         tail = site.rstrip("/").split("/")[-1].split("?")[0]
         if LICHESS_ID_RE.match(tail):
             return f"lichess:{tail}"
@@ -178,7 +178,7 @@ def extract_record_with_reason(
     if result not in VALID_RESULTS:
         return None, "invalid_or_unfinished_result"
 
-    if require_lichess_source and "rated" not in event.lower():
+    if require_lichess_source and not re.match(r"^rated\b", event, re.I):
         return None, "not_rated_event"
     if "casual" in event.lower() and not include_unrated:
         return None, "casual_event"
@@ -190,8 +190,6 @@ def extract_record_with_reason(
     white_elo = parse_signed_int_header(headers, "WhiteElo")
     black_elo = parse_signed_int_header(headers, "BlackElo")
     is_rated = white_elo is not None and black_elo is not None
-    if require_lichess_source and "rated" not in event.lower():
-        is_rated = False
     if not is_rated and not include_unrated:
         return None, "unrated"
 
@@ -209,6 +207,8 @@ def extract_record_with_reason(
     if exclude_ultrabullet and pool == "ultrabullet":
         return None, "ultrabullet"
     if require_pool_match:
+        if pool == "unknown":
+            return None, "unknown_time_control"
         evt_pool = event_speed_tag(event)
         if evt_pool == "ultrabullet" and exclude_ultrabullet:
             return None, "ultrabullet"
@@ -393,6 +393,10 @@ def deduplicate_by_source_id(records: list[dict[str, Any]]) -> tuple[list[dict[s
             and prev["result"] == rec["result"]
             and prev["whiteElo"] == rec["whiteElo"]
             and prev["blackElo"] == rec["blackElo"]
+            and prev["whitePlayerId"] == rec["whitePlayerId"]
+            and prev["blackPlayerId"] == rec["blackPlayerId"]
+            and prev["utcDate"] == rec["utcDate"]
+            and prev["timeControlPool"] == rec["timeControlPool"]
         ):
             exact_dupes += 1
         else:
@@ -426,7 +430,8 @@ def assign_splits_chronological(
             quarantined_dates += 1
             continue
         try:
-            datetime.strptime(d, "%Y-%m-%d")
+            if datetime.strptime(d, "%Y-%m-%d").date().isoformat() != d:
+                raise ValueError("Noncanonical date")
         except ValueError:
             quarantined_dates += 1
             continue

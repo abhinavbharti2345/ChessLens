@@ -414,7 +414,13 @@ try {
     const gStart = performance.now();
     await engine.newGame();
     // Use sanitized movetext only so no ratings/names ever enter chess-core parsing
-    const parsed = parsePgnGame(gameRecord.sanitizedPgn || gameRecord.pgn);
+    if (!gameRecord.sanitizedPgn) throw new Error('Expected sanitized PGN.');
+    const parsed = parsePgnGame(gameRecord.sanitizedPgn);
+    if (parsed.moves.length !== gameRecord.uciMoves.length ||
+        parsed.moves.some((move, index) => move.uci !== gameRecord.uciMoves[index]) ||
+        parsed.result !== gameRecord.result || parsed.initialFen !== gameRecord.initialFen) {
+      throw new Error('Game metadata disagrees with sanitized moves.');
+    }
     const opening = identifyOpening(parsed.moves.map((m) => m.san));
     const bookPlies = opening?.bookPlies ?? 0;
     const legalCounts = parsed.moves.map((m) => getLegalMoveCount(m.fenBefore));

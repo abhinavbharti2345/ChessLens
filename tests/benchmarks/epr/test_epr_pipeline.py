@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import math
+import json
 import sys
 from compression import zstd
 from pathlib import Path
@@ -15,6 +16,8 @@ sys.path.insert(0, str(HERE))
 
 import evaluate_epr_estimators as ev  # noqa: E402
 import extract_lichess_games as ex  # noqa: E402
+import fetch_dev_sample as fetch  # noqa: E402
+import httpx  # noqa: E402
 
 
 def _pgn(
@@ -164,8 +167,10 @@ def test_paired_bootstrap_and_model_fit_use_train_only() -> None:
             for side, is_w in (("w", 1), ("b", 0)):
                 out.append({
                     "gameId": f"g{idx}", "playerId": f"{split}_{side}_{idx}", "split": split,
-                    "sourceRatingPool": "lichess", "isRated": True,
-                    "evaluatedRating": rating, "opponentRating": rating + (20 if is_w else -20),
+                    "sourceRatingPool": "lichess", "isRated": True, "side": side,
+                    "utcDate": "2026-08-01" if split == "train" else "2026-11-01",
+                    "timeControlPool": "blitz", "result": "1/2-1/2",
+                    "evaluatedRating": rating, "opponentRating": rating,
                     "ratingBand": ex.rating_band(rating) or "u800",
                     "currentProductionEpr": rating + 100,
                     "featuresNoOpponent": {
@@ -173,7 +178,7 @@ def test_paired_bootstrap_and_model_fit_use_train_only() -> None:
                         for k in (ev.NO_OPPONENT_OWN_ENGINE + ev.NO_OPPONENT_COMPLEXITY + ev.NO_OPPONENT_CONTEXT)
                     },
                     "featuresOpponentObserved": {"opponentGameAccuracy": acc, "opponentMeanWpl": 2.0, "opponentBlunderRate": 0.05},
-                    "featuresWithOpponent": {"opponentRating": rating + (20 if is_w else -20)},
+                    "featuresWithOpponent": {"opponentRating": rating},
                 })
         return out
 
@@ -183,6 +188,65 @@ def test_paired_bootstrap_and_model_fit_use_train_only() -> None:
     assert study["trackA_noOpponentRating"]["ridge_accuracy_only"]["metrics"]["mae"] < study["trackA_noOpponentRating"]["constant_train_median"]["metrics"]["mae"]
     # Verify val labels NEVER alter constant_train_mean (bias shifts by exactly -500.0)
     base_bias = study["trackA_noOpponentRating"]["constant_train_mean"]["metrics"]["mean_signed_bias"]
-    rows_shifted = mk_rows(20, "train", 0) + [{**r, "evaluatedRating": r["evaluatedRating"] + 500} for r in mk_rows(8, "val", 100)]
+    rows_shifted = mk_rows(20, "train", 0) + mk_rows(8, "val", 100)
+    for r in rows_shifted[40:]:
+        r["evaluatedRating"] += 500
+        r["opponentRating"] += 500
+        r["featuresWithOpponent"]["opponentRating"] += 500
     study_shifted = ev.evaluate_development_study(rows_shifted, seed=7)
     assert study_shifted["trackA_noOpponentRating"]["constant_train_mean"]["metrics"]["mean_signed_bias"] == base_bias - 500.0
+
+
+def test_development_rejects_bad_pairs_before_short_game_filter() -> None:
+    rows = json.loads((HERE / "dev_features.json").read_text())["rows"]
+    train = [r for r in rows if r["split"] == "train"][:2]
+    val = [r for r in rows if r["split"] == "val"][:2]
+    ev.validate_development_pairs(train + val)
+    with pytest.raises(ValueError, match="one row per side"):
+        ev.evaluate_development_study(train + val[:1])
+    with pytest.raises(ValueError, match="precede"):
+        ev.evaluate_development_study(train + [dict(r, utcDate=train[0]["utcDate"]) for r in val])
+    with pytest.raises(ValueError, match="Opponent rating"):
+        ev.evaluate_development_study(train + [dict(val[0], featuresWithOpponent={"opponentRating": 1}), val[1]])
+    val[0]["featuresNoOpponent"]["evaluatedMoveCount"] = 4
+    val[0]["playerId"] = train[0]["playerId"].upper()
+    with pytest.raises(AssertionError, match="Player overlap"):
+        ev.evaluate_development_study(train + val)
+
+
+def test_bootstrap_weights_eligible_rows_and_rejects_truncated_inputs() -> None:
+    args = (["a", "a", "b"], [0, 0, 0], [0, 0, 90], [0, 0, 0])
+    assert ev.paired_game_bootstrap_ci(*args)["mean_mae_diff_a_minus_b"] == 30
+    with pytest.raises(ValueError, match="aligned"):
+        ev.paired_game_bootstrap_ci(*args[:3], [0])
+
+
+def test_conflicting_metadata_and_untrusted_source() -> None:
+    raw = _pgn("https://lichess.org/Example1", "2026.08.01", "A", "B")
+    def parse(text):
+        return ex.extract_record_with_reason(chess.pgn.read_game(io.StringIO(text)),
+                                             source_id="t", fallback_id="t", require_lichess_source=True)
+    rec, error = parse(raw)
+    assert error is None
+    for change in ({"whitePlayerId": "other"}, {"utcDate": "2026-08-02"}, {"timeControlPool": "rapid"}):
+        assert not ex.deduplicate_by_source_id([rec, {**rec, **change}])[0]
+    assert parse(raw.replace("lichess.org", "notlichess.org"))[1] == "invalid_source_game_id"
+    assert parse(raw.replace("Rated", "Unrated"))[1] == "not_rated_event"
+    assert parse(raw.replace("180+2", "?"))[1] == "unknown_time_control"
+
+
+def test_range_response_and_utf8_guards() -> None:
+    def response(status, body):
+        return httpx.Response(status, headers={"Content-Range": "bytes 0-2/100"},
+                              stream=httpx.ByteStream(body), request=httpx.Request("GET", "https://example.invalid"))
+    assert fetch.read_prefix(response(206, b"abc"), 3) == b"abc"
+    for status, body in [(200, b"abc"), (206, b"ab"), (206, b"abcd")]:
+        with pytest.raises(ValueError):
+            fetch.read_prefix(response(status, body), 3)
+    with pytest.raises(UnicodeDecodeError):
+        fetch.decompress_complete_prefix(zstd.compress(b"bad\xff\n\n") + zstd.compress(b"tail")[:-1])
+
+
+def test_duplicate_json_feature_rejected() -> None:
+    with pytest.raises(ValueError, match="Duplicate JSON key"):
+        json.loads('{"gameAccuracy": 1, "gameAccuracy": 2}', object_pairs_hook=ev.unique_keys)

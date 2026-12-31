@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from datetime import date
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -118,14 +119,45 @@ def assert_strict_split_isolation(train_rows: list[dict[str, Any]], score_rows: 
     score_games = {r["gameId"] for r in score_rows}
     if train_games & score_games:
         raise AssertionError(f"Game overlap between train and score: {len(train_games & score_games)}")
-    train_players = {r["playerId"] for r in train_rows if r.get("playerId")}
-    score_players = {r["playerId"] for r in score_rows if r.get("playerId")}
-    if train_players and score_players and (train_players & score_players):
+    train_players = {r["playerId"].strip().casefold() for r in train_rows}
+    score_players = {r["playerId"].strip().casefold() for r in score_rows}
+    if (train_players | score_players) & {"", "?"}:
+        raise ValueError("Missing player identity.")
+    if train_players & score_players:
         raise AssertionError(f"Player overlap between train and score: {len(train_players & score_players)}")
     train_pools = {r.get("sourceRatingPool") for r in train_rows}
     score_pools = {r.get("sourceRatingPool") for r in score_rows}
-    if train_pools != score_pools:
+    if train_pools != score_pools or len(train_pools) != 1 or not next(iter(train_pools)):
         raise AssertionError(f"Rating pool mismatch between train ({train_pools}) and score ({score_pools})")
+
+
+def validate_development_pairs(rows: list[dict[str, Any]]) -> None:
+    """Check full games before excluding any side from the scoring sample."""
+    train = [r for r in rows if r["split"] == "train"]
+    val = [r for r in rows if r["split"] == "val"]
+    assert_strict_split_isolation(train, val)
+    if max(date.fromisoformat(r["utcDate"]) for r in train) >= min(date.fromisoformat(r["utcDate"]) for r in val):
+        raise ValueError("Training must precede validation.")
+    if any(date.fromisoformat(r["utcDate"]) >= date(2026, 12, 1) for r in val):
+        raise ValueError("Outside the development period.")
+    games = defaultdict(list)
+    for row in rows:
+        games[row["gameId"]].append(row)
+    for gid, pair in games.items():
+        if not gid or len(pair) != 2 or {r["side"] for r in pair} != {"w", "b"}:
+            raise ValueError(f"Expected one row per side for {gid}.")
+        a, b = pair
+        if a["playerId"].strip().casefold() == b["playerId"].strip().casefold():
+            raise ValueError(f"Duplicate player in {gid}.")
+        if any(a[key] != b[key] for key in ("utcDate", "timeControlPool", "result")):
+            raise ValueError(f"Inconsistent game metadata for {gid}.")
+        if a["timeControlPool"] not in {"bullet", "blitz", "rapid", "classical"}:
+            raise ValueError(f"Unknown speed for {gid}.")
+        for row, opposite in ((a, b), (b, a)):
+            if row["featuresWithOpponent"]["opponentRating"] != opposite["evaluatedRating"]:
+                raise ValueError(f"Opponent rating mismatch for {gid}.")
+            if row["featuresNoOpponent"]["isWhite"] != int(row["side"] == "w"):
+                raise ValueError(f"Side mismatch for {gid}.")
 
 
 def extract_matrix(rows: list[dict[str, Any]], columns: list[str], *, allow_opponent_rating: bool) -> list[list[float]]:
@@ -430,19 +462,25 @@ def paired_game_bootstrap_ci(
     seed: int = 42,
 ) -> dict[str, float]:
     """Paired cluster-bootstrap 95% CI for MAE(pred_a) - MAE(pred_b) grouped by gameId."""
+    if not game_ids or not len(game_ids) == len(actual) == len(pred_a) == len(pred_b):
+        raise ValueError("Bootstrap inputs must be aligned and nonempty.")
+    if n_resamples < 1 or not all(math.isfinite(x) for x in (*actual, *pred_a, *pred_b)):
+        raise ValueError("Invalid bootstrap inputs.")
     by_game: dict[str, list[float]] = defaultdict(list)
     for gid, a, pa, pb in zip(game_ids, actual, pred_a, pred_b):
         by_game[gid].append(abs(pa - a) - abs(pb - a))
     keys = sorted(by_game.keys())
-    game_deltas = [sum(by_game[k]) / len(by_game[k]) for k in keys]
-    g = len(game_deltas)
+    # Resample entire games, preserving the row-weighted MAE if one side abstains.
+    totals = [sum(by_game[k]) for k in keys]
+    sizes = [len(by_game[k]) for k in keys]
+    g = len(keys)
     rng = random.Random(seed)
     means: list[float] = []
     for _ in range(n_resamples):
-        sample = [game_deltas[rng.randrange(g)] for _ in range(g)]
-        means.append(sum(sample) / g)
+        sample = [rng.randrange(g) for _ in range(g)]
+        means.append(sum(totals[i] for i in sample) / sum(sizes[i] for i in sample))
     means.sort()
-    point = sum(game_deltas) / g
+    point = sum(totals) / sum(sizes)
     return {
         "mean_mae_diff_a_minus_b": round(point, 2),
         "ci95_low": round(means[int(0.025 * (n_resamples - 1))], 2),
@@ -465,6 +503,7 @@ def evaluate_development_study(rows: list[dict[str, Any]], *, min_eval_moves: in
     if any(r.get("split") not in {"train", "val"} for r in rows):
         raise AssertionError("All rows in development study must be explicitly assigned to 'train' or 'val'.")
 
+    validate_development_pairs(rows)
     rated_train = [
         r for r in rows
         if r["split"] == "train" and r.get("isRated") and r.get("evaluatedRating") is not None
@@ -693,6 +732,15 @@ def _self_test() -> None:
     print("evaluate_epr_estimators (Phase 8B.1) self-test passed.")
 
 
+def unique_keys(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate EPR baselines, models, and ablations (Phase 8B.1).")
     parser.add_argument("--features", type=Path)
@@ -704,7 +752,7 @@ def main() -> None:
         return
     if not args.features:
         parser.error("--features is required unless --self-test is passed.")
-    payload = json.loads(args.features.read_text(encoding="utf-8"))
+    payload = json.loads(args.features.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
     report = {
         "provenance": payload.get("provenance"),
         "featureSummary": payload.get("summary"),
