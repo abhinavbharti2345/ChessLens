@@ -3,13 +3,13 @@ type: roadmap
 project: ChessLens
 domain: Planning
 status: specification
-updated: 2026-12-28
+updated: 2027-01-01
 ---
 
 # ChessLens — Development Roadmap
 
 > [!info] Document Status
-> **Phased Implementation Plan** — Last Updated: `2026-12-28`
+> **Phase 8 closed** on `integration/phase8-baseline` · Updated `2027-01-01`
 
 ---
 
@@ -38,7 +38,7 @@ updated: 2026-12-28
 - **Acceptance Criteria:** Full-game analysis classifies every ply deterministically; all golden-game and mathematical invariant tests pass.
 
 ## Phase 5: Accuracy Calculations & Evaluation Graphs
-- **Deliverables:** Per-move & Game Accuracy (White/Black), Estimated Performance Rating (EPR), interactive Recharts Evaluation Graph, and Classification Summary Counts grid inside the unified Game Review workspace.
+- **Deliverables:** Per-move & Game Accuracy (White/Black), the legacy Estimated Performance Rating (EPR) formula for research, interactive Recharts Evaluation Graph, and Classification Summary Counts grid inside the unified Game Review workspace. Phase 8C governs rating presentation.
 - **Dependencies:** Phase 4.
 - **Tasks:** Implement accuracy & EPR formulas, build click-to-jump `EvalGraph` (with React 19 `react-is` alignment), and persist `StoredAnalysis` to Dexie.
 - **Acceptance Criteria:** Re-opening an analyzed game hydrates accuracy cards, eval graph, and badges in < 50 ms without re-running Stockfish.
@@ -55,7 +55,25 @@ updated: 2026-12-28
 - **Tasks:** Build `MistakePuzzle` generator, interactive puzzle board with hint progression, Opening Explorer tree, and JSON/PGN export/import.
 - **Acceptance Criteria:** Users can filter their library, solve puzzles generated from their own mistakes, and view opening win-rate statistics.
 
-## Phase 8: Performance Optimization
+## Phase 8: EPR Research and Game Review Rating Policy — Closed
+
+The integration branch starts at [Phase 8D verification](PHASE8D_VERIFICATION.md), commit `394412e`. Its direct ancestry from the [Phase 6 baseline](PHASE6_INTEGRATION.md) at `f687dd7` includes every Phase 8 research, implementation and verification commit.
+
+| Stage | Commits | Outcome |
+| --- | --- | --- |
+| 8A | `4d2b3ea`, `62cc087` | [Formula and pilot study](EPR_CALIBRATION.md) and [independent methodology audit](EPR_METHODOLOGY_AUDIT.md) |
+| 8B.1 | `9543fa5`, `736f007` | [200-game development study](EPR_DEVELOPMENT_STUDY.md) and [pipeline audit](EPR_DEVELOPMENT_AUDIT.md) |
+| 8B.2 and 8C | `35c1fb5`, `4ad4874` | [1,000-game study](EPR_EXPANDED_CALIBRATION.md), [independent reproduction and rating policy](EPR_FINAL_VERIFICATION.md) |
+| 8D | `394412e` | Independent verification of fresh and restored reviews in Chrome, automated checks and production build |
+
+All three acceptance comparisons failed at least one gate. Game Review displays **Estimated rating unavailable** with a brief explanation once both accuracy values are ready. Fresh and restored reviews retain accuracy, classifications and evaluation graphs. The numerical formula, datasets, evaluation scripts, results and telemetry remain available for research. The larger sweep and multi-game Estimated Play Level proposal require separate approval.
+
+The shipped defaults remain WASM Lite with Fixed depth and the Standard preset for Game Review, WASM Lite for Play Bot, and `qwen3:8b` with thinking disabled for AI Coach. The native review memory reserve remains 2,048 MiB. Phase 7 remains planned.
+
+### Planned performance optimization
+
+These goals from the original roadmap remain separate from the Phase 8 closure.
+
 - **Deliverables:** Virtualized move list & library table, memory-capped hash allocation, optional FastAPI native Stockfish offload (`/api/v1/engine/analyze`), and bundle code-splitting.
 - **Dependencies:** Phase 7.
 - **Tasks:** Profile main-thread frame times during Maximum-depth analysis, optimize Recharts re-renders, implement LRU eviction for `positionCache`.
@@ -63,6 +81,6 @@ updated: 2026-12-28
 
 ## Phase 9: Testing, Security & Deployment
 - **Deliverables:** Full Playwright E2E suite, Pytest backend suite, Docker + Docker Compose setup (Nginx with COOP/COEP + FastAPI + native Stockfish), security audit, and GPL-3.0 licensing notices.
-- **Dependencies:** Phase 8.
+- **Dependencies:** Phase 8 and the planned performance optimization work.
 - **Tasks:** Write E2E & security tests, finalize `Dockerfile`s & `docker-compose.yml`, verify production headers, and complete documentation sync.
 - **Acceptance Criteria:** All CI gates pass; `docker compose up` launches a working self-hosted ChessLens instance with multi-threaded WASM and Ollama coaching.
