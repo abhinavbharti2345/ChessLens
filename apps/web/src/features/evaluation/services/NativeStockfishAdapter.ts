@@ -69,6 +69,10 @@ export class NativeStockfishAdapter implements IEngineAdapter {
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) controller.abort();
+    // A stalled review SSE connection may never send its result or close.
+    const timeout = this.lease && 'slot' in this.lease
+      ? setTimeout(() => controller.abort(new Error('Native Stockfish review timed out waiting for a result.')), 300_000)
+      : undefined;
     try {
       controller.signal.throwIfAborted();
       if (!this.initialized) await this.init(controller.signal);
@@ -153,6 +157,7 @@ export class NativeStockfishAdapter implements IEngineAdapter {
         stability: final.pv1History ? summarizeSearchStability(final.pv1History) : undefined,
       };
     } finally {
+      clearTimeout(timeout);
       controller.abort();
       signal?.removeEventListener('abort', abort);
       if (this.activeController === controller) this.activeController = null;

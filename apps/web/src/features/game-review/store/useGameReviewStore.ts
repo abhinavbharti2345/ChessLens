@@ -18,17 +18,16 @@ import {
 } from '@chesslens/engine-core';
 import type { AnalyzedPly, EvalOrigin, EvalResult } from '@chesslens/shared-types';
 import type { ReviewProvenance, StoredGameRecord } from '@/database/db';
-import { getGameAnalysis, saveGameAnalysis } from '@/database/analysisRepository';
-import { savePuzzlesForGame } from '@/database/puzzleRepository';
+import { getGameAnalysis, saveCompletedReview } from '@/database/analysisRepository';
 import {
   getCachedPositionEval,
   setCachedPositionEval,
 } from '@/database/positionCacheRepository';
 import {
-  createEngineAdapter, describeNativeReview, NativeReviewBusyError, openNativeReview,
+  createEngineAdapter, describeNativeReview, NativeReviewBusyError, NativeReviewReleaseError, openNativeReview,
 } from '@/features/evaluation';
 import { buildWorkerChunks } from '../utils/planReviewEvaluations';
-import { createProvenance, gameHistory, reviewInputs, searchSignature } from '../utils/reviewEngine';
+import { createProvenance, gameHistory, readReviewData, reviewInputs, searchSignature } from '../utils/reviewEngine';
 
 type ReviewEvent =
   | { type: 'pool'; provenance: ReviewProvenance; ms: number; plies: number }
@@ -46,10 +45,15 @@ interface ReviewOptions {
   observe?: (event: ReviewEvent) => void;
 }
 
+type ReviewStage = 'Analyzing positions' | 'Classifying moves' | 'Releasing engines'
+  | 'Saving review' | 'Finalizing';
+
 interface GameReviewState {
   gameId: number | null;
   isAnalyzing: boolean;
   progress: number;
+  stage: ReviewStage | null;
+  positions: { pass: number; completed: number; total: number } | null;
   analyzedPlies: AnalyzedPly[];
   whiteAccuracy: number | null;
   blackAccuracy: number | null;
@@ -123,6 +127,8 @@ export function resolveFallbackEvalAfter(params: {
 
 const emptyReview = {
   progress: 0,
+  stage: null,
+  positions: null,
   analyzedPlies: [] as AnalyzedPly[],
   whiteAccuracy: null,
   blackAccuracy: null,
@@ -154,7 +160,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     reviewEpoch++;
     reviewAbortController?.abort();
     reviewAbortController = null;
-    set({ isAnalyzing: false, progress: 0 });
+    set({ isAnalyzing: false, progress: 0, stage: null, positions: null });
   },
 
   hydrateFromCache: async (game, options) => {
@@ -162,7 +168,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     const epoch = ++reviewEpoch;
     try {
       const input = reviewInputs(game, options?.workerLimit);
-      const cached = await getGameAnalysis(game.id);
+      const cached = await readReviewData(getGameAnalysis(game.id));
       if (epoch !== reviewEpoch) return;
       const saved = cached?.provenance;
       const selectedBackend = input.settings.reviewBackend;
@@ -210,7 +216,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
     const controller = new AbortController();
     reviewAbortController = controller;
     const current = () => epoch === reviewEpoch && !controller.signal.aborted;
-    set({ ...emptyReview, gameId: game.id ?? null, isAnalyzing: true });
+    set({ ...emptyReview, gameId: game.id ?? null, isAnalyzing: true, stage: 'Analyzing positions' });
     try {
       const input = reviewInputs(game, workerLimit);
       const { settings, parsed, opening, bookPlies, legalCounts, requiredPositions,
@@ -266,12 +272,16 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
           ) => {
             const targetByPly = new Map(items.map((item) => [item.ply, item]));
             const chunks = buildWorkerChunks(items, adapters.length);
+            set({ positions: { pass, completed: 0, total: items.length } });
             observe?.({ type: 'pass', pass, positions: items.length });
             let done = 0;
             const advance = () => {
               done++;
               if (current() && !signal.aborted) {
-                set({ progress: Math.min(99, base + Math.round(done / items.length * span)) });
+                set({
+                  progress: base + Math.floor(done / items.length * span),
+                  positions: { pass, completed: done, total: items.length },
+                });
               }
             };
             await Promise.all(chunks.map(async (chunk, slot) => {
@@ -295,9 +305,9 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
                   source: provenance.engine.source, signature: searchSignature(provenance, pass, depth),
                   history: history.at(position.ply),
                 };
-                const cached = legal > 0 ? await getCachedPositionEval(
+                const cached = legal > 0 ? await readReviewData(getCachedPositionEval(
                   position.fen, depth, pv, settings.engineVariant, context,
-                ) : null;
+                )) : null;
                 signal.throwIfAborted();
                 if (cached) {
                   evalsByPly.set(position.ply, cached);
@@ -349,6 +359,7 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
             }
           }
           signal.throwIfAborted();
+          set({ stage: 'Classifying moves', positions: null });
           observe?.({ type: 'classify', plies: moves.length });
           const plies = moves.map((move, i) => {
             const legalMoveCount = legalCounts[i]!;
@@ -362,8 +373,9 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
               passUsed: passUsedByPly.get(move.ply) ?? passUsedByPly.get(move.ply - 1),
             });
           });
-          return { plies, provenance };
+          return { plies, provenance, stats: computeReviewSummaryStats(plies) };
         } finally {
+          if (current()) set({ stage: 'Releasing engines', positions: null });
           attempt.abort();
           controller.signal.removeEventListener('abort', cancelAttempt);
           signal.removeEventListener('abort', abortAdapters);
@@ -380,34 +392,42 @@ export const useGameReviewStore = create<GameReviewState>((set, get) => ({
         result = await runAttempt(settings.reviewBackend);
       } catch (error) {
         if (!current()) return;
-        if (settings.reviewBackend !== 'native' || error instanceof NativeReviewBusyError) throw error;
+        if (settings.reviewBackend !== 'native' || error instanceof NativeReviewBusyError ||
+            error instanceof NativeReviewReleaseError) throw error;
         console.warn('Native game review failed. Restarting on WASM.', error);
-        set({ progress: 0, provenance: null,
+        set({ progress: 0, provenance: null, stage: 'Analyzing positions', positions: null,
           notice: 'Native review failed. Restarted the entire review with WASM.' });
         result = await runAttempt('wasm');
       }
       if (!current()) return;
-      const { plies, provenance } = result;
-      const stats = computeReviewSummaryStats(plies);
+      const { plies, provenance, stats } = result;
       if (game.id !== undefined) {
+        set({ stage: 'Saving review' });
         observe?.({ type: 'save', plies: plies.length });
-        await saveGameAnalysis({
+        await saveCompletedReview({
           gameId: game.id, analyzedAt: Date.now(),
           classificationVersion: CACHE_VERSIONS.ANALYSIS_CLASSIFICATION_VERSION,
           analysisMode: provenance.mode, engineVariant: settings.engineVariant,
           provenance, preset: settings.preset, depth: settings.depth,
           pass1Depth: adaptive ? pass1Depth : undefined, multipv,
           eco: opening?.eco ?? game.eco, openingName: opening?.name ?? game.openingName, plies, ...stats,
-        });
-        if (current()) await savePuzzlesForGame(game.id, plies, game.userSide);
+        }, game.userSide, controller.signal);
       }
-      if (current()) set({ analyzedPlies: plies, provenance, progress: 100, ...stats });
+      if (current()) {
+        set({ stage: 'Finalizing' });
+        set({ analyzedPlies: plies, provenance, progress: 100, ...stats });
+      }
     } catch (error) {
-      if (current()) set({ error: error instanceof Error ? error.message : 'Full-game analysis failed.' });
+      if (current()) {
+        const message = error instanceof Error ? error.message : 'Full-game analysis failed.';
+        set({ error: get().stage === 'Saving review'
+          ? `Could not save the review and puzzles. ${message}`
+          : message });
+      }
     } finally {
       if (reviewAbortController === controller) {
         reviewAbortController = null;
-        set({ isAnalyzing: false });
+        set({ isAnalyzing: false, stage: null, positions: null });
       }
     }
   },

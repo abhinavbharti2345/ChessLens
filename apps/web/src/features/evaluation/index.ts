@@ -4,5 +4,5 @@ export { useEngineStore } from './store/useEngineStore';
 export { detectEngineCapabilities } from './services/hardwareDetector';
 export { StockfishWasmAdapter } from './services/StockfishWasmAdapter';
 export { createEngineAdapter, describeNativeReview, nativeReviewAvailable, NativeReviewBusyError,
-  openNativeBot, openNativeReview, wasmIdentity } from './services/engineAdapterFactory';
+  NativeReviewReleaseError, openNativeBot, openNativeReview, wasmIdentity } from './services/engineAdapterFactory';
 export type { NativeSearchStart } from './services/NativeStockfishAdapter';

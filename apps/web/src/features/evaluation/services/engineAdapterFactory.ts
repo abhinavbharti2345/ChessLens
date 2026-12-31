@@ -45,6 +45,7 @@ type NativeIdentity = { identity: EngineIdentity; hashMb: number; threads: numbe
 type NativePlan = NativeIdentity & { workers: number };
 
 export class NativeReviewBusyError extends Error {}
+export class NativeReviewReleaseError extends Error {}
 
 function nativeLeaseUrl(purpose: 'review' | 'bot' = 'review'): string {
   const base = new URL(APP_ENV.apiBaseUrl, window.location.href);
@@ -86,13 +87,16 @@ export async function describeNativeReview(signal: AbortSignal): Promise<NativeI
 async function openLease(purpose: 'bot' | 'review', workers: number, signal: AbortSignal) {
   const id = crypto.randomUUID();
   const url = `${nativeLeaseUrl(purpose)}/${id}`;
-  const close = async () => {
+  const close = async (requireRelease = false) => {
     try {
       const response = await fetch(url, { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(7_000) });
       if (!response.ok) throw new Error(`Native engine release returned HTTP ${response.status}.`);
     } catch (error) {
       // The lease is also reclaimed on the backend if the tab or connection is lost.
       console.warn('Native engine release request did not complete.', error);
+      if (requireRelease) {
+        throw new NativeReviewReleaseError('Could not confirm native engine release. Retry the review after the local engine is available.');
+      }
     }
   };
   try {
@@ -108,7 +112,7 @@ async function openLease(purpose: 'bot' | 'review', workers: number, signal: Abo
 export async function openNativeReview(workers: number, signal: AbortSignal) {
   const { id, close, identity, threads, hashMb, workers: count } = await openLease('review', workers, signal);
   return {
-    close, identity, threads, hashMb, workers: count,
+    close: () => close(true), identity, threads, hashMb, workers: count,
     create: (slot: number, onSearchStart?: (start: NativeSearchStart) => void): IEngineAdapter =>
       createEngineAdapter({ backend: 'native', review: { id, slot }, onSearchStart }),
   };

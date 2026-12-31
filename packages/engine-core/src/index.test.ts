@@ -34,6 +34,7 @@ describe('engine-core', () => {
 
     expect(parseBestMoveLine('bestmove e2e4 ponder e7e5')).toBe('e2e4');
     expect(parseBestMoveLine('bestmove (none)')).toBeNull();
+    expect(parseBestMoveLine('bestmove 0000')).toBeNull();
   });
 
   it('detects single-threaded fallback when crossOriginIsolated is false', () => {

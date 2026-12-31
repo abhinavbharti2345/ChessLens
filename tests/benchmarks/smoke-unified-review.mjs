@@ -217,7 +217,7 @@ try {
           if (stop) {
             stop.click();
             await new Promise((resolve) => setTimeout(resolve, 400));
-            return !document.body.innerText.includes('Analyzing Game') && !(await db.analyses.get(gameId));
+            return document.body.innerText.includes('Start Game Review') && !(await db.analyses.get(gameId));
           }
         }
         await new Promise((resolve) => setTimeout(resolve, 10));

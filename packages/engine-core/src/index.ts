@@ -131,7 +131,7 @@ export function parseBestMoveLine(line: string): string | null {
   if (!line.startsWith('bestmove ')) return null;
   const parts = line.trim().split(/\s+/);
   const move = parts[1];
-  return move && move !== '(none)' ? move : null;
+  return move && move !== '(none)' && move !== '0000' ? move : null;
 }
 
 /**

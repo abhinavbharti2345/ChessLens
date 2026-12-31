@@ -69,10 +69,13 @@ export class StockfishWasmAdapter implements IEngineAdapter {
         clearTimeout(timeout);
         worker.removeEventListener('message', message);
         worker.removeEventListener('error', failure);
+        worker.removeEventListener('messageerror', failure);
         if (this.cancelReady === cancel) this.cancelReady = null;
       };
       const cancel = (error: Error) => { cleanup(); reject(error); };
-      const failure = (error: ErrorEvent) => cancel(new Error(error.message || 'Stockfish Worker error'));
+      const failure = (error: ErrorEvent | MessageEvent) => cancel(new Error(
+        error instanceof ErrorEvent && error.message ? error.message : 'Stockfish WASM initialization failed.'
+      ));
       const message = (event: MessageEvent<string>) => {
         if (event.data === 'uciok') worker.postMessage('isready');
         if (event.data === 'readyok') {
@@ -84,6 +87,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
       this.cancelReady = cancel;
       worker.addEventListener('message', message);
       worker.addEventListener('error', failure);
+      worker.addEventListener('messageerror', failure);
       worker.postMessage(start);
       if (start === 'ucinewgame') worker.postMessage('isready');
     });
@@ -114,31 +118,30 @@ export class StockfishWasmAdapter implements IEngineAdapter {
       const cleanup = () => {
         worker.removeEventListener('message', onMessage);
         worker.removeEventListener('error', onError);
+        worker.removeEventListener('messageerror', onError);
         clearTimeout(timeout);
         signal?.removeEventListener('abort', onAbort);
         this.activeAbort = null;
       };
 
-      const onAbort = () => {
+      const fail = (error: Error) => {
         if (settled) return;
         settled = true;
+        cleanup();
         worker.terminate();
         if (this.worker === worker) {
           this.worker = null;
           this.isInitialized = false;
           this.appliedOptions = null;
         }
-        cleanup();
-        reject(new DOMException('Analysis aborted', 'AbortError'));
+        reject(error);
       };
 
-      const onError = () => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(new Error('Stockfish WASM search failed'));
-      };
-      const timeout = setTimeout(onError, 300_000);
+      const onAbort = () => fail(new DOMException('Analysis aborted', 'AbortError'));
+      const onError = () => fail(new Error('Stockfish WASM worker failed during search.'));
+      const timeout = setTimeout(() => fail(new Error(
+        'Stockfish WASM timed out waiting for bestmove. Retry the review or reduce the depth.'
+      )), 300_000);
 
       this.activeAbort = onAbort;
 
@@ -187,12 +190,13 @@ export class StockfishWasmAdapter implements IEngineAdapter {
           return;
         }
 
-        if (line.startsWith('bestmove ')) {
-          const parsedBest = line.split(/\s+/)[1] === '0000' ? null : parseBestMoveLine(line);
-          settled = true;
-          cleanup();
+        if (/^bestmove(?:\s|$)/.test(line)) {
+          const token = line.split(/\s+/)[1];
+          const parsedBest = parseBestMoveLine(line);
           const lines = buildSortedLines();
-          if (parsedBest) {
+          if (parsedBest && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(parsedBest)) {
+            settled = true;
+            cleanup();
             const bestMoveSan = uciListToSan(fen, [parsedBest])[0] ?? parsedBest;
 
             resolve({
@@ -207,40 +211,37 @@ export class StockfishWasmAdapter implements IEngineAdapter {
               stability: summarizeSearchStability(pv1History),
             });
           } else {
-            // Terminal checkmate or stalemate emits `bestmove (none)` with no PV
-            let terminalScore: PrincipalVariation['score'] = { type: 'cp', value: 0 };
-            try {
-              const chess = new Chess(fen);
-              if (chess.isCheckmate()) {
-                terminalScore = {
-                  type: 'mate',
-                  value: sideToMove === 'w' ? -1 : 1,
-                  isCheckmate: true,
-                };
-              }
-            } catch {
-              // Keep neutral draw fallback if FEN is malformed
+            // A no-move reply is a completed search only when the rules prove it.
+            if (token !== '(none)' && token !== '0000') {
+              fail(new Error('Stockfish WASM returned a malformed bestmove.'));
+              return;
             }
-            const terminalLines: PrincipalVariation[] =
-              lines.length > 0
-                ? lines
-                : [
-                    {
-                      multipv: 1,
-                      depth: 0,
-                      score: terminalScore,
-                      pvUci: [],
-                      pvSan: [],
-                      nodes: 0,
-                      nps: 0,
-                    },
-                  ];
-
+            let chess: Chess;
+            try {
+              chess = new Chess(fen);
+            } catch {
+              fail(new Error('Cannot verify the Stockfish terminal result for an invalid position.'));
+              return;
+            }
+            const mate = chess.isCheckmate();
+            if (!mate && !chess.isStalemate()) {
+              fail(new Error('Stockfish WASM returned no move for a position with legal moves.'));
+              return;
+            }
+            settled = true;
+            cleanup();
             resolve({
               fen,
               normalizedFen: normalizeFen(fen),
               depth: 0,
-              lines: terminalLines,
+              lines: [{
+                multipv: 1,
+                depth: 0,
+                score: mate
+                  ? { type: 'mate', value: sideToMove === 'w' ? -1 : 1, isCheckmate: true }
+                  : { type: 'cp', value: 0 },
+                pvUci: [], pvSan: [], nodes: 0, nps: 0,
+              }],
               bestMoveUci: '',
               bestMoveSan: '',
               timestamp: Date.now(),
@@ -252,6 +253,7 @@ export class StockfishWasmAdapter implements IEngineAdapter {
 
       worker.addEventListener('message', onMessage);
       worker.addEventListener('error', onError, { once: true });
+      worker.addEventListener('messageerror', onError, { once: true });
       if (signal?.aborted) {
         onAbort();
         return;

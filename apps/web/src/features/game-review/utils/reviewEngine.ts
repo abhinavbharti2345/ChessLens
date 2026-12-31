@@ -14,6 +14,21 @@ import { detectEngineCapabilities, wasmIdentity } from '@/features/evaluation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { buildWorkerChunks, computeRequiredEvalPlies } from './planReviewEvaluations';
 
+// IndexedDB can remain blocked by another tab, including during the initial load.
+export async function readReviewData<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Timed out reading review data. Please retry.')), 30_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function reviewInputs(game: StoredGameRecord, workerLimit?: number) {
   if (workerLimit !== undefined && (!Number.isSafeInteger(workerLimit) || workerLimit < 1)) {
     throw new RangeError('The worker limit must be a positive integer.');

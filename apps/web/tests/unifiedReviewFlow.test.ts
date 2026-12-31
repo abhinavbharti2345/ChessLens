@@ -5,6 +5,7 @@ import type { EngineAnalysisOptions, IEngineAdapter } from '@chesslens/engine-co
 import type { StoredAnalysisRecord, StoredGameRecord } from '@/database/db';
 import { useGameReviewStore } from '@/features/game-review/store/useGameReviewStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { NativeReviewReleaseError } from '@/features/evaluation';
 
 const mocks = vi.hoisted(() => ({
   open: vi.fn(),
@@ -17,9 +18,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/database/analysisRepository', () => ({
-  getGameAnalysis: mocks.restore, saveGameAnalysis: mocks.save,
+  getGameAnalysis: mocks.restore, saveCompletedReview: mocks.save,
 }));
-vi.mock('@/database/puzzleRepository', () => ({ savePuzzlesForGame: vi.fn() }));
 vi.mock('@/database/positionCacheRepository', () => ({
   getCachedPositionEval: mocks.cached, setCachedPositionEval: mocks.cache,
 }));
@@ -109,6 +109,51 @@ describe('unified review orchestration', () => {
     expect(mocks.save.mock.calls[0]![0].provenance.engine.source).toBe('wasm-st');
   });
 
+  it.each(['fixed', 'adaptive'] as const)('reports actual %s progress and retries a failed save', async (mode) => {
+    useSettingsStore.getState().setReviewBackend('wasm');
+    useSettingsStore.getState().setAnalysisMode(mode);
+    const stages: string[] = [];
+    const unsubscribe = useGameReviewStore.subscribe((state, previous) => {
+      if (state.stage && previous.stage !== state.stage) stages.push(state.stage);
+      if (state.positions && state.positions.completed < state.positions.total) {
+        expect(state.progress).toBeLessThan(99);
+      }
+    });
+    mocks.save.mockRejectedValueOnce(new Error('Quota exceeded'));
+    try {
+      await useGameReviewStore.getState().runFullAnalysis(game);
+      expect(useGameReviewStore.getState()).toMatchObject({
+        isAnalyzing: false, analyzedPlies: [], stage: null, positions: null,
+        error: expect.stringContaining('Quota exceeded'),
+      });
+      expect(stages).toEqual(['Analyzing positions', 'Classifying moves', 'Releasing engines', 'Saving review']);
+      stages.length = 0;
+      await useGameReviewStore.getState().runFullAnalysis(game);
+      expect(stages.at(-1)).toBe('Finalizing');
+      expect(useGameReviewStore.getState()).toMatchObject({
+        isAnalyzing: false, progress: 100, stage: null, positions: null, error: null,
+      });
+      expect(useGameReviewStore.getState().analyzedPlies).toHaveLength(6);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('never classifies or saves an unfinished search, even when another worker finishes', async () => {
+    useSettingsStore.getState().setReviewBackend('wasm');
+    const dispose = vi.fn();
+    const failing = adapter('wasm-st', async () => { throw new Error('Worker stopped'); });
+    mocks.make.mockReturnValueOnce({ ...failing, dispose });
+    const observe = vi.fn();
+    await useGameReviewStore.getState().runFullAnalysis(game, { observe });
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(observe.mock.calls.some(([event]) => event.type === 'classify')).toBe(false);
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(useGameReviewStore.getState()).toMatchObject({
+      error: 'Worker stopped', isAnalyzing: false, stage: null, positions: null,
+    });
+  });
+
   it('ignores an in-flight result after cancellation and releases its lease', async () => {
     let finish: (() => void) | undefined;
     const close = vi.fn();
@@ -124,6 +169,36 @@ describe('unified review orchestration', () => {
     expect(close).toHaveBeenCalledOnce();
     expect(mocks.save).not.toHaveBeenCalled();
     expect(useGameReviewStore.getState().analyzedPlies).toEqual([]);
+  });
+
+  it('reports an unconfirmed native release without starting a second pool or saving', async () => {
+    mocks.open.mockResolvedValue({
+      ...budget, close: async () => { throw new NativeReviewReleaseError('Release failed'); },
+      create: () => adapter('native', async (fen, options) => evaluation(fen, options, 'native')),
+    });
+    await useGameReviewStore.getState().runFullAnalysis(game);
+    expect(useGameReviewStore.getState()).toMatchObject({
+      error: 'Release failed', stage: null, isAnalyzing: false, analyzedPlies: [],
+    });
+    expect(mocks.make).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a blocked cache read and cleans up the review instead of waiting indefinitely', async () => {
+    vi.useFakeTimers();
+    try {
+      useSettingsStore.getState().setReviewBackend('wasm');
+      mocks.cached.mockReturnValue(new Promise(() => {}));
+      const review = useGameReviewStore.getState().runFullAnalysis(game, { workerLimit: 1 });
+      await vi.advanceTimersByTimeAsync(30_000);
+      await review;
+      expect(useGameReviewStore.getState()).toMatchObject({
+        error: expect.stringContaining('Timed out reading review data'), isAnalyzing: false, stage: null,
+      });
+      expect(mocks.save).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('restores native provenance after memory availability changes and rejects other selections', async () => {

@@ -21,6 +21,7 @@ import {
   ClassificationBadge,
   EvaluationGraph,
   ReviewSetupCard,
+  readReviewData,
   useGameReviewStore,
 } from '@/features/game-review';
 import { ReviewCoachCard, useCoachStore } from '@/features/ai-coach';
@@ -33,6 +34,8 @@ export function GameReviewPage() {
   const { gameId } = useParams();
   const [game, setGame] = useState<StoredGameRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [activeTab, setActiveTab] = useState<RightPanelTab>('analysis');
   const [showSetup, setShowSetup] = useState(false);
   const [nativeAvailable, setNativeAvailable] = useState(false);
@@ -70,6 +73,8 @@ export function GameReviewPage() {
   const {
     isAnalyzing,
     progress,
+    stage,
+    positions,
     analyzedPlies,
     whiteAccuracy,
     blackAccuracy,
@@ -97,10 +102,11 @@ export function GameReviewPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(null);
     const load = async () => {
-      const record = gameId
-        ? await getGameById(Number(gameId))
-        : await getLatestGame();
+      const record = await readReviewData(gameId
+        ? getGameById(Number(gameId))
+        : getLatestGame());
       if (!active) return;
       if (record) {
         setGame(record);
@@ -120,13 +126,17 @@ export function GameReviewPage() {
       }
       setLoading(false);
     };
-    void load();
+    void load().catch((error: unknown) => {
+      if (!active) return;
+      setLoadError(error instanceof Error ? error.message : 'Unable to load this game.');
+      setLoading(false);
+    });
     return () => {
       active = false;
       stopAnalysis();
       resetReview();
     };
-  }, [gameId, loadPgn, hydrateFromCache, stopAnalysis, resetReview]);
+  }, [gameId, loadAttempt, loadPgn, hydrateFromCache, stopAnalysis, resetReview]);
 
   const currentFen = getCurrentFen();
   const activePlyAnalysis = analyzedPlies.find((p) => p.ply === currentPly);
@@ -216,6 +226,15 @@ export function GameReviewPage() {
     return <p className="text-sm text-textSecondary">Loading game...</p>;
   }
 
+  if (loadError) {
+    return (
+      <Card className="max-w-xl space-y-4">
+        <p role="alert">Could not load the game. {loadError}</p>
+        <Button onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Retry loading</Button>
+      </Card>
+    );
+  }
+
   if (!game) {
     return (
       <Card className="max-w-xl space-y-4">
@@ -245,6 +264,7 @@ export function GameReviewPage() {
             </Link>
           </div>
 
+          {reviewError && <p role="alert" className="text-sm text-classification-blunder">{reviewError}</p>}
           <ReviewSetupCard
             plyCount={mainlineMoves.length}
             engineVariant={engineVariant}
@@ -283,7 +303,7 @@ export function GameReviewPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <SearchCode className="h-6 w-6 text-accentPrimary" />
-              <h1 className="text-xl font-bold text-white">Analyzing Game</h1>
+              <h1 className="text-xl font-bold text-white">{stage}</h1>
             </div>
             <span className="font-mono text-base font-bold text-accentPrimary">{progress}%</span>
           </div>
@@ -291,6 +311,12 @@ export function GameReviewPage() {
           <div className="text-base text-textSecondary">
             {game.whiteName} vs {game.blackName} · {reviewLabel}
           </div>
+          {positions && (
+            <p className="text-sm text-textSecondary tabular-nums">
+              {provenance?.mode === 'adaptive' && `Pass ${positions.pass} · `}
+              {positions.completed} of {positions.total} positions evaluated
+            </p>
+          )}
           {notice && <p role="status" className="text-sm text-textSecondary">{notice}</p>}
 
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#161512]">
@@ -500,7 +526,14 @@ export function GameReviewPage() {
             </div>
           )}
 
-          {reviewError && <p role="alert" className="text-xs text-classification-blunder">{reviewError}</p>}
+          {reviewError && (
+            <div role="alert" className="space-y-2 text-sm text-classification-blunder">
+              <p>{reviewError}</p>
+              <Button size="sm" variant="secondary" onClick={() => setShowSetup(true)}>
+                Retry review
+              </Button>
+            </div>
+          )}
           {notice && <p role="status" className="text-xs text-textSecondary">{notice}</p>}
         </div>
 

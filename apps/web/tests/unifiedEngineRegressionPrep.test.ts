@@ -44,7 +44,6 @@ import {
 } from '@/features/game-review/store/useGameReviewStore';
 import * as evaluationFeature from '@/features/evaluation';
 import * as analysisRepo from '@/database/analysisRepository';
-import * as puzzleRepo from '@/database/puzzleRepository';
 import * as positionCacheRepo from '@/database/positionCacheRepository';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import fixtures from '../../../tests/fixtures/unified-engine-regression-cases.json';
@@ -344,9 +343,8 @@ describe('Unified Engine Integration Verification (Phase 6C)', () => {
     const fenAfterWhiteBlunder = parsedBlunder.moves[6]!.fenAfter; // 4. Nxe5
     const fenBeforeWhiteBlunder = parsedBlunder.moves[6]!.fenBefore;
 
-    const saveSpy = vi.spyOn(analysisRepo, 'saveGameAnalysis').mockResolvedValue();
+    const saveSpy = vi.spyOn(analysisRepo, 'saveCompletedReview').mockResolvedValue();
     vi.spyOn(analysisRepo, 'getGameAnalysis').mockResolvedValue(undefined);
-    vi.spyOn(puzzleRepo, 'savePuzzlesForGame').mockResolvedValue(0);
     vi.spyOn(positionCacheRepo, 'getCachedPositionEval').mockResolvedValue(null);
     vi.spyOn(positionCacheRepo, 'setCachedPositionEval').mockResolvedValue();
 
@@ -393,8 +391,7 @@ describe('Unified Engine Integration Verification (Phase 6C)', () => {
 
     // Case 2: Fail native mid-Pass 2 -> restart ENTIRE review on WASM (never mix native Pass 1 + WASM Pass 2)
     vi.clearAllMocks();
-    const secondSaveSpy = vi.spyOn(analysisRepo, 'saveGameAnalysis').mockResolvedValue();
-    vi.spyOn(puzzleRepo, 'savePuzzlesForGame').mockResolvedValue(0);
+    const secondSaveSpy = vi.spyOn(analysisRepo, 'saveCompletedReview').mockResolvedValue();
     vi.spyOn(positionCacheRepo, 'getCachedPositionEval').mockResolvedValue(null);
     vi.spyOn(positionCacheRepo, 'setCachedPositionEval').mockResolvedValue();
 
