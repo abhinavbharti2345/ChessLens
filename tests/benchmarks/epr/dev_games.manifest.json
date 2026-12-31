@@ -1,0 +1,257 @@
+{
+  "schemaVersion": "8b.1",
+  "createdAt": "2026-12-31T15:22:18.773732+00:00",
+  "seed": 42,
+  "sealedFuturePeriod": "2026-12-01 onward (ZERO rows fetched or included)",
+  "splitPolicy": {
+    "valAfterDate": "2026-11-01",
+    "testAfterDateSealed": "2026-12-01",
+    "playerDisjoint": true,
+    "chronological": true,
+    "trainMonths": [
+      "2026-08",
+      "2026-09"
+    ],
+    "valMonths": [
+      "2026-11"
+    ],
+    "maxTrainDate": "2026-09-01",
+    "minValDate": "2026-11-01"
+  },
+  "attrition": {
+    "rawGamesScannedFromShards": 18878,
+    "eligibleCandidatesRead": 18262,
+    "shardExclusions": {
+      "too_few_plies": 312,
+      "ultrabullet": 105,
+      "bot_player": 93,
+      "not_rated_event": 91,
+      "correspondence": 11,
+      "truncated_movetext_missing_result": 4
+    },
+    "dedupDropped": {
+      "sealed_future_period_excluded": 0,
+      "exact_source_id_duplicates": 0,
+      "conflicting_source_id_quarantined": 0
+    },
+    "postDedupCandidates": 17429,
+    "splitReport": {
+      "input_records": 18262,
+      "exact_source_id_duplicates": 0,
+      "conflicting_source_id_quarantined": 0,
+      "quarantined_invalid_or_missing_date": 0,
+      "dropped_reasons": {
+        "train_player_overlap_with_later_split": 833
+      },
+      "kept_records": 17429,
+      "unique_players_by_split": {
+        "val": 10221,
+        "train": 17837,
+        "frozen_test": 0
+      },
+      "date_ranges_by_split": {
+        "train": [
+          "2026-08-01",
+          "2026-09-01"
+        ],
+        "val": [
+          "2026-11-01",
+          "2026-11-01"
+        ],
+        "frozen_test": null
+      }
+    },
+    "trainPoolAfterDisjointSplit": 11264,
+    "valPoolAfterDisjointSplit": 6165,
+    "selectedTrain": 140,
+    "selectedVal": 60,
+    "selectedTotal": 200
+  },
+  "downloadAccounting": {
+    "priorSessionBytesConservative": 6355360,
+    "freshBytesDownloaded": 6291456,
+    "totalAccountedBytes": 12646816,
+    "ceilingBytes": 16777216,
+    "withinCeiling": true
+  },
+  "coverage": {
+    "allSelected": {
+      "games": 200,
+      "playerGameRows": 400,
+      "uniquePlayers": 397,
+      "pools": {
+        "blitz": 66,
+        "bullet": 56,
+        "classical": 30,
+        "rapid": 48
+      },
+      "bandsBySide": {
+        "1100_1399": 61,
+        "1400_1699": 61,
+        "1700_1999": 63,
+        "2000_2299": 50,
+        "2300_2599": 45,
+        "2600_plus": 26,
+        "800_1099": 58,
+        "u800": 36
+      },
+      "bandsByGameMidpoint": {
+        "1100_1399": 30,
+        "1400_1699": 30,
+        "1700_1999": 30,
+        "2000_2299": 27,
+        "2300_2599": 22,
+        "2600_plus": 14,
+        "800_1099": 26,
+        "u800": 21
+      },
+      "months": {
+        "2026-08": 65,
+        "2026-09": 75,
+        "2026-11": 60
+      },
+      "results": {
+        "0-1": 96,
+        "1-0": 95,
+        "1/2-1/2": 9
+      }
+    },
+    "train": {
+      "games": 140,
+      "playerGameRows": 280,
+      "uniquePlayers": 277,
+      "pools": {
+        "blitz": 45,
+        "bullet": 40,
+        "classical": 20,
+        "rapid": 35
+      },
+      "bandsBySide": {
+        "1100_1399": 43,
+        "1400_1699": 42,
+        "1700_1999": 45,
+        "2000_2299": 31,
+        "2300_2599": 36,
+        "2600_plus": 17,
+        "800_1099": 41,
+        "u800": 25
+      },
+      "bandsByGameMidpoint": {
+        "1100_1399": 21,
+        "1400_1699": 21,
+        "1700_1999": 21,
+        "2000_2299": 18,
+        "2300_2599": 16,
+        "2600_plus": 10,
+        "800_1099": 18,
+        "u800": 15
+      },
+      "months": {
+        "2026-08": 65,
+        "2026-09": 75
+      },
+      "results": {
+        "0-1": 66,
+        "1-0": 70,
+        "1/2-1/2": 4
+      }
+    },
+    "val": {
+      "games": 60,
+      "playerGameRows": 120,
+      "uniquePlayers": 120,
+      "pools": {
+        "blitz": 21,
+        "bullet": 16,
+        "classical": 10,
+        "rapid": 13
+      },
+      "bandsBySide": {
+        "1100_1399": 18,
+        "1400_1699": 19,
+        "1700_1999": 18,
+        "2000_2299": 19,
+        "2300_2599": 9,
+        "2600_plus": 9,
+        "800_1099": 17,
+        "u800": 11
+      },
+      "bandsByGameMidpoint": {
+        "1100_1399": 9,
+        "1400_1699": 9,
+        "1700_1999": 9,
+        "2000_2299": 9,
+        "2300_2599": 6,
+        "2600_plus": 4,
+        "800_1099": 8,
+        "u800": 6
+      },
+      "months": {
+        "2026-11": 60
+      },
+      "results": {
+        "0-1": 30,
+        "1-0": 25,
+        "1/2-1/2": 5
+      }
+    },
+    "compatSubset20": {
+      "games": 20,
+      "playerGameRows": 40,
+      "uniquePlayers": 40,
+      "pools": {
+        "blitz": 5,
+        "bullet": 5,
+        "classical": 5,
+        "rapid": 5
+      },
+      "bandsBySide": {
+        "1100_1399": 6,
+        "1400_1699": 8,
+        "1700_1999": 3,
+        "2000_2299": 5,
+        "2300_2599": 4,
+        "2600_plus": 2,
+        "800_1099": 6,
+        "u800": 6
+      },
+      "bandsByGameMidpoint": {
+        "1100_1399": 3,
+        "1400_1699": 4,
+        "1700_1999": 1,
+        "2000_2299": 3,
+        "2300_2599": 2,
+        "2600_plus": 1,
+        "800_1099": 3,
+        "u800": 3
+      },
+      "months": {
+        "2026-08": 4,
+        "2026-09": 6,
+        "2026-11": 10
+      },
+      "results": {
+        "0-1": 10,
+        "1-0": 10
+      }
+    }
+  },
+  "files": {
+    "devGamesJsonl": {
+      "path": "tests/benchmarks/epr/dev_games.jsonl",
+      "sha256": "e289218606af7b15458a138b694ae1410f5937d6dffd53483ce472d3e9ecd1c9",
+      "bytes": 482428
+    },
+    "devCompat20Jsonl": {
+      "path": "tests/benchmarks/epr/dev_compat_20.jsonl",
+      "sha256": "a7e58b68cfd9fadcbfa641ca3d23ddcd3af3325fe972f1005663a8a9d7f24e56",
+      "bytes": 46190
+    }
+  },
+  "invariantsVerified": {
+    "zeroTrainValGameOverlap": true,
+    "zeroTrainValPlayerOverlap": true,
+    "strictlyChronologicalTrainBeforeVal": true,
+    "zeroFrozenTestRows": true
+  }
+}

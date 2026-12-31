@@ -1,0 +1,86 @@
+{
+  "fetchedAt": "2026-12-31T15:21:12.919473+00:00",
+  "priorSessionBytesConservative": 6355360,
+  "freshBytesDownloaded": 6291456,
+  "totalAccountedBytes": 12646816,
+  "ceilingBytes": 16777216,
+  "withinCeiling": true,
+  "sealedFuturePeriod": "2026-12-01 onward (NEVER requested)",
+  "samplingCaveat": "Monthly byte-0 prefix spans the first UTC hour of day 1 of each month (2026-08-01, 2026-09-01, 2026-11-01). Valid for Phase 8B.1 development study and pipeline/engine validation; NOT a uniform full-month probability sample.",
+  "rawGamesScanned": 18878,
+  "eligibleGamesTotal": 18262,
+  "exclusions": {
+    "too_few_plies": 312,
+    "ultrabullet": 105,
+    "bot_player": 93,
+    "not_rated_event": 91,
+    "correspondence": 11,
+    "truncated_movetext_missing_result": 4
+  },
+  "bandsBySideCount": {
+    "1700_1999": 9829,
+    "1400_1699": 9461,
+    "1100_1399": 6354,
+    "800_1099": 2902,
+    "u800": 534,
+    "2000_2299": 5452,
+    "2300_2599": 1680,
+    "2600_plus": 312
+  },
+  "poolsByGameCount": {
+    "bullet": 7276,
+    "blitz": 8008,
+    "rapid": 2891,
+    "classical": 87
+  },
+  "eventTypesByGameCount": {
+    "tournament": 2250,
+    "standard": 16012
+  },
+  "monthsByGameCount": {
+    "2026-08": 6083,
+    "2026-09": 6014,
+    "2026-11": 6165
+  },
+  "shards": [
+    {
+      "month": "2026-08",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-08.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/30145862359",
+      "etag": "\"6aa282bd-704d55ad7\"",
+      "bytesDownloaded": 2097152,
+      "sha256": "c7eec4bdb3690ce617b0e39d086cdd9ffdb7ec0e630f94cf3ec08c590cb8eda0",
+      "zstdFramesSeen": 2,
+      "truncatedTrailingFrame": true,
+      "rawGamesParsed": 6284,
+      "eligibleGamesRetained": 6083
+    },
+    {
+      "month": "2026-09",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-09.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/29224520887",
+      "etag": "\"6ac08d73-6cdeaccb7\"",
+      "bytesDownloaded": 2097152,
+      "sha256": "1ab89365391bdad0d71cc9f85ba5193470de61f956f7141962ac9d441a975098",
+      "zstdFramesSeen": 2,
+      "truncatedTrailingFrame": true,
+      "rawGamesParsed": 6237,
+      "eligibleGamesRetained": 6014
+    },
+    {
+      "month": "2026-11",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst",
+      "status": 206,
+      "contentRange": "bytes 0-2097151/30885485643",
+      "etag": "\"6b105475-730eb1c4b\"",
+      "bytesDownloaded": 2097152,
+      "sha256": "93e12930ac3bda3666c1c4e614d30498b1b578849f00b6eb84fee863516cf234",
+      "zstdFramesSeen": 2,
+      "truncatedTrailingFrame": true,
+      "rawGamesParsed": 6357,
+      "eligibleGamesRetained": 6165
+    }
+  ]
+}

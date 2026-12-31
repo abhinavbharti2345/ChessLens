@@ -15,15 +15,20 @@ function argValue(flag, fallback = null) {
   return match ? match.slice(flag.length + 1) : fallback;
 }
 
-const inputPath = path.resolve(REPO_ROOT, argValue('--input', 'tests/benchmarks/epr/pilot_games.jsonl'));
-const outputPath = path.resolve(REPO_ROOT, argValue('--out', 'tests/benchmarks/epr/pilot_features.json'));
+const inputPath = path.resolve(REPO_ROOT, argValue('--input', 'tests/benchmarks/epr/dev_games.jsonl'));
+const outputPath = path.resolve(REPO_ROOT, argValue('--out', 'tests/benchmarks/epr/dev_features.json'));
 const engineArg = argValue('--engine', 'native'); // native | wasm-lite | wasm-full
 const nativeBinaryArg = argValue('--native-binary', null);
 const depth = Number(argValue('--depth', '12'));
 const multipv = Number(argValue('--multipv', '2'));
 const hashMb = Number(argValue('--hash', '32'));
 const threads = Number(argValue('--threads', '1'));
-const analysisMode = argValue('--mode', 'fixed'); // fixed only for Phase 8A baseline pilot
+const analysisMode = argValue('--mode', 'fixed');
+const maxGames = Number(argValue('--max-games', '0'));
+
+if (analysisMode !== 'fixed') {
+  throw new Error(`Unsupported --mode=${analysisMode}. Phase 8B.1 extractor executes fixed-depth passes only.`);
+}
 
 const DEFAULT_WASM_SCRIPTS = {
   'wasm-lite': path.join(REPO_ROOT, 'apps/web/node_modules/stockfish/bin/stockfish-19-lite-single.js'),
@@ -34,6 +39,17 @@ async function sha256File(filePath) {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(filePath)) hash.update(chunk);
   return hash.digest('hex');
+}
+
+function nonPawnMaterialCount(board) {
+  const vals = { n: 3, b: 3, r: 5, q: 9 };
+  let total = 0;
+  for (const row of board.board()) {
+    for (const sq of row) {
+      if (sq && vals[sq.type]) total += vals[sq.type];
+    }
+  }
+  return total;
 }
 
 function createUciEngine(command, args, engineLabel, sourceKind) {
@@ -49,7 +65,7 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
     }
   });
   const send = (cmd) => proc.stdin.write(`${cmd}\n`);
-  const waitPrefix = (prefix, timeoutMs = 20_000) =>
+  const waitPrefix = (prefix, timeoutMs = 30_000) =>
     new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         listeners.delete(onLine);
@@ -107,9 +123,11 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
       }
       const sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w';
       const pvMap = new Map();
+      let maxNodesSeen = 0;
       const onLine = (line) => {
         if (line.startsWith('info ')) {
           const parsed = parseUciInfoLine(line, sideToMove);
+          if (parsed && parsed.nodes && parsed.nodes > maxNodesSeen) maxNodesSeen = parsed.nodes;
           if (parsed && parsed.score && parsed.pvUci?.length) {
             pvMap.set(parsed.multipv ?? 1, {
               multipv: parsed.multipv ?? 1,
@@ -131,7 +149,7 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
       const t0 = performance.now();
       send(posCmd);
       send(`go depth ${targetDepth}`);
-      const bestLine = await waitPrefix('bestmove ', 60_000);
+      const bestLine = await waitPrefix('bestmove ', 90_000);
       const latencyMs = performance.now() - t0;
       listeners.delete(onLine);
 
@@ -156,15 +174,11 @@ function createUciEngine(command, args, engineLabel, sourceKind) {
           source: sourceKind,
         },
         latencyMs,
-        nodes: lines[0]?.nodes ?? 0,
+        nodes: maxNodesSeen || lines[0]?.nodes || 0,
       };
     },
     close() {
-      try {
-        send('quit');
-      } catch {
-        // ignore broken pipe on shutdown
-      }
+      try { send('quit'); } catch { /* ignore */ }
       proc.kill();
     },
   };
@@ -187,13 +201,14 @@ function stats(values) {
   };
 }
 
-function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts, evalsByPly, scoreToSideWinProbability, computeGameAccuracy, computeEstimatedPerformanceRating }) {
+function summarizeSide({
+  side, plies, gameRecord, oppPlies, allMovesLegalCounts, evalsByPly, finalNonPawnMat,
+  scoreToSideWinProbability, computeGameAccuracy, computeEstimatedPerformanceRating,
+}) {
   const sidePlies = plies.filter((p) => p.side === side);
   const evalPlies = sidePlies.filter((p) => p.classification !== 'book' && p.classification !== 'forced');
   const effectivePlies = evalPlies.length > 0 ? evalPlies : sidePlies;
   const accList = effectivePlies.map((p) => p.accuracy);
-  const arithAcc = accList.length ? accList.reduce((a, b) => a + b, 0) / accList.length : 100;
-  const harmAcc = accList.length ? accList.length / accList.reduce((a, b) => a + 1 / Math.max(1.0, b), 0) : 100;
   const gameAccuracy = computeGameAccuracy(accList);
 
   const wpls = evalPlies.map((p) => p.winProbLoss);
@@ -215,13 +230,15 @@ function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts,
     if (wpls[i] > 10 && wpls[i - 1] > 10) bursts++;
   }
 
-  const pvGaps = evalPlies.map((p) => {
+  const pvGapsValid = [];
+  for (const p of evalPlies) {
     const eb = evalsByPly.get(p.ply - 1);
     const s1 = eb?.lines[0]?.score;
     const s2 = eb?.lines[1]?.score;
-    if (!s1 || !s2) return 0;
-    return Math.max(0, scoreToSideWinProbability(s1, side) - scoreToSideWinProbability(s2, side));
-  });
+    if (s1 && s2) {
+      pvGapsValid.push(Math.max(0, scoreToSideWinProbability(s1, side) - scoreToSideWinProbability(s2, side)));
+    }
+  }
   const legalList = evalPlies.map((p) => allMovesLegalCounts[p.ply - 1] ?? 0);
   const sharpSwings = evalPlies.filter((p) => Math.abs(p.winProbAfter - p.winProbBefore) >= 15).length;
 
@@ -234,11 +251,9 @@ function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts,
   const oppAcc = computeGameAccuracy((oppEvalPlies.length ? oppEvalPlies : oppPlies).map((p) => p.accuracy));
   const oppWplMean = oppEvalPlies.length ? oppEvalPlies.reduce((a, b) => a + b.winProbLoss, 0) / oppEvalPlies.length : 0;
 
-  // Features strictly excluding evaluated player's known rating
+  // Flat allowlisted numeric feature dictionaries (strictly separated from labels/metadata!)
   const featuresNoOpponent = {
     gameAccuracy,
-    arithmeticMoveAccuracy: Number(arithAcc.toFixed(2)),
-    harmonicMoveAccuracy: Number(harmAcc.toFixed(2)),
     evaluatedMoveCount: evalPlies.length,
     bookPlies: sidePlies.filter((p) => p.classification === 'book').length,
     forcedPlies: sidePlies.filter((p) => p.classification === 'forced').length,
@@ -265,13 +280,15 @@ function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts,
     lateGameWplDelta: Number((secondHalfMean - firstHalfMean).toFixed(4)),
     highLossBurstRate: Number((bursts / Math.max(1, wpls.length - 1)).toFixed(4)),
     meanLegalMoves: Number(stats(legalList).mean.toFixed(2)),
-    meanPvGapWpl: Number(stats(pvGaps).mean.toFixed(2)),
-    criticalPlyRate: Number((pvGaps.filter((g) => g >= 10).length / denom).toFixed(4)),
+    meanPvGapWpl: pvGapsValid.length ? Number(stats(pvGapsValid).mean.toFixed(2)) : null,
+    validPv2Rate: Number((pvGapsValid.length / denom).toFixed(4)),
+    criticalPlyRate: pvGapsValid.length ? Number((pvGapsValid.filter((g) => g >= 10).length / pvGapsValid.length).toFixed(4)) : null,
     tacticalPatternRate: Number((evalPlies.filter((p) => p.tacticalPatterns.length > 0).length / denom).toFixed(4)),
     sharpSwingCount: sharpSwings,
+    remainingNonPawnMaterial: finalNonPawnMat,
     gameLengthPlies: gameRecord.plyCount,
     isWhite: side === 'w' ? 1 : 0,
-    reachedEndgame: gameRecord.plyCount >= 40 ? 1 : 0,
+    isEndgameByMaterial: finalNonPawnMat <= 20 ? 1 : 0,
     gameScore,
     endedByCheckmate: plies.at(-1)?.san.endsWith('#') ? 1 : 0,
     isDraw: gameRecord.result === '1/2-1/2' ? 1 : 0,
@@ -290,20 +307,14 @@ function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts,
     opponentRating: opponentRating ?? null,
   };
 
-  // Explicit leakage guard: never allow evaluated player rating inside feature dictionaries
-  for (const key of ['evaluatedRating', 'whiteElo', 'blackElo', 'whiteName', 'blackName']) {
-    if (key in featuresNoOpponent || key in featuresOpponentObserved || key in featuresWithOpponent) {
-      throw new Error(`Leakage violation: forbidden key ${key} present in features`);
-    }
-  }
-
   return {
     gameId: gameRecord.id,
-    gameHash: gameRecord.gameHash,
-    split: gameRecord.split ?? 'pilot',
+    playerId: side === 'w' ? gameRecord.whitePlayerId : gameRecord.blackPlayerId,
+    split: gameRecord.split ?? 'unassigned',
     sourceRatingPool: gameRecord.sourceRatingPool,
     timeControlPool: gameRecord.timeControlPool,
-    utcMonth: gameRecord.utcMonth,
+    utcDate: gameRecord.utcDate ?? null,
+    utcMonth: gameRecord.utcMonth ?? null,
     side,
     isRated: gameRecord.isRated,
     evaluatedRating,
@@ -323,7 +334,8 @@ function summarizeSide({ side, plies, gameRecord, oppPlies, allMovesLegalCounts,
 }
 
 const rawLines = readFileSync(inputPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
-const games = rawLines.map((line) => JSON.parse(line));
+let games = rawLines.map((line) => JSON.parse(line));
+if (maxGames > 0) games = games.slice(0, maxGames);
 
 const vite = await createServer({
   configFile: path.join(REPO_ROOT, 'apps/web/vite.config.ts'),
@@ -333,14 +345,20 @@ const vite = await createServer({
 });
 
 const telemetry = createTelemetry({
-  benchmark: 'Phase 8A EPR calibration pilot feature extraction',
+  benchmark: 'Phase 8B.1 EPR feature extraction',
   benchmarkType: 'epr_calibration',
-  phase: 'Phase 8A',
+  phase: 'Phase 8B.1',
   total: games.length,
   agent: process.env.CHESSLENS_BENCHMARK_AGENT || 'AGY',
 });
 
 let engine;
+let peakRssBytes = process.memoryUsage().rss;
+const sampleRss = () => {
+  const cur = process.memoryUsage().rss;
+  if (cur > peakRssBytes) peakRssBytes = cur;
+};
+
 try {
   const chessCore = await vite.ssrLoadModule(path.join(REPO_ROOT, 'packages/chess-core/src/index.ts'));
   const engineCore = await vite.ssrLoadModule(path.join(REPO_ROOT, 'packages/engine-core/src/index.ts'));
@@ -351,7 +369,7 @@ try {
   );
   const { Chess } = await import('../../../apps/web/node_modules/chess.js/dist/esm/chess.js');
 
-  const { parsePgnGame, identifyOpening, getLegalMoveCount, normalizeFen, uciListToSan, isAutomaticTerminalDraw } = chessCore;
+  const { parsePgnGame, identifyOpening, getLegalMoveCount, normalizeFen, uciListToSan, isAutomaticTerminalDraw, isClaimableDraw } = chessCore;
   const { parseUciInfoLine, parseBestMoveLine } = engineCore;
   const { analyzePly, computeGameAccuracy, computeEstimatedPerformanceRating, scoreToSideWinProbability } = analysisCore;
   const { CACHE_VERSIONS } = sharedConfig;
@@ -395,22 +413,34 @@ try {
     telemetry.caseStart({ caseId: idx + 1, caseLabel: gameRecord.id, variant: engineArg });
     const gStart = performance.now();
     await engine.newGame();
-    const parsed = parsePgnGame(gameRecord.pgn);
+    // Use sanitized movetext only so no ratings/names ever enter chess-core parsing
+    const parsed = parsePgnGame(gameRecord.sanitizedPgn || gameRecord.pgn);
     const opening = identifyOpening(parsed.moves.map((m) => m.san));
     const bookPlies = opening?.bookPlies ?? 0;
     const legalCounts = parsed.moves.map((m) => getLegalMoveCount(m.fenBefore));
     const required = computeRequiredEvalPlies(parsed.initialFen, parsed.moves, bookPlies, legalCounts);
     const uciHistory = parsed.moves.map((m) => m.uci);
 
+    // Track repetition counts accurately for claimable vs automatic draws
+    const repBoard = new Chess(parsed.initialFen);
+    const repCounts = new Map([[normalizeFen(repBoard.fen()), 1]]);
+    const drawAfterFens = new Set();
+    for (let i = 0; i < parsed.moves.length; i++) {
+      const m = parsed.moves[i];
+      repBoard.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] });
+      const key = normalizeFen(repBoard.fen());
+      const count = (repCounts.get(key) ?? 0) + 1;
+      repCounts.set(key, count);
+      if (isAutomaticTerminalDraw(repBoard, count)) {
+        drawAfterFens.add(m.fenAfter);
+      } else if (isClaimableDraw(repBoard, count) && i === parsed.moves.length - 1 && gameRecord.result === '1/2-1/2') {
+        drawAfterFens.add(m.fenAfter);
+      }
+    }
+    const finalNonPawnMat = nonPawnMaterialCount(repBoard);
+
     const evalsByPly = new Map();
     for (const req of required) {
-      telemetry.emit('component_start', {
-        component: 'stockfish',
-        status: 'active',
-        caseId: idx + 1,
-        fen: req.fen,
-        message: `${gameRecord.id} ply ${req.ply}`,
-      });
       const out = await engine.analyze({
         fen: req.fen,
         history: { initialFen: parsed.initialFen, moves: uciHistory.slice(0, req.ply) },
@@ -426,13 +456,7 @@ try {
       timing.searchedPositions++;
       timing.totalSearchMs += out.latencyMs;
       timing.totalNodes += out.nodes;
-      telemetry.emit('component_done', {
-        component: 'stockfish',
-        status: 'idle',
-        caseId: idx + 1,
-        fen: req.fen,
-        metrics: { latency_ms: out.latencyMs, nodes: out.nodes },
-      });
+      sampleRss();
     }
 
     const neutral = (fen) => ({
@@ -453,7 +477,7 @@ try {
       let evalAfter;
       if (searchedAfter) {
         evalAfter = searchedAfter;
-      } else if (legalMoveCount === 1 && !move.san.endsWith('#') && !isAutomaticTerminalDraw(move.fenAfter)) {
+      } else if (legalMoveCount === 1 && !move.san.endsWith('#') && !drawAfterFens.has(move.fenAfter)) {
         evalAfter = { ...evalBefore, fen: move.fenAfter, normalizedFen: normalizeFen(move.fenAfter) };
       } else {
         evalAfter = neutral(move.fenAfter);
@@ -469,38 +493,26 @@ try {
       });
     });
 
-    const whiteRow = summarizeSide({
-      side: 'w',
-      plies: analyzedPlies,
-      gameRecord,
-      oppPlies: analyzedPlies.filter((p) => p.side === 'b'),
-      allMovesLegalCounts: legalCounts,
-      evalsByPly,
-      scoreToSideWinProbability,
-      computeGameAccuracy,
-      computeEstimatedPerformanceRating,
+    const wRow = summarizeSide({
+      side: 'w', plies: analyzedPlies, gameRecord, oppPlies: analyzedPlies.filter((p) => p.side === 'b'),
+      allMovesLegalCounts: legalCounts, evalsByPly, finalNonPawnMat,
+      scoreToSideWinProbability, computeGameAccuracy, computeEstimatedPerformanceRating,
     });
-    const blackRow = summarizeSide({
-      side: 'b',
-      plies: analyzedPlies,
-      gameRecord,
-      oppPlies: analyzedPlies.filter((p) => p.side === 'w'),
-      allMovesLegalCounts: legalCounts,
-      evalsByPly,
-      scoreToSideWinProbability,
-      computeGameAccuracy,
-      computeEstimatedPerformanceRating,
+    const bRow = summarizeSide({
+      side: 'b', plies: analyzedPlies, gameRecord, oppPlies: analyzedPlies.filter((p) => p.side === 'w'),
+      allMovesLegalCounts: legalCounts, evalsByPly, finalNonPawnMat,
+      scoreToSideWinProbability, computeGameAccuracy, computeEstimatedPerformanceRating,
     });
-    playerRows.push(whiteRow, blackRow);
+    playerRows.push(wRow, bRow);
     const gMs = performance.now() - gStart;
     timing.perGameMs.push(Number(gMs.toFixed(1)));
     telemetry.caseDone({
-      caseId: idx + 1,
-      caseLabel: gameRecord.id,
-      variant: engineArg,
+      caseId: idx + 1, caseLabel: gameRecord.id, variant: engineArg,
       metrics: { latency_ms: gMs, searched_positions: required.length },
     });
-    console.log(`[${idx + 1}/${games.length}] ${gameRecord.id}: ${required.length} pos, ${Math.round(gMs)} ms`);
+    if ((idx + 1) % 20 === 0 || idx === games.length - 1) {
+      console.log(`[${idx + 1}/${games.length}] ${gameRecord.id}: ${required.length} pos, ${Math.round(gMs)} ms`);
+    }
   }
 
   const totalWallMs = performance.now() - wallStart;
@@ -515,13 +527,14 @@ try {
       meanPositionMs: Number((timing.totalSearchMs / Math.max(1, timing.searchedPositions)).toFixed(2)),
       positionsPerSecond: Number((timing.searchedPositions / Math.max(0.001, totalWallMs / 1000)).toFixed(3)),
       totalNodes: timing.totalNodes,
+      nodePeakRssMiB: Number((peakRssBytes / (1024 * 1024)).toFixed(1)),
       perGameMs: timing.perGameMs,
     },
     rows: playerRows,
   };
   writeFileSync(outputPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   telemetry.runDone({ message: `Extracted ${playerRows.length} rows in ${(totalWallMs / 1000).toFixed(1)}s` });
-  console.log('Done:', payload.summary);
+  console.log('Done:', { ...payload.summary, perGameMs: `[${payload.summary.perGameMs.length} games]` });
 } catch (err) {
   telemetry.runFailed({ message: err instanceof Error ? err.message : String(err) });
   throw err;

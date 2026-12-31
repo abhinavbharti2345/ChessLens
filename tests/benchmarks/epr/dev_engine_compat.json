@@ -1,0 +1,522 @@
+{
+  "schemaVersion": "8b.1",
+  "engines": {
+    "native_d12_mpv2": {
+      "engineName": "Stockfish 19",
+      "engineSource": "native",
+      "buildSha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+      "networkAdvertised": "nn-1a298aa575a0.nnue",
+      "depth": 12,
+      "multipv": 2,
+      "threads": 1,
+      "hashMb": 32,
+      "analysisMode": "fixed",
+      "classificationVersion": 2,
+      "positionCacheVersion": 2,
+      "extractedAt": "2026-12-31T15:22:31.241Z"
+    },
+    "native_d18_mpv2": {
+      "engineName": "Stockfish 19",
+      "engineSource": "native",
+      "buildSha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+      "networkAdvertised": "nn-1a298aa575a0.nnue",
+      "depth": 18,
+      "multipv": 2,
+      "threads": 1,
+      "hashMb": 32,
+      "analysisMode": "fixed",
+      "classificationVersion": 2,
+      "positionCacheVersion": 2,
+      "extractedAt": "2026-12-31T15:29:26.705Z"
+    },
+    "wasm_lite_d18_mpv2": {
+      "engineName": "Stockfish 19 Lite WASM",
+      "engineSource": "wasm-lite",
+      "buildSha256": "2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c",
+      "networkAdvertised": "nn-61e7af4bb97d.nnue",
+      "depth": 18,
+      "multipv": 2,
+      "threads": 1,
+      "hashMb": 32,
+      "analysisMode": "fixed",
+      "classificationVersion": 2,
+      "positionCacheVersion": 2,
+      "extractedAt": "2026-12-31T15:39:14.115Z"
+    }
+  },
+  "throughputAndMemory": {
+    "native_d12_mpv2": {
+      "games": 200,
+      "playerGameRows": 400,
+      "totalWallMs": 399855.3,
+      "searchedPositions": 13579,
+      "meanPositionMs": 26.54,
+      "positionsPerSecond": 33.96,
+      "totalNodes": 527893386,
+      "nodePeakRssMiB": 238.4
+    },
+    "native_d18_mpv2": {
+      "games": 20,
+      "playerGameRows": 40,
+      "totalWallMs": 584219.1,
+      "searchedPositions": 1256,
+      "meanPositionMs": 462.68,
+      "positionsPerSecond": 2.15,
+      "totalNodes": 881862682,
+      "nodePeakRssMiB": 173.8
+    },
+    "wasm_lite_d18_mpv2": {
+      "games": 20,
+      "playerGameRows": 40,
+      "totalWallMs": 1100141.9,
+      "searchedPositions": 1256,
+      "meanPositionMs": 873.34,
+      "positionsPerSecond": 1.142,
+      "totalNodes": 1053832732,
+      "nodePeakRssMiB": 171.5
+    }
+  },
+  "comparisons": {
+    "native_d12_vs_wasm_lite_d18": {
+      "pair": "native_d12 vs wasm_lite_d18",
+      "pairedPlayerGameRows": 40,
+      "pairedGames": 20,
+      "features": {
+        "gameAccuracy": {
+          "n": 40,
+          "meanA": 74.6475,
+          "meanB": 74.55,
+          "meanSignedDriftBMinusA": -0.0975,
+          "meanAbsDrift": 1.6275,
+          "medianAbsDrift": 0.85,
+          "maxAbsDrift": 14.1,
+          "pearsonR": 0.9838
+        },
+        "meanWpl": {
+          "n": 40,
+          "meanA": 5.5643,
+          "meanB": 5.5091,
+          "meanSignedDriftBMinusA": -0.0552,
+          "meanAbsDrift": 0.3029,
+          "medianAbsDrift": 0.2091,
+          "maxAbsDrift": 1.059,
+          "pearsonR": 0.9952
+        },
+        "medianWpl": {
+          "n": 40,
+          "meanA": 1.6224,
+          "meanB": 1.4171,
+          "meanSignedDriftBMinusA": -0.2053,
+          "meanAbsDrift": 0.5968,
+          "medianAbsDrift": 0.3954,
+          "maxAbsDrift": 2.1506,
+          "pearsonR": 0.8624
+        },
+        "p90Wpl": {
+          "n": 40,
+          "meanA": 13.0031,
+          "meanB": 13.5823,
+          "meanSignedDriftBMinusA": 0.5792,
+          "meanAbsDrift": 1.6316,
+          "medianAbsDrift": 1.2373,
+          "maxAbsDrift": 6.8678,
+          "pearsonR": 0.9828
+        },
+        "acplCapped500": {
+          "n": 40,
+          "meanA": 94.3555,
+          "meanB": 86.6685,
+          "meanSignedDriftBMinusA": -7.687,
+          "meanAbsDrift": 8.856,
+          "medianAbsDrift": 6.9,
+          "maxAbsDrift": 33.23,
+          "pearsonR": 0.987
+        },
+        "blunderRate": {
+          "n": 40,
+          "meanA": 0.0814,
+          "meanB": 0.0792,
+          "meanSignedDriftBMinusA": -0.0022,
+          "meanAbsDrift": 0.0149,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.125,
+          "pearsonR": 0.9298
+        },
+        "mistakeRate": {
+          "n": 40,
+          "meanA": 0.0734,
+          "meanB": 0.0766,
+          "meanSignedDriftBMinusA": 0.0032,
+          "meanAbsDrift": 0.0258,
+          "medianAbsDrift": 0.0101,
+          "maxAbsDrift": 0.125,
+          "pearsonR": 0.7657
+        },
+        "inaccuracyRate": {
+          "n": 40,
+          "meanA": 0.112,
+          "meanB": 0.1224,
+          "meanSignedDriftBMinusA": 0.0105,
+          "meanAbsDrift": 0.0333,
+          "medianAbsDrift": 0.0334,
+          "maxAbsDrift": 0.1,
+          "pearsonR": 0.834
+        },
+        "bestMoveMatchRate": {
+          "n": 40,
+          "meanA": 0.3544,
+          "meanB": 0.3579,
+          "meanSignedDriftBMinusA": 0.0036,
+          "meanAbsDrift": 0.04,
+          "medianAbsDrift": 0.0378,
+          "maxAbsDrift": 0.1111,
+          "pearsonR": 0.9448
+        },
+        "meanPvGapWpl": {
+          "n": 40,
+          "meanA": 4.9093,
+          "meanB": 4.823,
+          "meanSignedDriftBMinusA": -0.0863,
+          "meanAbsDrift": 0.4197,
+          "medianAbsDrift": 0.405,
+          "maxAbsDrift": 1.36,
+          "pearsonR": 0.9792
+        },
+        "validPv2Rate": {
+          "n": 40,
+          "meanA": 1.0,
+          "meanB": 1.0,
+          "meanSignedDriftBMinusA": 0.0,
+          "meanAbsDrift": 0.0,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0,
+          "pearsonR": null
+        },
+        "criticalPlyRate": {
+          "n": 40,
+          "meanA": 0.1317,
+          "meanB": 0.128,
+          "meanSignedDriftBMinusA": -0.0036,
+          "meanAbsDrift": 0.0135,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.15,
+          "pearsonR": 0.9377
+        },
+        "tacticalPatternRate": {
+          "n": 40,
+          "meanA": 0.1103,
+          "meanB": 0.1163,
+          "meanSignedDriftBMinusA": 0.006,
+          "meanAbsDrift": 0.006,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0789,
+          "pearsonR": 0.9897
+        },
+        "currentProductionEpr": {
+          "n": 40,
+          "meanA": 1535.025,
+          "meanB": 1540.8,
+          "meanSignedDriftBMinusA": 5.775,
+          "meanAbsDrift": 12.725,
+          "medianAbsDrift": 9.5,
+          "maxAbsDrift": 84.0,
+          "pearsonR": 0.9997
+        }
+      }
+    },
+    "native_d18_vs_wasm_lite_d18": {
+      "pair": "native_d18 vs wasm_lite_d18",
+      "pairedPlayerGameRows": 40,
+      "pairedGames": 20,
+      "features": {
+        "gameAccuracy": {
+          "n": 40,
+          "meanA": 73.415,
+          "meanB": 74.55,
+          "meanSignedDriftBMinusA": 1.135,
+          "meanAbsDrift": 1.285,
+          "medianAbsDrift": 0.8,
+          "maxAbsDrift": 6.6,
+          "pearsonR": 0.9965
+        },
+        "meanWpl": {
+          "n": 40,
+          "meanA": 5.8157,
+          "meanB": 5.5091,
+          "meanSignedDriftBMinusA": -0.3066,
+          "meanAbsDrift": 0.3378,
+          "medianAbsDrift": 0.2043,
+          "maxAbsDrift": 1.1557,
+          "pearsonR": 0.9976
+        },
+        "medianWpl": {
+          "n": 40,
+          "meanA": 1.4204,
+          "meanB": 1.4171,
+          "meanSignedDriftBMinusA": -0.0033,
+          "meanAbsDrift": 0.4154,
+          "medianAbsDrift": 0.2771,
+          "maxAbsDrift": 2.3594,
+          "pearsonR": 0.9086
+        },
+        "p90Wpl": {
+          "n": 40,
+          "meanA": 14.7122,
+          "meanB": 13.5823,
+          "meanSignedDriftBMinusA": -1.1299,
+          "meanAbsDrift": 1.8465,
+          "medianAbsDrift": 1.4664,
+          "maxAbsDrift": 5.4001,
+          "pearsonR": 0.9883
+        },
+        "acplCapped500": {
+          "n": 40,
+          "meanA": 91.6375,
+          "meanB": 86.6685,
+          "meanSignedDriftBMinusA": -4.969,
+          "meanAbsDrift": 7.161,
+          "medianAbsDrift": 6.6,
+          "maxAbsDrift": 19.77,
+          "pearsonR": 0.9917
+        },
+        "blunderRate": {
+          "n": 40,
+          "meanA": 0.0911,
+          "meanB": 0.0792,
+          "meanSignedDriftBMinusA": -0.0119,
+          "meanAbsDrift": 0.0159,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.125,
+          "pearsonR": 0.9356
+        },
+        "mistakeRate": {
+          "n": 40,
+          "meanA": 0.065,
+          "meanB": 0.0766,
+          "meanSignedDriftBMinusA": 0.0116,
+          "meanAbsDrift": 0.0282,
+          "medianAbsDrift": 0.0267,
+          "maxAbsDrift": 0.125,
+          "pearsonR": 0.7853
+        },
+        "inaccuracyRate": {
+          "n": 40,
+          "meanA": 0.1269,
+          "meanB": 0.1224,
+          "meanSignedDriftBMinusA": -0.0045,
+          "meanAbsDrift": 0.0352,
+          "medianAbsDrift": 0.0321,
+          "maxAbsDrift": 0.125,
+          "pearsonR": 0.8117
+        },
+        "bestMoveMatchRate": {
+          "n": 40,
+          "meanA": 0.3592,
+          "meanB": 0.3579,
+          "meanSignedDriftBMinusA": -0.0012,
+          "meanAbsDrift": 0.0433,
+          "medianAbsDrift": 0.0392,
+          "maxAbsDrift": 0.1351,
+          "pearsonR": 0.9359
+        },
+        "meanPvGapWpl": {
+          "n": 40,
+          "meanA": 5.0,
+          "meanB": 4.823,
+          "meanSignedDriftBMinusA": -0.177,
+          "meanAbsDrift": 0.444,
+          "medianAbsDrift": 0.355,
+          "maxAbsDrift": 1.64,
+          "pearsonR": 0.9803
+        },
+        "validPv2Rate": {
+          "n": 40,
+          "meanA": 1.0,
+          "meanB": 1.0,
+          "meanSignedDriftBMinusA": 0.0,
+          "meanAbsDrift": 0.0,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0,
+          "pearsonR": null
+        },
+        "criticalPlyRate": {
+          "n": 40,
+          "meanA": 0.1275,
+          "meanB": 0.128,
+          "meanSignedDriftBMinusA": 0.0005,
+          "meanAbsDrift": 0.0179,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0834,
+          "pearsonR": 0.9341
+        },
+        "tacticalPatternRate": {
+          "n": 40,
+          "meanA": 0.1171,
+          "meanB": 0.1163,
+          "meanSignedDriftBMinusA": -0.0008,
+          "meanAbsDrift": 0.0008,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0333,
+          "pearsonR": 0.9989
+        },
+        "currentProductionEpr": {
+          "n": 40,
+          "meanA": 1527.775,
+          "meanB": 1540.8,
+          "meanSignedDriftBMinusA": 13.025,
+          "meanAbsDrift": 14.925,
+          "medianAbsDrift": 8.5,
+          "maxAbsDrift": 79.0,
+          "pearsonR": 0.9997
+        }
+      }
+    },
+    "native_d12_vs_native_d18": {
+      "pair": "native_d12 vs native_d18",
+      "pairedPlayerGameRows": 40,
+      "pairedGames": 20,
+      "features": {
+        "gameAccuracy": {
+          "n": 40,
+          "meanA": 74.6475,
+          "meanB": 73.415,
+          "meanSignedDriftBMinusA": -1.2325,
+          "meanAbsDrift": 1.7075,
+          "medianAbsDrift": 0.65,
+          "maxAbsDrift": 15.6,
+          "pearsonR": 0.9849
+        },
+        "meanWpl": {
+          "n": 40,
+          "meanA": 5.5643,
+          "meanB": 5.8157,
+          "meanSignedDriftBMinusA": 0.2514,
+          "meanAbsDrift": 0.3856,
+          "medianAbsDrift": 0.2178,
+          "maxAbsDrift": 1.8158,
+          "pearsonR": 0.995
+        },
+        "medianWpl": {
+          "n": 40,
+          "meanA": 1.6224,
+          "meanB": 1.4204,
+          "meanSignedDriftBMinusA": -0.202,
+          "meanAbsDrift": 0.4768,
+          "medianAbsDrift": 0.3287,
+          "maxAbsDrift": 1.8593,
+          "pearsonR": 0.8948
+        },
+        "p90Wpl": {
+          "n": 40,
+          "meanA": 13.0031,
+          "meanB": 14.7122,
+          "meanSignedDriftBMinusA": 1.7091,
+          "meanAbsDrift": 2.1823,
+          "medianAbsDrift": 1.1992,
+          "maxAbsDrift": 9.7734,
+          "pearsonR": 0.9871
+        },
+        "acplCapped500": {
+          "n": 40,
+          "meanA": 94.3555,
+          "meanB": 91.6375,
+          "meanSignedDriftBMinusA": -2.718,
+          "meanAbsDrift": 6.4265,
+          "medianAbsDrift": 4.745,
+          "maxAbsDrift": 33.87,
+          "pearsonR": 0.9875
+        },
+        "blunderRate": {
+          "n": 40,
+          "meanA": 0.0814,
+          "meanB": 0.0911,
+          "meanSignedDriftBMinusA": 0.0098,
+          "meanAbsDrift": 0.0145,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0953,
+          "pearsonR": 0.9554
+        },
+        "mistakeRate": {
+          "n": 40,
+          "meanA": 0.0734,
+          "meanB": 0.065,
+          "meanSignedDriftBMinusA": -0.0085,
+          "meanAbsDrift": 0.0281,
+          "medianAbsDrift": 0.0304,
+          "maxAbsDrift": 0.1053,
+          "pearsonR": 0.7743
+        },
+        "inaccuracyRate": {
+          "n": 40,
+          "meanA": 0.112,
+          "meanB": 0.1269,
+          "meanSignedDriftBMinusA": 0.015,
+          "meanAbsDrift": 0.0393,
+          "medianAbsDrift": 0.0345,
+          "maxAbsDrift": 0.1875,
+          "pearsonR": 0.7782
+        },
+        "bestMoveMatchRate": {
+          "n": 40,
+          "meanA": 0.3544,
+          "meanB": 0.3592,
+          "meanSignedDriftBMinusA": 0.0048,
+          "meanAbsDrift": 0.0468,
+          "medianAbsDrift": 0.0392,
+          "maxAbsDrift": 0.2,
+          "pearsonR": 0.9119
+        },
+        "meanPvGapWpl": {
+          "n": 40,
+          "meanA": 4.9093,
+          "meanB": 5.0,
+          "meanSignedDriftBMinusA": 0.0908,
+          "meanAbsDrift": 0.4588,
+          "medianAbsDrift": 0.21,
+          "maxAbsDrift": 2.26,
+          "pearsonR": 0.965
+        },
+        "validPv2Rate": {
+          "n": 40,
+          "meanA": 1.0,
+          "meanB": 1.0,
+          "meanSignedDriftBMinusA": 0.0,
+          "meanAbsDrift": 0.0,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0,
+          "pearsonR": null
+        },
+        "criticalPlyRate": {
+          "n": 40,
+          "meanA": 0.1317,
+          "meanB": 0.1275,
+          "meanSignedDriftBMinusA": -0.0042,
+          "meanAbsDrift": 0.021,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.12,
+          "pearsonR": 0.9156
+        },
+        "tacticalPatternRate": {
+          "n": 40,
+          "meanA": 0.1103,
+          "meanB": 0.1171,
+          "meanSignedDriftBMinusA": 0.0068,
+          "meanAbsDrift": 0.0068,
+          "medianAbsDrift": 0.0,
+          "maxAbsDrift": 0.0789,
+          "pearsonR": 0.9895
+        },
+        "currentProductionEpr": {
+          "n": 40,
+          "meanA": 1535.025,
+          "meanB": 1527.775,
+          "meanSignedDriftBMinusA": -7.25,
+          "meanAbsDrift": 13.0,
+          "medianAbsDrift": 7.0,
+          "maxAbsDrift": 76.0,
+          "pearsonR": 0.9997
+        }
+      }
+    }
+  }
+}
