@@ -14,6 +14,9 @@ export type BotEvent =
 
 type Observer = (event: BotEvent) => void;
 
+// Track in-flight native DELETE across rapid quit/resign -> rematch transitions.
+let pendingNativeRelease: Promise<void> | undefined;
+
 // A fresh session owns the adapter and coordinator token for the entire match.
 export function createBotSession(backend: EngineBackend, onYield: () => void, observe?: Observer, fixedBudget = false) {
   const caps = detectEngineCapabilities();
@@ -35,7 +38,17 @@ export function createBotSession(backend: EngineBackend, onYield: () => void, ob
   let releasing: Promise<void> | undefined;
 
   function cancelSearch() {
-    if (native) releasing = native.close();
+    if (native) {
+      const release = native.close();
+      const tracked = (pendingNativeRelease ?? Promise.resolve())
+        .catch(() => undefined)
+        .then(() => release)
+        .finally(() => {
+          if (pendingNativeRelease === tracked) pendingNativeRelease = undefined;
+        });
+      pendingNativeRelease = tracked;
+      releasing = tracked;
+    }
     native = undefined;
     adapter?.dispose();
     adapter = undefined;
@@ -64,7 +77,8 @@ export function createBotSession(backend: EngineBackend, onYield: () => void, ob
     if (current === 'native') {
       try {
         if (!native) {
-          if (releasing) await releasing;
+          const priorRelease = releasing ?? pendingNativeRelease;
+          if (priorRelease) await priorRelease;
           signal.throwIfAborted();
           const lease = await openNativeBot(signal, start => observe?.({ type: 'native', start }));
           if (disposed || signal.aborted) {

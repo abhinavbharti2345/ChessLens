@@ -252,4 +252,79 @@ describe('usePlayBotStore board sync', () => {
     expect(usePlayBotStore.getState().isBotThinking).toBe(false);
     expect(useBoardStore.getState().mainlineMoves).toHaveLength(0);
   });
+
+  it('waits for an in-flight native lease release across immediate rematch and strips increment on takeback', async () => {
+    let releaseSecondGate!: () => void;
+    let firstReleased = false;
+    const order: string[] = [];
+
+    const openSpy = vi.spyOn(evaluation, 'openNativeBot').mockImplementation(async () => {
+      order.push(`open:firstReleased=${firstReleased}`);
+      return {
+        identity: { source: 'native', build: 'b', network: 'n', label: 'Stockfish 19' },
+        adapter: {
+          variant: 'native',
+          init: async () => {},
+          stop: () => {},
+          dispose: () => {},
+          analyzePosition: async (fen, options) => ({
+            fen,
+            normalizedFen: fen,
+            source: 'native',
+            depth: options.depth,
+            bestMoveUci: fen.includes(' w ') ? 'e2e4' : 'e7e5',
+            bestMoveSan: '',
+            timestamp: 0,
+            lines: [
+              {
+                multipv: 1,
+                depth: options.depth,
+                nodes: 100,
+                nps: 1000,
+                score: { type: 'cp', value: 0 },
+                pvUci: [fen.includes(' w ') ? 'd2d4' : 'd7d5'],
+                pvSan: [],
+              },
+            ],
+          }),
+        },
+        close: () =>
+          new Promise<void>((resolve) => {
+            releaseSecondGate = () => {
+              firstReleased = true;
+              order.push('close-done');
+              resolve();
+            };
+          }),
+      };
+    });
+
+    const state = usePlayBotStore.getState();
+    state.setBackend('native');
+    state.startMatch('b', 1400, 'blitz_3_2', { thinkingSpeed: 'instant', personality: 'aggressive' });
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    // Handicapped UCI_LimitStrength bestmove (e2e4) preserved over PV1 (d2d4)
+    expect(useBoardStore.getState().mainlineMoves[0]?.uci).toBe('e2e4');
+
+    // Resign triggers async native DELETE, and immediate Rematch must wait for it rather than hitting 409
+    state.resign();
+    state.startMatch('b', 1400, 'blitz_3_2', { thinkingSpeed: 'instant' });
+    await Promise.resolve();
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    releaseSecondGate();
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    expect(openSpy).toHaveBeenCalledTimes(2);
+    expect(usePlayBotStore.getState().activeBackend).toBe('native');
+    expect(usePlayBotStore.getState().fallbackReason).toBeNull();
+    expect(order).toEqual(['open:firstReleased=false', 'close-done', 'open:firstReleased=true']);
+
+    // Player plays 1...e5 -> bot replies 2. Nf3? Mock responds e2e4 so keep it legal: undo after bot move
+    const whiteBeforeTakeback = usePlayBotStore.getState().whiteTimeMs!;
+    expect(whiteBeforeTakeback).toBeGreaterThanOrEqual(180_000);
+    // Undo the bot's 1. e4 opening: triggers bot replay of move 1 while removing White increment
+    usePlayBotStore.getState().takeback();
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    expect(usePlayBotStore.getState().whiteTimeMs).toBeLessThanOrEqual(whiteBeforeTakeback);
+  });
 });

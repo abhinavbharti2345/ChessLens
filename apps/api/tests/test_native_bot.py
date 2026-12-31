@@ -157,3 +157,38 @@ def test_released_search_drains_completion_future():
         assert not errors
 
     asyncio.run(run())
+
+
+@REAL
+def test_bot_pool_release_drains_future_and_allows_immediate_reacquire(monkeypatch):
+    monkeypatch.setattr(settings, "native_stockfish_path", os.environ["STOCKFISH_SMOKE_BINARY"])
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        errors = []
+        loop.set_exception_handler(lambda _, context: errors.append(context))
+        pool = NativeReviewPool()
+        try:
+            with patch("app.services.engine.review_pool.available_memory_bytes", return_value=4096 * MIB):
+                for release_first in (True, False):
+                    lease = uuid4()
+                    await pool.start(lease, 1, purpose="bot")
+                    stream = pool.stream(lease, 0, BotSearchRequest(**(BASE | {"depth": 18, "movetime_ms": 3200})))
+                    assert (await anext(stream)).startswith("event: search")
+                    if release_first:
+                        await pool.release(lease, "bot")
+                    await stream.aclose()
+                    await pool.release(lease, "bot")
+                    del stream
+                    gc.collect()
+                    await asyncio.sleep(0.05)
+
+                next_lease = uuid4()
+                plan = await pool.start(next_lease, 1, purpose="bot")
+                assert plan["workers"] == 1
+                await pool.release(next_lease, "bot")
+        finally:
+            await pool.shutdown()
+        assert not errors
+
+    asyncio.run(run())
