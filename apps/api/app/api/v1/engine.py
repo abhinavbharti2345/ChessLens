@@ -8,6 +8,7 @@ from starlette.types import Send
 
 from app.core.security import verify_local_origin
 from app.schemas.coach import EngineAnalyzeRequest
+from app.schemas.engine import BotSearchRequest
 from app.services.engine.review_pool import native_review_pool
 from app.services.engine.stockfish_service import native_stockfish_service
 
@@ -91,3 +92,27 @@ async def stream_review(lease_id: UUID, slot: int, request: EngineAnalyzeRequest
     native_review_pool.get_slot(lease_id, slot)
     native_stockfish_service.request_board(request)
     return EngineStream(native_review_pool.stream(lease_id, slot, request))
+
+
+@router.post("/bot/{lease_id}")
+async def start_bot(lease_id: UUID) -> dict:
+    return await native_review_pool.start(lease_id, 1, purpose="bot")
+
+
+@router.post("/bot/{lease_id}/renew", status_code=204)
+async def renew_bot(lease_id: UUID) -> Response:
+    native_review_pool.renew_bot(lease_id)
+    return Response(status_code=204)
+
+
+@router.delete("/bot/{lease_id}", status_code=204)
+async def stop_bot(lease_id: UUID) -> Response:
+    await native_review_pool.release(lease_id, "bot")
+    return Response(status_code=204)
+
+
+@router.post("/bot/{lease_id}/search")
+async def stream_bot(lease_id: UUID, request: BotSearchRequest) -> StreamingResponse:
+    native_review_pool.get_slot(lease_id, 0, "bot")
+    native_stockfish_service.request_board(request)
+    return EngineStream(native_review_pool.stream(lease_id, 0, request))

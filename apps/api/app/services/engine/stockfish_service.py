@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 from app.core.config import settings
 from app.schemas.coach import EngineAnalyzeRequest
+from app.schemas.engine import BotSearchRequest
 
 logger = logging.getLogger(__name__)
 ENGINE_ERRORS = (chess.engine.EngineError, OSError, TimeoutError)
@@ -156,8 +157,19 @@ class NativeStockfishService:
                 threads = self._budget(engine, "Threads", request.threads,
                                        min(settings.engine_max_threads, max(1, logical_cpus - 1)))
                 hash_mb = self._budget(engine, "Hash", request.hash_mb, settings.engine_max_hash_mb)
-                multipv = self._budget(engine, "MultiPV", request.multipv, 5)
+                bot = isinstance(request, BotSearchRequest)
+                multipv = self._budget(engine, "MultiPV", request.multipv, 10 if bot else 5)
                 options: chess.engine.ConfigMapping = {"Threads": threads, "Hash": hash_mb}
+                if bot:
+                    options.update({"UCI_LimitStrength": request.limit_strength, "Skill Level": request.skill_level})
+                    if request.uci_elo is not None:
+                        options["UCI_Elo"] = request.uci_elo
+                    if "UCI_AnalyseMode" in engine.options:
+                        options["UCI_AnalyseMode"] = False
+                    if not {"UCI_Elo", "UCI_LimitStrength", "Skill Level"}.issubset(engine.options.keys()):
+                        raise HTTPException(503, "Stockfish does not support the required bot strength options.")
+                    if (threads, hash_mb, multipv) != (1, 32, request.multipv):
+                        raise HTTPException(503, "Stockfish cannot meet the bot search budget.")
                 if "UCI_ShowWDL" in engine.options:
                     options["UCI_ShowWDL"] = True
                 limit = chess.engine.Limit(
@@ -169,10 +181,15 @@ class NativeStockfishService:
                 analysis = await asyncio.wait_for(
                     engine.analysis(board, limit, multipv=multipv, options=options), timeout=10,
                 )
+                config = {"threads": threads, "hash_mb": hash_mb, "multipv": multipv}
+                if bot:
+                    config.update({"skill_level": engine.config["Skill Level"],
+                                   "limit_strength": engine.config["UCI_LimitStrength"],
+                                   "uci_elo": engine.config["UCI_Elo"] if request.limit_strength else None})
                 yield "search", {
                     "pid": self._transport.get_pid() if self._transport else None,
                     "init_ms": init_ms,
-                    "config": {"threads": threads, "hash_mb": hash_mb, "multipv": multipv},
+                    "config": config,
                 }
                 deadline = loop.time() + 300
                 last_progress = -float("inf")
@@ -220,16 +237,18 @@ class NativeStockfishService:
                 logger.warning("Native Stockfish search failed", exc_info=True)
                 raise HTTPException(503, "Native Stockfish search failed.") from exc
             finally:
-                if analysis is not None and self._engine is not None:
-                    # The next request may reuse this process only after bestmove drains.
+                if analysis is not None:
+                    # A concurrent lease release may have cleared self._engine. The search
+                    # still owns a completion future, even when its process has exited.
                     with anyio.CancelScope(shield=True):
                         try:
-                            if not self._engine.returncode.done():
+                            if not engine.returncode.done():
                                 analysis.stop()
-                                await asyncio.wait_for(analysis.wait(), timeout=1.5)
+                            await asyncio.wait_for(analysis.wait(), timeout=1.5)
                         except ENGINE_ERRORS:
-                            logger.warning("Native Stockfish did not finish its search", exc_info=True)
-                            self.close()
+                            if self._engine is engine:
+                                logger.warning("Native Stockfish did not finish its search", exc_info=True)
+                                self.close()
 
     @staticmethod
     def _line(info: chess.engine.InfoDict) -> dict:

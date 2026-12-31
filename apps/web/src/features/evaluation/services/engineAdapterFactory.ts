@@ -32,11 +32,12 @@ export function wasmIdentity(source: WasmSource, variant: EngineVariant): Engine
 
 type AdapterOptions =
   | { backend: 'wasm'; source: WasmSource; variant: EngineVariant }
-  | { backend: 'native'; review?: { id: string; slot: number } };
+  | { backend: 'native'; review?: { id: string; slot: number }; bot?: { id: string; bot: true };
+      onSearchStart?: (start: NativeSearchStart) => void };
 
 export function createEngineAdapter(options: AdapterOptions): IEngineAdapter {
   return options.backend === 'native'
-    ? new NativeStockfishAdapter(undefined, options.review)
+    ? new NativeStockfishAdapter(options.onSearchStart, options.bot ?? options.review)
     : new StockfishWasmAdapter(options.source, options.variant);
 }
 
@@ -45,17 +46,17 @@ type NativePlan = NativeIdentity & { workers: number };
 
 export class NativeReviewBusyError extends Error {}
 
-function nativeReviewUrl(): string {
+function nativeLeaseUrl(purpose: 'review' | 'bot' = 'review'): string {
   const base = new URL(APP_ENV.apiBaseUrl, window.location.href);
   if (!APP_ENV.enableNativeEngine || !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
-    throw new Error('Native review is available through the opt-in localhost API.');
+    throw new Error('Native Stockfish is available through the opt-in localhost API.');
   }
-  return `${base.href.replace(/\/$/, '')}/engine/review`;
+  return `${base.href.replace(/\/$/, '')}/engine/${purpose}`;
 }
 
 export async function nativeReviewAvailable(signal: AbortSignal): Promise<boolean> {
   try {
-    const response = await fetch(`${nativeReviewUrl()}/available`, {
+    const response = await fetch(`${nativeLeaseUrl()}/available`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(3_000)]),
     });
     return response.ok && (await response.json() as { available: boolean }).available;
@@ -79,29 +80,55 @@ async function requestNativeInfo<T extends NativeIdentity>(
 }
 
 export async function describeNativeReview(signal: AbortSignal): Promise<NativeIdentity> {
-  return requestNativeInfo(`${nativeReviewUrl()}/identity`, 'GET', signal);
+  return requestNativeInfo(`${nativeLeaseUrl()}/identity`, 'GET', signal);
 }
 
-export async function openNativeReview(workers: number, signal: AbortSignal) {
+async function openLease(purpose: 'bot' | 'review', workers: number, signal: AbortSignal) {
   const id = crypto.randomUUID();
-  const url = `${nativeReviewUrl()}/${id}`;
+  const url = `${nativeLeaseUrl(purpose)}/${id}`;
   const close = async () => {
     try {
       await fetch(url, { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(7_000) });
     } catch (error) {
       // The lease is also reclaimed on the backend if the tab or connection is lost.
-      console.warn('Native review release request did not complete.', error);
+      console.warn('Native engine release request did not complete.', error);
     }
   };
   try {
-    const plan = await requestNativeInfo<NativePlan>(`${url}?workers=${workers}`, 'POST', signal);
-    return {
-      ...plan, close,
-      create: (slot: number, onSearchStart?: (start: NativeSearchStart) => void): IEngineAdapter =>
-        new NativeStockfishAdapter(onSearchStart, { id, slot }),
-    };
+    const plan = await requestNativeInfo<NativePlan>(purpose === 'bot' ? url : `${url}?workers=${workers}`, 'POST', signal);
+    signal.throwIfAborted();
+    return { ...plan, close, id, url };
   } catch (error) {
     await close();
     throw error;
   }
+}
+
+export async function openNativeReview(workers: number, signal: AbortSignal) {
+  const { id, close, identity, threads, hashMb, workers: count } = await openLease('review', workers, signal);
+  return {
+    close, identity, threads, hashMb, workers: count,
+    create: (slot: number, onSearchStart?: (start: NativeSearchStart) => void): IEngineAdapter =>
+      createEngineAdapter({ backend: 'native', review: { id, slot }, onSearchStart }),
+  };
+}
+
+export async function openNativeBot(signal: AbortSignal, onSearchStart?: (start: NativeSearchStart) => void) {
+  const lease = await openLease('bot', 1, signal);
+  if (lease.workers !== 1 || lease.threads !== 1 || lease.hashMb !== 32) {
+    await lease.close();
+    throw new Error('The native bot requires one worker, one thread and 32 MiB hash.');
+  }
+  const adapter = createEngineAdapter({ backend: 'native', bot: { id: lease.id, bot: true }, onSearchStart });
+  const heartbeat = setInterval(() => {
+    void fetch(`${lease.url}/renew`, { method: 'POST', signal: AbortSignal.timeout(5000) })
+      .then(response => {
+        if (!response.ok) console.warn('Native bot session renewal failed.', response.status);
+      }).catch(error => console.warn('Native bot session renewal failed.', error));
+  }, 15000);
+  return { adapter, identity: lease.identity, close: () => {
+    clearInterval(heartbeat);
+    adapter.dispose();
+    return lease.close();
+  } };
 }

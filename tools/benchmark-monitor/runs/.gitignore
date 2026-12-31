@@ -1,2 +1,3 @@
 # Live links to Phase 6C telemetry. The verified archives are under tests/benchmarks/phase6c/results.
 phase6c-*.jsonl
+phase6d-*.jsonl

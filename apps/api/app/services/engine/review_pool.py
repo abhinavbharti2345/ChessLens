@@ -10,12 +10,14 @@ from contextlib import aclosing, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
 
 from app.core.config import DEFAULT_NATIVE_REVIEW_RESERVE_MB, settings
 from app.schemas.coach import EngineAnalyzeRequest
+from app.schemas.engine import BotSearchRequest
 from app.services.engine.stockfish_service import (
     NativeStockfishService,
     native_stockfish_service,
@@ -79,6 +81,7 @@ class ReviewLease:
     slots: list[NativeStockfishService]
     certified: CertifiedEngine
     directory: TemporaryDirectory
+    purpose: Literal["review", "bot"] = "review"
     active: set[int] = field(default_factory=set)
     timer: asyncio.TimerHandle | None = None
     closing: bool = False
@@ -185,7 +188,7 @@ class NativeReviewPool:
             finally:
                 self._opening = False
 
-    async def start(self, lease_id: UUID, requested: int) -> dict:
+    async def start(self, lease_id: UUID, requested: int, *, purpose: Literal["review", "bot"] = "review") -> dict:
         async with self._lock:
             if self.reviewing or self._coach_users:
                 raise HTTPException(409, "Another local analysis or Ollama request is active.")
@@ -200,10 +203,10 @@ class NativeReviewPool:
                 if self._live_users:
                     raise HTTPException(409, "A live analysis is still using the native engine.")
                 await native_stockfish_service.shutdown()
-                count = self._budget(requested)
+                count = self._budget(1 if purpose == "bot" else requested)
                 certified = await self._inspect(directory.name)
                 lease = ReviewLease(lease_id, [NativeStockfishService(certified.binary, certified.network)
-                                               for _ in range(count)], certified, directory)
+                                               for _ in range(count)], certified, directory, purpose)
                 self._lease = lease
                 self._touch(lease)
                 return {"identity": certified.identity, "workers": count, "hashMb": HASH_MB, "threads": 1}
@@ -228,10 +231,16 @@ class NativeReviewPool:
             else:
                 await self._close(lease)
 
-    async def release(self, lease_id: UUID) -> None:
+    async def release(self, lease_id: UUID, purpose: Literal["review", "bot"] = "review") -> None:
         async with self._lock:
-            if self._lease and self._lease.id == lease_id:
+            if self._lease and self._lease.id == lease_id and self._lease.purpose == purpose:
                 await self._close(self._lease)
+
+    def renew_bot(self, lease_id: UUID) -> None:
+        lease = self._lease
+        if not lease or lease.id != lease_id or lease.purpose != "bot" or lease.closing:
+            raise HTTPException(409, "The bot session has expired.")
+        self._touch(lease)
 
     async def shutdown(self) -> None:
         async with self._lock:
@@ -248,9 +257,9 @@ class NativeReviewPool:
             self._lease = None
             lease.directory.cleanup()
 
-    def get_slot(self, lease_id: UUID, slot: int) -> ReviewLease:
+    def get_slot(self, lease_id: UUID, slot: int, purpose: Literal["review", "bot"] = "review") -> ReviewLease:
         lease = self._lease
-        if not lease or lease.id != lease_id or lease.closing or not 0 <= slot < len(lease.slots):
+        if not lease or lease.id != lease_id or lease.purpose != purpose or lease.closing or not 0 <= slot < len(lease.slots):
             raise HTTPException(409, "The native review worker lease is no longer available.")
         if slot in lease.active:
             raise HTTPException(409, "This review worker already has a search.")
@@ -258,8 +267,11 @@ class NativeReviewPool:
 
     async def stream(self, lease_id: UUID, slot: int, request: EngineAnalyzeRequest) -> AsyncGenerator[str, None]:
         try:
-            lease = self.get_slot(lease_id, slot)
+            bot = isinstance(request, BotSearchRequest)
+            lease = self.get_slot(lease_id, slot, "bot" if bot else "review")
             board = NativeStockfishService.request_board(request)
+            if bot and (board.is_game_over() or board.is_repetition(3)):
+                raise HTTPException(422, "The bot cannot move in a finished game.")
             lease.active.add(slot)
             self._touch(lease)
             try:
@@ -270,7 +282,7 @@ class NativeReviewPool:
                             async for event, payload in events:
                                 if lease.closing:
                                     return
-                                if event == "search" and payload["config"] != {
+                                if event == "search" and not bot and payload["config"] != {
                                     "threads": 1, "hash_mb": HASH_MB, "multipv": request.multipv,
                                 }:
                                     raise HTTPException(503, "Native engine did not apply the review search budget.")
@@ -279,7 +291,7 @@ class NativeReviewPool:
                     except HTTPException as exc:
                         if lease.closing:
                             return
-                        if attempt or exc.status_code != 503:
+                        if bot or attempt or exc.status_code != 503:
                             raise
             finally:
                 lease.active.discard(slot)

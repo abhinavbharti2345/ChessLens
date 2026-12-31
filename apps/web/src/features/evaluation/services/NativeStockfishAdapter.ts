@@ -16,7 +16,8 @@ type NativeAnalysisOptions = EngineAnalysisOptions & { nodes?: number };
 export interface NativeSearchStart {
   pid: number;
   init_ms?: number;
-  config: { threads: number; hash_mb: number; multipv: number };
+  config: { threads: number; hash_mb: number; multipv: number; skill_level?: number;
+    limit_strength?: boolean; uci_elo?: number | null };
 }
 
 /** Browser adapter for the localhost FastAPI persistent UCI service. */
@@ -27,11 +28,11 @@ export class NativeStockfishAdapter implements IEngineAdapter {
 
   constructor(
     private readonly onSearchStart?: (start: NativeSearchStart) => void,
-    private readonly review?: { id: string; slot: number },
+    private readonly lease?: { id: string; slot: number } | { id: string; bot: true },
   ) {}
 
   async init(signal?: AbortSignal): Promise<void> {
-    if (this.review) {
+    if (this.lease) {
       this.initialized = true;
     } else {
       await this.probe(signal);
@@ -71,7 +72,9 @@ export class NativeStockfishAdapter implements IEngineAdapter {
     try {
       controller.signal.throwIfAborted();
       if (!this.initialized) await this.init(controller.signal);
-      const route = this.review ? `review/${this.review.id}/${this.review.slot}` : 'stream';
+      const bot = this.lease && 'bot' in this.lease;
+      const route = !this.lease ? 'stream' : 'bot' in this.lease
+        ? `bot/${this.lease.id}/search` : `review/${this.lease.id}/${this.lease.slot}`;
       const response = await fetch(`${APP_ENV.apiBaseUrl}/engine/${route}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -86,6 +89,8 @@ export class NativeStockfishAdapter implements IEngineAdapter {
           nodes: options.nodes,
           initial_fen: options.history?.initialFen,
           moves: options.history?.moves,
+          ...(bot && { skill_level: options.skillLevel, limit_strength: options.limitStrength,
+            uci_elo: options.uciElo }),
         }),
       });
       if (!response.ok || !response.body) {
@@ -107,7 +112,14 @@ export class NativeStockfishAdapter implements IEngineAdapter {
         if (!event || !data) return;
         controller.signal.throwIfAborted();
         if (event === 'search') {
-          this.onSearchStart?.(JSON.parse(data) as NativeSearchStart);
+          const start = JSON.parse(data) as NativeSearchStart;
+          const cfg = start.config;
+          if (bot && (cfg.threads !== 1 || cfg.hash_mb !== 32 || cfg.multipv !== options.multipv ||
+              cfg.skill_level !== options.skillLevel || cfg.limit_strength !== options.limitStrength ||
+              cfg.uci_elo !== (options.uciElo ?? null))) {
+            throw new Error('Native bot options differ from the requested settings.');
+          }
+          this.onSearchStart?.(start);
           return;
         }
         const payload = JSON.parse(data) as NativeEvent;
@@ -126,6 +138,7 @@ export class NativeStockfishAdapter implements IEngineAdapter {
       if (!result) throw new Error('Native Stockfish stream ended without a result.');
       const final = result as NativeEvent;
       const lines = convert(final.lines);
+      if (bot && !final.bestMoveUci) throw new Error('Native bot returned no bestmove.');
       const bestMoveUci = final.bestMoveUci ?? lines[0]?.pvUci[0] ?? '';
       if (final.fen !== fen) throw new Error('Native Stockfish returned a different position.');
       return {

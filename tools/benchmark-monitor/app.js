@@ -558,7 +558,7 @@ function renderNodes(d) {
   const api = procHas('uvicorn');
   const u = d.unified_run;
   const btype = (u?.benchmark_type || 'coach').toLowerCase();
-  if (btype === 'native_vs_wasm') {
+  if (btype === 'native_vs_wasm' || btype === 'bot_calibration' && u.config?.play_bot) {
     renderNativeComparison(u, d.structured_events ?? []);
     return;
   }
@@ -610,7 +610,7 @@ function renderNativeComparison(run, protocolEvents) {
   const components = new Set(['orchestrator', 'contexts', 'fastapi', 'stockfish', 'cpu', 'validator', 'results']);
   if (run.config?.source?.startsWith('wasm-')) components.delete('fastapi');
   const running = run.status === 'running';
-  $('arch-topology-tag').textContent = 'Topology: Native Stockfish and WASM';
+  $('arch-topology-tag').textContent = run.config?.play_bot ? 'Play Bot · Stockfish and reference opponent' : 'Topology: Native Stockfish and WASM';
   const latest = new Map(protocolEvents.filter((event) => event.component && event.status)
     .map((event) => [event.component, event]));
   for (const component of Object.keys(GRAPH_NODES)) {
@@ -630,7 +630,8 @@ function applyProtocolEvents(d) {
   for (const e of (d.structured_events || [])) {
     if (seenProtocolEvents.has(e.event_id)) continue;
     seenProtocolEvents.add(e.event_id);
-    if (d.unified_run?.benchmark_type === 'native_vs_wasm' && d.unified_run.status !== 'running') continue;
+    if ((d.unified_run?.benchmark_type === 'native_vs_wasm' || d.unified_run?.config?.play_bot) &&
+        d.unified_run.status !== 'running') continue;
     if (GRAPH_NODES[e.component] && ['idle', 'active', 'processing', 'waiting', 'completed', 'failed'].includes(e.status)) {
       setNode(e.component, e.status, e.message || `${e.event} observed`, e.status, e.metrics ? JSON.stringify(e.metrics) : '');
     }
@@ -740,6 +741,8 @@ function render(d) {
     $('cfg-workers').textContent = `${lm.active_workers ?? '—'} active / ${cfg.workers ?? '—'} · ${cfg.threads}t`;
   }
   const perfBits = [
+    cfg.play_bot && lm.completed_plies != null ? `${lm.completed_plies} plies` : null,
+    cfg.play_bot && lm.remaining_ms != null ? `${(lm.remaining_ms / 1000).toFixed(1)}s left` : null,
     cfg.review_mode && lm.pass ? `Pass ${lm.pass}` : null,
     cfg.review_mode && lm.completed_plies != null ? `${lm.completed_plies}/${cfg.plies} plies` : null,
     lm.latency_ms != null ? `${Number(lm.latency_ms).toFixed(1)} ms` : null,

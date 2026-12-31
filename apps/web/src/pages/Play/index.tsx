@@ -19,6 +19,7 @@ import {
 import type { Side } from '@chesslens/shared-types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { nativeReviewAvailable } from '@/features/evaluation';
 import {
   ChessboardPanel,
   MoveList,
@@ -38,6 +39,7 @@ import { cn } from '@/utils/cn';
 export function PlayPage() {
   const navigate = useNavigate();
   const [sideChoice, setSideChoice] = useState<Side | 'random'>('w');
+  const [nativeAvailable, setNativeAvailable] = useState(false);
   const { boardAreaRef, boardSize } = useResponsiveBoardSize({
     reservedWidth: 16,
     reservedHeight: 88,
@@ -46,6 +48,10 @@ export function PlayPage() {
   const { flipBoard, resetBoard } = useBoardStore();
   const {
     status,
+    backend,
+    activeBackend,
+    fallbackReason,
+    setBackend,
     playerSide,
     targetElo,
     timeControlId,
@@ -72,6 +78,19 @@ export function PlayPage() {
   } = usePlayBotStore();
 
   useEffect(() => {
+    const controller = new AbortController();
+    void nativeReviewAvailable(controller.signal).then(available => {
+      if (!controller.signal.aborted) setNativeAvailable(available);
+    });
+    window.addEventListener('pagehide', resetToSetup);
+    return () => {
+      controller.abort();
+      window.removeEventListener('pagehide', resetToSetup);
+      resetToSetup();
+    };
+  }, [resetToSetup]);
+
+  useEffect(() => {
     if (status === 'setup') {
       resetBoard();
     }
@@ -79,17 +98,11 @@ export function PlayPage() {
 
   useEffect(() => {
     if (status !== 'playing' || !activeClockSide) return;
-    let last = performance.now();
-    const id = window.setInterval(() => {
-      const now = performance.now();
-      const elapsed = now - last;
-      last = now;
-      tickClock(elapsed);
-    }, 200);
+    const id = window.setInterval(() => tickClock(), 200);
     return () => window.clearInterval(id);
   }, [status, activeClockSide, tickClock]);
 
-  const botName = `Stockfish 19 Lite (${targetElo})`;
+  const botName = `Stockfish 19 ${activeBackend === 'native' ? 'Native' : 'Lite'} (${targetElo})`;
   const topPlayer =
     playerSide === 'w'
       ? { name: botName, isBot: true, color: 'b' as const }
@@ -242,6 +255,18 @@ export function PlayPage() {
                       </p>
                     </div>
                   </div>
+
+                  {nativeAvailable && (
+                    <label className="flex items-center justify-between gap-2 text-xs text-textSecondary">
+                      Engine
+                      <select aria-label="Bot engine" value={backend}
+                        onChange={event => setBackend(event.target.value === 'native' ? 'native' : 'wasm')}
+                        className="rounded-md bg-[#181715] px-2 py-1.5 text-white">
+                        <option value="wasm">WASM Lite</option>
+                        <option value="native">Native Stockfish</option>
+                      </select>
+                    </label>
+                  )}
 
                   {/* Elo Slider + Compact Quick Ticks */}
                   <div className="space-y-2.5">
@@ -531,6 +556,9 @@ export function PlayPage() {
                 </Card>
               )}
 
+              {fallbackReason && <p role="status" className="text-xs text-textSecondary">
+                Native Stockfish unavailable. Playing with WASM Lite.
+              </p>}
               {error && <p className="text-xs text-classification-blunder">{error}</p>}
 
               <MoveList />
