@@ -49,6 +49,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[EPR_DEVELOPMENT_STUDY]] | Phase 8B.1 audit fixes, 200-game modern Lichess development study, engine compatibility check, and revised full-study proposal |
 | [[EPR_EXPANDED_CALIBRATION]] | Phase 8B.2 1,000-game diverse development study, split-conformal calibration, cross-engine drift analysis, and go/no-go decision |
 | [[EPR_FINAL_VERIFICATION]] | Independent Phase 8B.2 audit, Phase 8C Game Review rating policy and multi-game research proposal |
+| [[PHASE8D_VERIFICATION]] | Independent Phase 8D verification of `4ad4874` (UI, cache compatibility, tests, real Chrome check, integration readiness) |
 | [[ADAPTIVE_ANALYSIS]] | Phase 5B adaptive two-pass review architecture, cache versioning, and benchmark results |
 | [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
 | [[AI_COACH_BENCHMARK]] | Phase 4 local Ollama benchmark (`qwen3:8b` vs `qwen3.5:9b`), accuracy, latency, and hardware metrics |
