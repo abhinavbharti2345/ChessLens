@@ -14,8 +14,18 @@ export type BotEvent =
 
 type Observer = (event: BotEvent) => void;
 
-// Track in-flight native DELETE across rapid quit/resign -> rematch transitions.
+// A cancelled POST can still be cleaning up its lease when the next match starts.
 let pendingNativeRelease: Promise<void> | undefined;
+
+function queueNativeLease(operation: () => Promise<void>) {
+  const result = (pendingNativeRelease ?? Promise.resolve()).then(operation);
+  // The caller handles its own error. Only settlement gates the next operation.
+  const settled = result.then(() => undefined, () => undefined).finally(() => {
+    if (pendingNativeRelease === settled) pendingNativeRelease = undefined;
+  });
+  pendingNativeRelease = settled;
+  return result;
+}
 
 // A fresh session owns the adapter and coordinator token for the entire match.
 export function createBotSession(backend: EngineBackend, onYield: () => void, observe?: Observer, fixedBudget = false) {
@@ -35,19 +45,13 @@ export function createBotSession(backend: EngineBackend, onYield: () => void, ob
   let native: Awaited<ReturnType<typeof openNativeBot>> | undefined;
   let disposed = false;
   let current = backend;
-  let releasing: Promise<void> | undefined;
 
   function cancelSearch() {
     if (native) {
-      const release = native.close();
-      const tracked = (pendingNativeRelease ?? Promise.resolve())
-        .catch(() => undefined)
-        .then(() => release)
-        .finally(() => {
-          if (pendingNativeRelease === tracked) pendingNativeRelease = undefined;
-        });
-      pendingNativeRelease = tracked;
-      releasing = tracked;
+      const lease = native;
+      void queueNativeLease(() => lease.close()).catch(error => {
+        console.warn('Native bot release failed.', error);
+      });
     }
     native = undefined;
     adapter?.dispose();
@@ -77,16 +81,19 @@ export function createBotSession(backend: EngineBackend, onYield: () => void, ob
     if (current === 'native') {
       try {
         if (!native) {
-          const priorRelease = releasing ?? pendingNativeRelease;
-          if (priorRelease) await priorRelease;
-          signal.throwIfAborted();
-          const lease = await openNativeBot(signal, start => observe?.({ type: 'native', start }));
-          if (disposed || signal.aborted) {
-            await lease.close();
-            throw new DOMException('Bot session ended', 'AbortError');
-          }
-          native = lease;
+          await queueNativeLease(async () => {
+            signal.throwIfAborted();
+            if (disposed) throw new DOMException('Bot session ended', 'AbortError');
+            const lease = await openNativeBot(signal, start => observe?.({ type: 'native', start }));
+            if (disposed || signal.aborted) {
+              await lease.close();
+              throw new DOMException('Bot session ended', 'AbortError');
+            }
+            native = lease;
+          });
         }
+        signal.throwIfAborted();
+        if (!native || disposed) throw new DOMException('Bot session ended', 'AbortError');
         return await run(native.adapter);
       } catch (error) {
         signal.throwIfAborted();

@@ -9,7 +9,7 @@ updated: 2026-12-28
 # ChessLens Documentation Index
 
 > [!info] Project Status
-> **Architecture & Planning Complete (Pre-Implementation)** — Last Updated: `2026-12-28`
+> **Phase 6 integration complete** — See [[PHASE6_INTEGRATION]] for the verified baseline and release checks.
 
 Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source, privacy-first chess analysis and AI coaching platform powered by **Stockfish** (WASM & optional native) and **Qwen3 8B** via **Ollama**.
 
@@ -39,6 +39,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[UNIFIED_GAME_REVIEW]] | Native and WASM review pools, engine provenance, cache and verification |
 | [[COMBINED_ENGINE_BENCHMARK]] | Phase 6C Chrome measurements, matched networks, practical profiles and recommendations |
 | [[NATIVE_PLAY_BOT]] | Phase 6D optional native bot, clock and process lifecycle, Chrome verification and paired games |
+| [[PHASE6_INTEGRATION]] | Integrated ancestry, shipped defaults, release checks and known limitations |
 | [[PHASE6D_VERIFICATION_REPORT]] | Independent Phase 6D native Play Bot correctness, benchmark audit, and Chrome verification report |
 | [[PHASE6C_VERIFICATION_REPORT]] | Independent Phase 6C correctness, real-browser, and draw-distinction verification report |
 | [[UNIFIED_ENGINE_REGRESSION_CHECKLIST]] | Independent Phase 6C regression fixture and integration verification checklist |

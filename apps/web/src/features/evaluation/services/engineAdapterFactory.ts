@@ -88,7 +88,8 @@ async function openLease(purpose: 'bot' | 'review', workers: number, signal: Abo
   const url = `${nativeLeaseUrl(purpose)}/${id}`;
   const close = async () => {
     try {
-      await fetch(url, { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(7_000) });
+      const response = await fetch(url, { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(7_000) });
+      if (!response.ok) throw new Error(`Native engine release returned HTTP ${response.status}.`);
     } catch (error) {
       // The lease is also reclaimed on the backend if the tab or connection is lost.
       console.warn('Native engine release request did not complete.', error);

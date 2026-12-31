@@ -26,6 +26,8 @@ The store uses a monotonic clock. A UI tick consumes the elapsed interval since 
 
 Quit, restart, navigation, resignation, timeout and terminal games release their session. The backend deletes only the owned lease. A late search, delay or saved-game promise cannot update the replacement game. A native start or search failure switches the current match to WASM Lite and displays the fallback. A cancelled turn cannot trigger that retry.
 
+The [Phase 6 integration](PHASE6_INTEGRATION.md) serializes native lease acquisition and cleanup across matches in the same browser module. A rapid rematch waits for the preceding DELETE, including cleanup of an aborted acquisition. The queue advances after a failed release, logs the failure and lets the API decide whether a replacement lease is available. A cancelled turn checks its abort signal before requesting a worker. The wait counts against the bot's clock.
+
 The Phase 6C warning was reproduced by suspending the stream immediately after its search acknowledgement, shutting down the owned process and closing the stream. Python-chess set an exception on the search completion future after the service cleared its engine reference. Cleanup now awaits the original search's completion even in that order. The regression checks both release orders with a loop exception handler and garbage collection. This reproduces the warning signature. The historical console output lacked a timestamp and request ID, so the exact original request remains unknown.
 
 ## Verification

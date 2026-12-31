@@ -253,50 +253,52 @@ describe('usePlayBotStore board sync', () => {
     expect(useBoardStore.getState().mainlineMoves).toHaveLength(0);
   });
 
+  function nativeLease(close: () => Promise<void>): Awaited<ReturnType<typeof evaluation.openNativeBot>> {
+    return {
+      identity: { source: 'native', build: 'b', network: 'n', label: 'Stockfish 19' },
+      adapter: {
+        variant: 'native',
+        init: async () => {},
+        stop: () => {},
+        dispose: () => {},
+        analyzePosition: async (fen, options) => ({
+          fen,
+          normalizedFen: fen,
+          source: 'native',
+          depth: options.depth,
+          bestMoveUci: fen.includes(' w ') ? 'e2e4' : 'e7e5',
+          bestMoveSan: '',
+          timestamp: 0,
+          lines: [{
+            multipv: 1,
+            depth: options.depth,
+            nodes: 100,
+            nps: 1000,
+            score: { type: 'cp', value: 0 },
+            pvUci: [fen.includes(' w ') ? 'd2d4' : 'd7d5'],
+            pvSan: [],
+          }],
+        }),
+      },
+      close,
+    };
+  }
+
   it('waits for an in-flight native lease release across immediate rematch and strips increment on takeback', async () => {
-    let releaseSecondGate!: () => void;
+    let releaseFirst!: () => void;
     let firstReleased = false;
     const order: string[] = [];
-
+    const close = vi.fn().mockResolvedValue(undefined).mockImplementationOnce(() =>
+      new Promise<void>(resolve => {
+        releaseFirst = () => {
+          firstReleased = true;
+          order.push('close-done');
+          resolve();
+        };
+      }));
     const openSpy = vi.spyOn(evaluation, 'openNativeBot').mockImplementation(async () => {
       order.push(`open:firstReleased=${firstReleased}`);
-      return {
-        identity: { source: 'native', build: 'b', network: 'n', label: 'Stockfish 19' },
-        adapter: {
-          variant: 'native',
-          init: async () => {},
-          stop: () => {},
-          dispose: () => {},
-          analyzePosition: async (fen, options) => ({
-            fen,
-            normalizedFen: fen,
-            source: 'native',
-            depth: options.depth,
-            bestMoveUci: fen.includes(' w ') ? 'e2e4' : 'e7e5',
-            bestMoveSan: '',
-            timestamp: 0,
-            lines: [
-              {
-                multipv: 1,
-                depth: options.depth,
-                nodes: 100,
-                nps: 1000,
-                score: { type: 'cp', value: 0 },
-                pvUci: [fen.includes(' w ') ? 'd2d4' : 'd7d5'],
-                pvSan: [],
-              },
-            ],
-          }),
-        },
-        close: () =>
-          new Promise<void>((resolve) => {
-            releaseSecondGate = () => {
-              firstReleased = true;
-              order.push('close-done');
-              resolve();
-            };
-          }),
-      };
+      return nativeLease(close);
     });
 
     const state = usePlayBotStore.getState();
@@ -312,19 +314,88 @@ describe('usePlayBotStore board sync', () => {
     await Promise.resolve();
     expect(openSpy).toHaveBeenCalledTimes(1);
 
-    releaseSecondGate();
+    releaseFirst();
     await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
     expect(openSpy).toHaveBeenCalledTimes(2);
     expect(usePlayBotStore.getState().activeBackend).toBe('native');
     expect(usePlayBotStore.getState().fallbackReason).toBeNull();
     expect(order).toEqual(['open:firstReleased=false', 'close-done', 'open:firstReleased=true']);
 
-    // Player plays 1...e5 -> bot replies 2. Nf3? Mock responds e2e4 so keep it legal: undo after bot move
     const whiteBeforeTakeback = usePlayBotStore.getState().whiteTimeMs!;
     expect(whiteBeforeTakeback).toBeGreaterThanOrEqual(180_000);
     // Undo the bot's 1. e4 opening: triggers bot replay of move 1 while removing White increment
     usePlayBotStore.getState().takeback();
+    expect(usePlayBotStore.getState().whiteTimeMs).toBeLessThanOrEqual(whiteBeforeTakeback - 2000);
     await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
     expect(usePlayBotStore.getState().whiteTimeMs).toBeLessThanOrEqual(whiteBeforeTakeback);
+  });
+
+  it('handles a rejected release and skips a cancelled queued rematch', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let rejectRelease!: (error: Error) => void;
+    const close = vi.fn().mockResolvedValue(undefined).mockImplementationOnce(() =>
+      new Promise<void>((_, reject) => { rejectRelease = reject; }));
+    const open = vi.spyOn(evaluation, 'openNativeBot').mockResolvedValue(nativeLease(close));
+    const state = usePlayBotStore.getState();
+    state.setBackend('native');
+    const start = () => state.startMatch('b', 1400, 'untimed', { thinkingSpeed: 'instant' });
+    start();
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    state.resign();
+    start();
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    state.resetToSetup();
+    start();
+    expect(open).toHaveBeenCalledOnce();
+    const error = new Error('DELETE failed');
+    rejectRelease(error);
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    expect(warn).toHaveBeenCalledWith('Native bot release failed.', error);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(usePlayBotStore.getState()).toMatchObject({ activeBackend: 'native', fallbackReason: null });
+  });
+
+  it('cancels a replacement turn that flags while waiting for native cleanup', async () => {
+    let release!: () => void;
+    const close = vi.fn(() => new Promise<void>(resolve => { release = resolve; }));
+    const open = vi.spyOn(evaluation, 'openNativeBot').mockResolvedValue(nativeLease(close));
+    const state = usePlayBotStore.getState();
+    state.setBackend('native');
+    state.startMatch('b', 1400, 'untimed', { thinkingSpeed: 'instant' });
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    state.resign();
+    state.startMatch('b', 1400, 'bullet_1_0', { thinkingSpeed: 'instant' });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    state.tickClock(60000);
+    release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(open).toHaveBeenCalledOnce();
+    expect(usePlayBotStore.getState()).toMatchObject({ status: 'finished', result: '0-1', isBotThinking: false });
+    expect(useBoardStore.getState().mainlineMoves).toHaveLength(0);
+  });
+
+  it('closes a late acquisition before opening the next match, without searching the cancelled lease', async () => {
+    let resolveOpen!: (lease: Awaited<ReturnType<typeof evaluation.openNativeBot>>) => void;
+    let finishClose!: () => void;
+    const close = vi.fn(() => new Promise<void>(resolve => { finishClose = resolve; }));
+    const stale = nativeLease(close);
+    const search = vi.spyOn(stale.adapter, 'analyzePosition');
+    const open = vi.spyOn(evaluation, 'openNativeBot')
+      .mockImplementationOnce(() => new Promise(resolve => { resolveOpen = resolve; }))
+      .mockResolvedValue(nativeLease(async () => {}));
+    const state = usePlayBotStore.getState();
+    state.setBackend('native');
+    state.startMatch('b', 1400, 'untimed', { thinkingSpeed: 'instant' });
+    await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+    state.resetToSetup();
+    state.startMatch('b', 1400, 'untimed', { thinkingSpeed: 'instant' });
+    resolveOpen(stale);
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledOnce();
+    expect(search).not.toHaveBeenCalled();
+    finishClose();
+    await vi.waitFor(() => expect(useBoardStore.getState().mainlineMoves).toHaveLength(1));
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(usePlayBotStore.getState().fallbackReason).toBeNull();
   });
 });
