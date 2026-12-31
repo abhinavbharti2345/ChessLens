@@ -1,0 +1,33 @@
+{
+  "extractedAt": "2026-12-31T06:58:21.782022+00:00",
+  "sources": [
+    {
+      "path": "tests\\fixtures\\accuracy-audit-corpus.json",
+      "sha256": "59696e9db8ba6634a3b0743a8cfa1949392c1738e6efba386aad218d9d7aaf16"
+    },
+    {
+      "path": "tests\\fixtures\\adaptive-validation-games.json",
+      "sha256": "b9fa89db77872e531cd33eaf34e755596f6c505cb420abc0811c9c723eadde4b"
+    }
+  ],
+  "splitStats": {
+    "input_records": 12,
+    "kept_records": 12
+  },
+  "bands": {
+    "u800": 2,
+    "1100_1399": 3,
+    "2300_2599": 3,
+    "1400_1699": 3,
+    "2600_plus": 2,
+    "1700_1999": 6,
+    "unrated": 2,
+    "2000_2299": 3
+  },
+  "pools": {
+    "unknown": 12
+  },
+  "splits": {
+    "unassigned": 12
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "phase": "8A",
+  "description": "ChessLens EPR calibration dataset design, feature groups, split policy, and target metrics.",
+  "calibrationTargets": {
+    "primary": "Expected pregame rating proxy (established, non-provisional rated opponent pool) within the same time-control pool, clearly separated from single-game performance rating (TPR-style) estimates.",
+    "secondary": "Single-game move-quality index / performance percentile conditioned on position complexity and opponent observed accuracy (no opponent rating required)."
+  },
+  "dataSources": [
+    {
+      "id": "lichess_standard_rated",
+      "url": "https://database.lichess.org/standard/list.txt",
+      "license": "CC0",
+      "format": "pgn.zst",
+      "observedSampleSizesMiB": {
+        "2013-01": 16.9,
+        "2014-01": 106.3,
+        "2020-01": 13111.6,
+        "2026-11": 29454.7
+      },
+      "note": "Do NOT download large recent monthly archives without explicit approval. Use streaming byte-capped reads or approved subsets."
+    },
+    {
+      "id": "local_audit_fixtures",
+      "paths": [
+        "tests/fixtures/accuracy-audit-corpus.json",
+        "tests/fixtures/adaptive-validation-games.json"
+      ],
+      "license": "repo-internal",
+      "purpose": "Phase 8A offline pilot validation only (too small and curated for calibration fitting)."
+    }
+  ],
+  "ratingBands": [
+    { "id": "u800", "min": 0, "max": 799 },
+    { "id": "800_1099", "min": 800, "max": 1099 },
+    { "id": "1100_1399", "min": 1100, "max": 1399 },
+    { "id": "1400_1699", "min": 1400, "max": 1699 },
+    { "id": "1700_1999", "min": 1700, "max": 1999 },
+    { "id": "2000_2299", "min": 2000, "max": 2299 },
+    { "id": "2300_2599", "min": 2300, "max": 2599 },
+    { "id": "2600_plus", "min": 2600, "max": 4000 }
+  ],
+  "timeControlPools": [
+    { "id": "bullet", "minEstimatedSeconds": 0, "maxEstimatedSeconds": 179 },
+    { "id": "blitz", "minEstimatedSeconds": 180, "maxEstimatedSeconds": 479 },
+    { "id": "rapid", "minEstimatedSeconds": 480, "maxEstimatedSeconds": 1499 },
+    { "id": "classical", "minEstimatedSeconds": 1500, "maxEstimatedSeconds": 999999 }
+  ],
+  "fullDatasetTarget": {
+    "perBandPerPoolGames": 250,
+    "activePools": ["bullet", "blitz", "rapid", "classical"],
+    "bandCount": 8,
+    "totalGamesTarget": 8000,
+    "balancedSideCoverage": "Both White and Black rows extracted per game (16,000 player-game rows).",
+    "splitRatios": { "train": 0.6, "val": 0.2, "frozen_test": 0.2 },
+    "leakageRules": [
+      "Deduplicate games by SHA-256 of canonical initial FEN + UCI move sequence.",
+      "Disjoint player identities across train, val, and frozen_test (cross-split edges dropped).",
+      "Temporal holdout: frozen_test drawn from a strictly later UTC month than train/val when timestamps exist.",
+      "Keep rating pools (Lichess vs Chess.com vs OTB) and time-control pools separated during calibration and reporting."
+    ]
+  },
+  "eligibility": {
+    "standardStartPositionOnly": true,
+    "excludeBots": true,
+    "excludeUnrated": true,
+    "minPliesForPrimaryFit": 12,
+    "minEvaluatedMovesForPrimaryFit": 5,
+    "maxRatingDiffForEstablishedProxy": 300,
+    "shortGameBucketsEvaluatedMoves": ["lt5", "5_9", "10_19", "20_plus"]
+  },
+  "featureGroups": {
+    "forbiddenInputs": ["evaluatedRating", "evaluatedWhiteElo", "evaluatedBlackElo", "whiteName", "blackName", "externalId", "gameHash"],
+    "noOpponentRating": [
+      "gameAccuracy",
+      "arithmeticMoveAccuracy",
+      "harmonicMoveAccuracy",
+      "evaluatedMoveCount",
+      "bookPlies",
+      "forcedPlies",
+      "evaluatedMoveRatio",
+      "meanWpl",
+      "medianWpl",
+      "p90Wpl",
+      "maxWpl",
+      "stdWpl",
+      "wplIqr",
+      "meanCpl",
+      "medianCpl",
+      "p90Cpl",
+      "acplCapped500",
+      "bestRate",
+      "excellentRate",
+      "goodRate",
+      "inaccuracyRate",
+      "mistakeRate",
+      "blunderRate",
+      "greatRate",
+      "brilliantRate",
+      "bestMoveMatchRate",
+      "lateGameWplDelta",
+      "highLossBurstRate",
+      "meanLegalMoves",
+      "meanPvGapWpl",
+      "criticalPlyRate",
+      "tacticalPatternRate",
+      "sharpSwingCount",
+      "gameLengthPlies",
+      "isWhite",
+      "reachedEndgame",
+      "gameScore",
+      "endedByCheckmate",
+      "isDraw",
+      "isShortGame"
+    ],
+    "opponentObservedNoRating": [
+      "opponentGameAccuracy",
+      "opponentMeanWpl",
+      "opponentBlunderRate"
+    ],
+    "withOpponentRating": [
+      "opponentRating"
+    ]
+  },
+  "metrics": [
+    "mae",
+    "rmse",
+    "median_abs_error",
+    "mean_signed_bias",
+    "per_band_bias",
+    "per_band_mae",
+    "interval_coverage_80",
+    "interval_coverage_90",
+    "short_game_mae_by_bucket"
+  ],
+  "baselineEstimators": [
+    "production_heuristic_epr",
+    "constant_train_mean",
+    "constant_train_median",
+    "opponent_elo_plus_score_shift"
+  ],
+  "candidateModelsPhase8B": [
+    "ridge_regression_no_opponent",
+    "ridge_regression_with_opponent",
+    "monotonic_spline_or_gam_accuracy_curve",
+    "hist_gradient_boosting_with_quantile_intervals",
+    "hierarchical_pool_band_calibration_with_short_game_shrinkage"
+  ]
+}

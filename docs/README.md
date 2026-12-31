@@ -45,6 +45,7 @@ Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source
 | [[UNIFIED_ENGINE_REGRESSION_CHECKLIST]] | Independent Phase 6C regression fixture and integration verification checklist |
 | [[ANALYSIS_ALGORITHMS]] | Win% logistic model, 10-tier move classification formulas, accuracy, EPR, tactics, and edge cases |
 | [[ANALYSIS_ACCURACY_AUDIT]] | Phase 5A independent accuracy, classification, EPR, and Stockfish reference benchmark audit |
+| [[EPR_CALIBRATION]] | Phase 8A EPR audit, dataset design, leakage-free splits, pilot telemetry, and Phase 8B estimates |
 | [[ADAPTIVE_ANALYSIS]] | Phase 5B adaptive two-pass review architecture, cache versioning, and benchmark results |
 | [[AI_COACH]] | Qwen3 8B via Ollama integration, structured context payload, move validation, streaming, and fallback |
 | [[AI_COACH_BENCHMARK]] | Phase 4 local Ollama benchmark (`qwen3:8b` vs `qwen3.5:9b`), accuracy, latency, and hardware metrics |

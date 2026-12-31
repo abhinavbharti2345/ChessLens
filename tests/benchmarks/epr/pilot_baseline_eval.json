@@ -1,0 +1,289 @@
+{
+  "provenance": {
+    "engineName": "Stockfish 19",
+    "engineSource": "native",
+    "buildSha256": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "networkAdvertised": "nn-1a298aa575a0.nnue",
+    "depth": 12,
+    "multipv": 2,
+    "threads": 1,
+    "hashMb": 32,
+    "analysisMode": "fixed",
+    "classificationVersion": 2,
+    "positionCacheVersion": 2,
+    "extractedAt": "2026-12-31T06:58:23.971Z"
+  },
+  "featureSummary": {
+    "games": 12,
+    "playerGameRows": 24,
+    "totalWallMs": 15450.2,
+    "searchedPositions": 475,
+    "meanPositionMs": 28.85,
+    "positionsPerSecond": 30.744,
+    "totalNodes": 21723978,
+    "perGameMs": [
+      2050.3,
+      2424.4,
+      768.4,
+      334.5,
+      1246.3,
+      1142.6,
+      174.9,
+      37.9,
+      1393.5,
+      1364.9,
+      1781.2,
+      2718.5
+    ]
+  },
+  "evaluation": {
+    "evaluatedRows": 22,
+    "unratedRowsExcluded": 2,
+    "baselines": {
+      "production_heuristic_epr": {
+        "n": 22,
+        "mae": 220.0,
+        "rmse": 240.96,
+        "median_abs_error": 228.5,
+        "mean_signed_bias": 110.27,
+        "by_band": {
+          "1100_1399": {
+            "n": 3,
+            "mae": 281.33,
+            "bias": -198.67
+          },
+          "1400_1699": {
+            "n": 3,
+            "mae": 219.0,
+            "bias": 83.67
+          },
+          "1700_1999": {
+            "n": 6,
+            "mae": 207.5,
+            "bias": 152.5
+          },
+          "2000_2299": {
+            "n": 3,
+            "mae": 278.67,
+            "bias": 278.67
+          },
+          "2300_2599": {
+            "n": 3,
+            "mae": 166.33,
+            "bias": 87.0
+          },
+          "2600_plus": {
+            "n": 2,
+            "mae": 266.5,
+            "bias": 266.5
+          },
+          "u800": {
+            "n": 2,
+            "mae": 113.0,
+            "bias": 113.0
+          }
+        },
+        "short_game_buckets": {
+          "10_19": {
+            "n": 5,
+            "mae": 216.8,
+            "bias": 169.2
+          },
+          "20_plus": {
+            "n": 13,
+            "mae": 201.23,
+            "bias": 65.08
+          },
+          "5_9": {
+            "n": 4,
+            "mae": 285.0,
+            "bias": 183.5
+          }
+        }
+      },
+      "constant_mean": {
+        "n": 22,
+        "mae": 470.99,
+        "rmse": 624.87,
+        "median_abs_error": 402.5,
+        "mean_signed_bias": -0.0,
+        "by_band": {
+          "1100_1399": {
+            "n": 3,
+            "mae": 494.55,
+            "bias": 494.55
+          },
+          "1400_1699": {
+            "n": 3,
+            "mae": 234.55,
+            "bias": 234.55
+          },
+          "1700_1999": {
+            "n": 6,
+            "mae": 79.47,
+            "bias": -69.62
+          },
+          "2000_2299": {
+            "n": 3,
+            "mae": 377.12,
+            "bias": -377.12
+          },
+          "2300_2599": {
+            "n": 3,
+            "mae": 582.12,
+            "bias": -582.12
+          },
+          "2600_plus": {
+            "n": 2,
+            "mae": 927.95,
+            "bias": -927.95
+          },
+          "u800": {
+            "n": 2,
+            "mae": 1482.05,
+            "bias": 1482.05
+          }
+        },
+        "short_game_buckets": {
+          "10_19": {
+            "n": 5,
+            "mae": 666.45,
+            "bias": -666.45
+          },
+          "20_plus": {
+            "n": 13,
+            "mae": 504.58,
+            "bias": 238.78
+          },
+          "5_9": {
+            "n": 4,
+            "mae": 117.5,
+            "bias": 57.05
+          }
+        }
+      },
+      "constant_median": {
+        "n": 22,
+        "mae": 466.36,
+        "rmse": 627.78,
+        "median_abs_error": 395.0,
+        "mean_signed_bias": 60.45,
+        "by_band": {
+          "1100_1399": {
+            "n": 3,
+            "mae": 555.0,
+            "bias": 555.0
+          },
+          "1400_1699": {
+            "n": 3,
+            "mae": 295.0,
+            "bias": 295.0
+          },
+          "1700_1999": {
+            "n": 6,
+            "mae": 62.5,
+            "bias": -9.17
+          },
+          "2000_2299": {
+            "n": 3,
+            "mae": 316.67,
+            "bias": -316.67
+          },
+          "2300_2599": {
+            "n": 3,
+            "mae": 521.67,
+            "bias": -521.67
+          },
+          "2600_plus": {
+            "n": 2,
+            "mae": 867.5,
+            "bias": -867.5
+          },
+          "u800": {
+            "n": 2,
+            "mae": 1542.5,
+            "bias": 1542.5
+          }
+        },
+        "short_game_buckets": {
+          "10_19": {
+            "n": 5,
+            "mae": 606.0,
+            "bias": -606.0
+          },
+          "20_plus": {
+            "n": 13,
+            "mae": 517.69,
+            "bias": 299.23
+          },
+          "5_9": {
+            "n": 4,
+            "mae": 125.0,
+            "bias": 117.5
+          }
+        }
+      },
+      "opponent_elo_plus_score_shift": {
+        "n": 22,
+        "mae": 140.0,
+        "rmse": 152.52,
+        "median_abs_error": 165.0,
+        "mean_signed_bias": 0.0,
+        "by_band": {
+          "1100_1399": {
+            "n": 3,
+            "mae": 170.0,
+            "bias": -56.67
+          },
+          "1400_1699": {
+            "n": 3,
+            "mae": 163.33,
+            "bias": 56.67
+          },
+          "1700_1999": {
+            "n": 6,
+            "mae": 161.67,
+            "bias": 0.0
+          },
+          "2000_2299": {
+            "n": 3,
+            "mae": 76.67,
+            "bias": 66.67
+          },
+          "2300_2599": {
+            "n": 3,
+            "mae": 186.67,
+            "bias": -66.67
+          },
+          "2600_plus": {
+            "n": 2,
+            "mae": 15.0,
+            "bias": 0.0
+          },
+          "u800": {
+            "n": 2,
+            "mae": 145.0,
+            "bias": 0.0
+          }
+        },
+        "short_game_buckets": {
+          "10_19": {
+            "n": 5,
+            "mae": 122.0,
+            "bias": -36.0
+          },
+          "20_plus": {
+            "n": 13,
+            "mae": 139.23,
+            "bias": 13.85
+          },
+          "5_9": {
+            "n": 4,
+            "mae": 165.0,
+            "bias": 0.0
+          }
+        }
+      }
+    }
+  }
+}
