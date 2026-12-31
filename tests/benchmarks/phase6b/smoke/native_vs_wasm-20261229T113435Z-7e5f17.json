@@ -1,0 +1,967 @@
+{
+  "attribution": {
+    "agent": "Codex",
+    "agent_session_id": null,
+    "run_id": "native_vs_wasm-20261229T113435Z-7e5f17",
+    "git_branch": "codex/phase6-native-stockfish",
+    "git_commit": "2554a5b",
+    "working_dir": ".",
+    "started_at": "2026-12-29T11:34:36.206Z",
+    "script_name": "benchmark-native-vs-wasm.mjs",
+    "pid": 57656,
+    "ppid": 28976
+  },
+  "options": {
+    "depth": 4,
+    "multipv": 3,
+    "hashMb": 32,
+    "threads": 1
+  },
+  "repeats": 1,
+  "pgnSha256": "4dcde10893803ff88bdf953ca3c31e97ec7fcf21ebefcb1a8300983228ddd893",
+  "artifactHashes": {
+    "stockfish-19-lite-single.js": "273b210e97cb93ac83f41938dc0919187701ef5c01aae3127e2895bbdf7a49dd",
+    "stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de",
+    "stockfish-19-single.js": "2ce6095db56ede432813f9e84eedbc0ef4f7eac2ba68e9fa3dc155723223674a",
+    "stockfish-19-single.wasm": "991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740",
+    "native": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0"
+  },
+  "initialization": [
+    {
+      "variant": "native",
+      "startup_ms": 7.994999885559082,
+      "status": {
+        "reused": true,
+        "available": true,
+        "version": "Stockfish 19",
+        "options": [
+          "Clear Hash",
+          "Debug Log File",
+          "EvalFile",
+          "Hash",
+          "Move Overhead",
+          "MultiPV",
+          "NumaPolicy",
+          "Ponder",
+          "Skill Level",
+          "Syzygy50MoveRule",
+          "SyzygyPath",
+          "SyzygyProbeDepth",
+          "SyzygyProbeLimit",
+          "Threads",
+          "UCI_Chess960",
+          "UCI_Elo",
+          "UCI_LimitStrength",
+          "UCI_ShowWDL",
+          "nodestime"
+        ],
+        "supports_wdl": true,
+        "max_threads": 4,
+        "max_hash_mb": 512,
+        "networks": {
+          "EvalFile": "nn-1a298aa575a0.nnue"
+        },
+        "pid": 53472
+      }
+    },
+    {
+      "variant": "lite",
+      "startup_ms": 94.77999997138977
+    },
+    {
+      "variant": "full",
+      "startup_ms": 577.9750001430511
+    }
+  ],
+  "series": [
+    {
+      "variant": "native",
+      "repeat": 1,
+      "searches": 3,
+      "search_ms": 64.11500024795532,
+      "positions_per_second": 46.79092238006616,
+      "classification": [
+        "best",
+        "excellent"
+      ]
+    },
+    {
+      "variant": "lite",
+      "repeat": 1,
+      "searches": 3,
+      "search_ms": 23.47000026702881,
+      "positions_per_second": 127.82275099563881,
+      "classification": [
+        "best",
+        "best"
+      ]
+    },
+    {
+      "variant": "full",
+      "repeat": 1,
+      "searches": 3,
+      "search_ms": 24.24500012397766,
+      "positions_per_second": 123.73685232664032,
+      "classification": [
+        "best",
+        "excellent"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "caseId": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "variant": "native",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 25
+            },
+            "pvUci": [
+              "e2e4",
+              "e7e5"
+            ],
+            "nodes": 1340,
+            "nps": 1340000,
+            "wdl": {
+              "win": 48,
+              "draw": 945,
+              "loss": 7
+            },
+            "pvSan": [
+              "e4",
+              "e5"
+            ]
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 12
+            },
+            "pvUci": [
+              "d2d4",
+              "d7d5",
+              "g1f3",
+              "c8f5"
+            ],
+            "nodes": 1340,
+            "nps": 1340000,
+            "wdl": {
+              "win": 30,
+              "draw": 959,
+              "loss": 11
+            },
+            "pvSan": [
+              "d4",
+              "d5",
+              "Nf3",
+              "Bf5"
+            ]
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 10
+            },
+            "pvUci": [
+              "g1f3"
+            ],
+            "nodes": 1340,
+            "nps": 1340000,
+            "wdl": {
+              "win": 27,
+              "draw": 960,
+              "loss": 13
+            },
+            "pvSan": [
+              "Nf3"
+            ]
+          }
+        ],
+        "bestMoveUci": "e2e4",
+        "bestMoveSan": "e4",
+        "timestamp": 1798544076275,
+        "source": "native"
+      },
+      "latency_ms": 51.42500019073486,
+      "first_pv_ms": 49.575000047683716,
+      "native_pid": 53472,
+      "first_search": true,
+      "host_cpu_pct": 29.43696450428397,
+      "host_ram_used_before_bytes": 13247717376,
+      "host_ram_used_after_bytes": 13223845888
+    },
+    {
+      "caseId": 2,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "variant": "native",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 24
+            },
+            "pvUci": [
+              "c7c5",
+              "g1f3",
+              "b8c6",
+              "c2c3"
+            ],
+            "nodes": 1529,
+            "nps": 1529000,
+            "wdl": {
+              "win": 47,
+              "draw": 946,
+              "loss": 7
+            },
+            "pvSan": [
+              "c5",
+              "Nf3",
+              "Nc6",
+              "c3"
+            ]
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 41
+            },
+            "pvUci": [
+              "e7e5",
+              "g1f3",
+              "b8c6"
+            ],
+            "nodes": 1529,
+            "nps": 1529000,
+            "wdl": {
+              "win": 87,
+              "draw": 909,
+              "loss": 4
+            },
+            "pvSan": [
+              "e5",
+              "Nf3",
+              "Nc6"
+            ]
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 52
+            },
+            "pvUci": [
+              "c7c6",
+              "d2d4",
+              "d7d5",
+              "e4e5"
+            ],
+            "nodes": 1529,
+            "nps": 1529000,
+            "wdl": {
+              "win": 127,
+              "draw": 871,
+              "loss": 2
+            },
+            "pvSan": [
+              "c6",
+              "d4",
+              "d5",
+              "e5"
+            ]
+          }
+        ],
+        "bestMoveUci": "c7c5",
+        "bestMoveSan": "c5",
+        "timestamp": 1798544076286,
+        "source": "native"
+      },
+      "latency_ms": 6.335000038146973,
+      "first_pv_ms": 3.6649999618530273,
+      "native_pid": 53472,
+      "first_search": false,
+      "host_cpu_pct": 26.394052044609662,
+      "host_ram_used_before_bytes": 13221003264,
+      "host_ram_used_after_bytes": 13215834112
+    },
+    {
+      "caseId": 3,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "variant": "native",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "normalizedFen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 33
+            },
+            "pvUci": [
+              "g1f3",
+              "b8c6",
+              "b1c3",
+              "g8f6"
+            ],
+            "nodes": 3279,
+            "nps": 1639500,
+            "wdl": {
+              "win": 65,
+              "draw": 930,
+              "loss": 5
+            },
+            "pvSan": [
+              "Nf3",
+              "Nc6",
+              "Nc3",
+              "Nf6"
+            ]
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 19
+            },
+            "pvUci": [
+              "b1c3",
+              "g8f6",
+              "g1f3",
+              "b8c6"
+            ],
+            "nodes": 3279,
+            "nps": 1639500,
+            "wdl": {
+              "win": 39,
+              "draw": 952,
+              "loss": 9
+            },
+            "pvSan": [
+              "Nc3",
+              "Nf6",
+              "Nf3",
+              "Nc6"
+            ]
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 5
+            },
+            "pvUci": [
+              "d2d3",
+              "g8f6",
+              "g1f3",
+              "b8c6"
+            ],
+            "nodes": 3279,
+            "nps": 1639500,
+            "wdl": {
+              "win": 22,
+              "draw": 963,
+              "loss": 15
+            },
+            "pvSan": [
+              "d3",
+              "Nf6",
+              "Nf3",
+              "Nc6"
+            ]
+          }
+        ],
+        "bestMoveUci": "g1f3",
+        "bestMoveSan": "Nf3",
+        "timestamp": 1798544076296,
+        "source": "native"
+      },
+      "latency_ms": 6.355000019073486,
+      "first_pv_ms": 2.8000001907348633,
+      "native_pid": 53472,
+      "first_search": false,
+      "host_cpu_pct": 40.17094017094017,
+      "host_ram_used_before_bytes": 13217599488,
+      "host_ram_used_after_bytes": 13221126144
+    },
+    {
+      "caseId": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "variant": "lite",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 27
+            },
+            "pvUci": [
+              "e2e4",
+              "e7e5",
+              "b1c3",
+              "b8c6",
+              "g1f3",
+              "g8f6"
+            ],
+            "pvSan": [
+              "e4",
+              "e5",
+              "Nc3",
+              "Nc6",
+              "Nf3",
+              "Nf6"
+            ],
+            "nodes": 4001,
+            "nps": 363727
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 10
+            },
+            "pvUci": [
+              "e2e3",
+              "c7c5",
+              "c2c4",
+              "e7e6",
+              "d1c2"
+            ],
+            "pvSan": [
+              "e3",
+              "c5",
+              "c4",
+              "e6",
+              "Qc2"
+            ],
+            "nodes": 4001,
+            "nps": 363727
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 8
+            },
+            "pvUci": [
+              "b1c3",
+              "d7d5",
+              "e2e4",
+              "d5e4",
+              "c3e4"
+            ],
+            "pvSan": [
+              "Nc3",
+              "d5",
+              "e4",
+              "dxe4",
+              "Nxe4"
+            ],
+            "nodes": 4001,
+            "nps": 363727
+          }
+        ],
+        "bestMoveUci": "e2e4",
+        "bestMoveSan": "e4",
+        "timestamp": 1798544076415,
+        "source": "wasm-st"
+      },
+      "latency_ms": 15.184999942779541,
+      "first_pv_ms": 7.370000123977661,
+      "first_search": true,
+      "host_cpu_pct": 24.263038548752835,
+      "host_ram_used_before_bytes": 13269778432,
+      "host_ram_used_after_bytes": 13306380288
+    },
+    {
+      "caseId": 2,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "variant": "lite",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 20
+            },
+            "pvUci": [
+              "e7e5",
+              "b1c3",
+              "b8c6",
+              "g1f3"
+            ],
+            "pvSan": [
+              "e5",
+              "Nc3",
+              "Nc6",
+              "Nf3"
+            ],
+            "nodes": 1206,
+            "nps": 603000
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 24
+            },
+            "pvUci": [
+              "c7c5",
+              "b1c3",
+              "b8c6"
+            ],
+            "pvSan": [
+              "c5",
+              "Nc3",
+              "Nc6"
+            ],
+            "nodes": 1206,
+            "nps": 603000
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 29
+            },
+            "pvUci": [
+              "e7e6",
+              "d2d4",
+              "d7d5"
+            ],
+            "pvSan": [
+              "e6",
+              "d4",
+              "d5"
+            ],
+            "nodes": 1206,
+            "nps": 603000
+          }
+        ],
+        "bestMoveUci": "e7e5",
+        "bestMoveSan": "e5",
+        "timestamp": 1798544076425,
+        "source": "wasm-st"
+      },
+      "latency_ms": 4.570000171661377,
+      "first_pv_ms": 0.9900000095367432,
+      "first_search": false,
+      "host_cpu_pct": 25.266903914590742,
+      "host_ram_used_before_bytes": 13303824384,
+      "host_ram_used_after_bytes": 13306863616
+    },
+    {
+      "caseId": 3,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "variant": "lite",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "normalizedFen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 22
+            },
+            "pvUci": [
+              "b1c3",
+              "b8c6",
+              "g1f3",
+              "g8f6"
+            ],
+            "pvSan": [
+              "Nc3",
+              "Nc6",
+              "Nf3",
+              "Nf6"
+            ],
+            "nodes": 1621,
+            "nps": 810500
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 18
+            },
+            "pvUci": [
+              "g1f3",
+              "b8c6",
+              "d2d4",
+              "e5d4"
+            ],
+            "pvSan": [
+              "Nf3",
+              "Nc6",
+              "d4",
+              "exd4"
+            ],
+            "nodes": 1621,
+            "nps": 810500
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 11
+            },
+            "pvUci": [
+              "f1c4",
+              "g8f6",
+              "b1c3"
+            ],
+            "pvSan": [
+              "Bc4",
+              "Nf6",
+              "Nc3"
+            ],
+            "nodes": 1621,
+            "nps": 810500
+          }
+        ],
+        "bestMoveUci": "b1c3",
+        "bestMoveSan": "Nc3",
+        "timestamp": 1798544076432,
+        "source": "wasm-st"
+      },
+      "latency_ms": 3.7150001525878906,
+      "first_pv_ms": 0.8700001239776611,
+      "first_search": false,
+      "host_cpu_pct": null,
+      "host_ram_used_before_bytes": 13302018048,
+      "host_ram_used_after_bytes": 13295181824
+    },
+    {
+      "caseId": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "variant": "full",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 30
+            },
+            "pvUci": [
+              "e2e4",
+              "c7c5",
+              "g1f3"
+            ],
+            "pvSan": [
+              "e4",
+              "c5",
+              "Nf3"
+            ],
+            "nodes": 4779,
+            "nps": 367615
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 6
+            },
+            "pvUci": [
+              "d2d4",
+              "g8f6",
+              "b1d2",
+              "d7d5",
+              "g1f3",
+              "c8f5"
+            ],
+            "pvSan": [
+              "d4",
+              "Nf6",
+              "Nd2",
+              "d5",
+              "Ngf3",
+              "Bf5"
+            ],
+            "nodes": 4779,
+            "nps": 367615
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 5
+            },
+            "pvUci": [
+              "c2c4",
+              "e7e6",
+              "d2d4",
+              "g8f6",
+              "b1c3",
+              "d7d5"
+            ],
+            "pvSan": [
+              "c4",
+              "e6",
+              "d4",
+              "Nf6",
+              "Nc3",
+              "d5"
+            ],
+            "nodes": 4779,
+            "nps": 367615
+          }
+        ],
+        "bestMoveUci": "e2e4",
+        "bestMoveSan": "e4",
+        "timestamp": 1798544077034,
+        "source": "wasm-st"
+      },
+      "latency_ms": 16.549999952316284,
+      "first_pv_ms": 5.2149999141693115,
+      "first_search": true,
+      "host_cpu_pct": 12.761020881670538,
+      "host_ram_used_before_bytes": 13755666432,
+      "host_ram_used_after_bytes": 13756506112
+    },
+    {
+      "caseId": 2,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "variant": "full",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        "normalizedFen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 25
+            },
+            "pvUci": [
+              "c7c5",
+              "g1f3",
+              "b8c6"
+            ],
+            "pvSan": [
+              "c5",
+              "Nf3",
+              "Nc6"
+            ],
+            "nodes": 1555,
+            "nps": 518333
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 33
+            },
+            "pvUci": [
+              "e7e5",
+              "g1f3",
+              "b8c6"
+            ],
+            "pvSan": [
+              "e5",
+              "Nf3",
+              "Nc6"
+            ],
+            "nodes": 1555,
+            "nps": 518333
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 34
+            },
+            "pvUci": [
+              "e7e6",
+              "d2d4",
+              "d7d5"
+            ],
+            "pvSan": [
+              "e6",
+              "d4",
+              "d5"
+            ],
+            "nodes": 1555,
+            "nps": 518333
+          }
+        ],
+        "bestMoveUci": "c7c5",
+        "bestMoveSan": "c5",
+        "timestamp": 1798544077042,
+        "source": "wasm-st"
+      },
+      "latency_ms": 3.820000171661377,
+      "first_pv_ms": 0.875,
+      "first_search": false,
+      "host_cpu_pct": null,
+      "host_ram_used_before_bytes": 13756575744,
+      "host_ram_used_after_bytes": 13757005824
+    },
+    {
+      "caseId": 3,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "variant": "full",
+      "repeat": 1,
+      "totalRepeats": 1,
+      "evaluation": {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "normalizedFen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+        "depth": 4,
+        "lines": [
+          {
+            "multipv": 1,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 36
+            },
+            "pvUci": [
+              "g1f3",
+              "d7d6"
+            ],
+            "pvSan": [
+              "Nf3",
+              "d6"
+            ],
+            "nodes": 2075,
+            "nps": 518750
+          },
+          {
+            "multipv": 2,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 25
+            },
+            "pvUci": [
+              "b1c3",
+              "g8f6",
+              "g1f3"
+            ],
+            "pvSan": [
+              "Nc3",
+              "Nf6",
+              "Nf3"
+            ],
+            "nodes": 2075,
+            "nps": 518750
+          },
+          {
+            "multipv": 3,
+            "depth": 4,
+            "score": {
+              "type": "cp",
+              "value": 11
+            },
+            "pvUci": [
+              "f1c4",
+              "g8f6",
+              "b1c3"
+            ],
+            "pvSan": [
+              "Bc4",
+              "Nf6",
+              "Nc3"
+            ],
+            "nodes": 2075,
+            "nps": 518750
+          }
+        ],
+        "bestMoveUci": "g1f3",
+        "bestMoveSan": "Nf3",
+        "timestamp": 1798544077049,
+        "source": "wasm-st"
+      },
+      "latency_ms": 3.875,
+      "first_pv_ms": 0.6200001239776611,
+      "first_search": false,
+      "host_cpu_pct": 15.631262525050104,
+      "host_ram_used_before_bytes": 13757071360,
+      "host_ram_used_after_bytes": 13757165568
+    }
+  ],
+  "classification": [
+    {
+      "repeat": 1,
+      "variant": "lite",
+      "comparable": 2,
+      "agreement": 1
+    },
+    {
+      "repeat": 1,
+      "variant": "full",
+      "comparable": 2,
+      "agreement": 2
+    }
+  ]
+}

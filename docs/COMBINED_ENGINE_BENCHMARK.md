@@ -10,6 +10,8 @@ The pre-benchmark suite passed all six workspace typechecks, 38 package tests, 7
 
 The API console contained one unhandled `EngineTerminatedError` future warning when collected at shutdown. It had no timestamp or request ID, so the cause could not be assigned to a particular case. All measured reviews passed provenance and saved-result checks, and no Stockfish processes remained after shutdown.
 
+The [seven-case smoke trace](../tests/benchmarks/phase6c/smoke/review-20261230T173830Z-8ec093.jsonl) and [six-scenario browser trace](../tests/benchmarks/phase6c/smoke/review-20261230T173904Z-7dd35d.jsonl) record the completed checks at `4ae2ed9`. The copies use project-relative working directories. The [profile results](../tests/benchmarks/phase6c/results/) contain the separate performance runs.
+
 ## Workload and controls
 
 The corpus contains all eight Phase 5A and all four Phase 5B games (491 plies), plus Lasker–Capablanca 1914 (83 plies, local Phase 6B fixture) and Fischer–Spassky 1972 game six (81 plies). The latter score came from [the published game record](https://chesseasy.com/world-chess-championship/1972-spassky-vs-fischer/game-6/). Python-chess replayed all 14 distinct games without errors. The analysis script checks the PGN hashes, UCI moves and FENs against each saved review.

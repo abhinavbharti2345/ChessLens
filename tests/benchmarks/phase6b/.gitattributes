@@ -2,3 +2,5 @@
 results/*.json text eol=lf
 results/SHA256SUMS text eol=lf
 results/*.gz binary
+smoke/*.json text eol=lf
+smoke/*.jsonl text eol=lf

@@ -35,6 +35,8 @@ The Lite and Full WASM artifact hashes identify the shipped networks indirectly.
 
 ## Telemetry contract
 
+The [depth-4 smoke result](../tests/benchmarks/phase6b/smoke/native_vs_wasm-20261229T113435Z-7e5f17.json) and [event log](../tests/benchmarks/phase6b/smoke/native_vs_wasm-20261229T113435Z-7e5f17.jsonl) record nine successful searches at `2554a5b`. The archive uses a project-relative working directory. These checks precede the full Phase 6B measurements.
+
 Use the existing v2 JSONL adapter from `tools/benchmark-monitor/adapters/telemetry.mjs` for a browser driven comparison, or `telemetry.py` for a Python-only native diagnostic. Set `CHESSLENS_BENCHMARK_AGENT=Codex` before `run_start`; preserve the adapter's recorded branch, commit, PID, and script attribution. Use benchmark type `native_vs_wasm`, emit case events for each paired position and variant, and include only measured metrics.
 
 The runner records browser startup, parsed positions, accepted native SSE requests, actual UCI searches and PIDs, observed WASM PVs, evaluation completion, classification, and results written. The monitor uses these events for the comparison topology. GPU and Ollama nodes are unused.
