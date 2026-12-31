@@ -9,7 +9,7 @@ updated: 2026-12-28
 # ChessLens Documentation Index
 
 > [!info] Project Status
-> **Phase 6 integration complete** — See [[PHASE6_INTEGRATION]] for the verified baseline and release checks.
+> **Phase 8 integration complete** — See [[DEVELOPMENT_ROADMAP]] for the verified baseline and [[PHASE6_INTEGRATION]] for the engine release checks.
 
 Welcome to the **ChessLens** documentation hub. ChessLens is a free, open-source, privacy-first chess analysis and AI coaching platform powered by **Stockfish** (WASM & optional native) and **Qwen3 8B** via **Ollama**.
 

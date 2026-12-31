@@ -28,8 +28,8 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { cn } from '@/utils/cn';
 
 export function SettingsPage() {
-  const { preset, setPreset, powerMode, setPowerMode, engineVariant, ollamaBaseUrl, aiModel } =
-    useSettingsStore();
+  const { preset, setPreset, powerMode, setPowerMode, engineVariant, reviewBackend,
+    analysisMode, ollamaBaseUrl, aiModel } = useSettingsStore();
   const { capabilities } = useEngineStore();
   const reviewPlan = computeEngineResourcePlan({
     mode: powerMode,
@@ -84,9 +84,8 @@ export function SettingsPage() {
             {activePreset.label} (d={activePreset.depth})
           </Badge>
           <Badge>
-            {capabilities.activeVariant === 'wasm-mt'
-              ? `WASM MT · ${capabilities.recommendedThreads}t`
-              : 'WASM Single-Thread'}
+            {reviewBackend === 'native' ? 'Native Stockfish' : `WASM ${engineVariant === 'full' ? 'Full' : 'Lite'}`}
+            {' · '}{analysisMode === 'adaptive' ? 'Adaptive' : 'Fixed'}
           </Badge>
         </div>
       </div>
@@ -109,7 +108,7 @@ export function SettingsPage() {
               </div>
             </div>
             <Badge>
-              {capabilities.activeVariant === 'wasm-mt'
+              {reviewBackend === 'native' ? 'Local engine' : capabilities.activeVariant === 'wasm-mt'
                 ? `Multi-Threaded (${capabilities.recommendedThreads} threads)`
                 : 'Single-Threaded Fallback'}
             </Badge>
@@ -158,7 +157,9 @@ export function SettingsPage() {
                 CPU Power Mode
               </span>
               <span className="rounded-control border border-borderSubtle bg-canvas px-2 py-0.5 font-mono text-[11px] text-textSecondary">
-                Review: {reviewPlan.workerCount}w × {reviewPlan.threadsPerWorker}t ({reviewPlan.hashMbPerWorker}MB/w)
+                {reviewBackend === 'native'
+                  ? 'Native workers depend on available memory'
+                  : `Review: ${reviewPlan.workerCount}w × ${reviewPlan.threadsPerWorker}t (${reviewPlan.hashMbPerWorker}MB/w)`}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -211,13 +212,13 @@ export function SettingsPage() {
             <div className="rounded-control border border-borderSubtle bg-canvas/60 p-2.5">
               <p className="text-[11px] text-textSecondary">Hash Budget</p>
               <p className="mt-0.5 font-mono text-xs font-semibold text-textPrimary">
-                {capabilities.recommendedHashMB} MB
+                {reviewBackend === 'native' ? '32 MiB / worker' : `${reviewPlan.hashMbPerWorker} MiB / worker`}
               </p>
             </div>
             <div className="rounded-control border border-borderSubtle bg-canvas/60 p-2.5">
               <p className="text-[11px] text-textSecondary">Engine Build</p>
               <p className="mt-0.5 font-mono text-xs font-semibold text-textPrimary">
-                SF 19 {engineVariant === 'full' ? 'Full' : 'Lite'} WASM
+                {reviewBackend === 'native' ? 'Native Stockfish' : `SF 19 ${engineVariant === 'full' ? 'Full' : 'Lite'} WASM`}
               </p>
             </div>
           </div>

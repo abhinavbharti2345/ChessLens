@@ -14,6 +14,8 @@ Set `CHESSLENS_MONITOR_PORT` before launching to choose another localhost port. 
 
 ## Run selection and execution states
 
+The repository includes a curated set of completed historical runs. The consolidated Phase 4–8 records use project-relative working directories. Their event IDs, timestamps, metrics and branch attribution come from the original logs. New local runtime traces are ignored by Git. The Phase 6C and 6D performance traces are archived with their results under `tests/benchmarks/`.
+
 Auto selection prioritizes active sessions; when more than one is active, the run selector lists each active run first. With no active session, Auto selects the newest retained session. Choosing a run manually keeps that selection while snapshots update. The connection pill reports monitor connectivity separately from the run status.
 
 Structured events can terminate a run as `completed`, `cancelled`, `failed`, or `interrupted`. A live run with a registered process that has exited is marked interrupted. When process telemetry is unavailable, a run with no event for five minutes is marked interrupted. Terminal elapsed time is frozen, failed/cancelled/interrupted ETA is N/A, and count fields explicitly reported as zero stay zero.
