@@ -82,6 +82,15 @@ def test_dedicated_bot_strength_history_and_isolation(monkeypatch, caplog):
             assert "setoption name UCI_LimitStrength value true" in caplog.text
             assert "setoption name UCI_LimitStrength value false" in caplog.text
             assert "go depth 8 movetime 200" in caplog.text
+            for fen, sign in (("4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1", 1),
+                              ("4k3/3q4/8/8/8/8/8/4K3 b - - 0 1", -1)):
+                request = BotSearchRequest(**(BASE | {"fen": fen, "initial_fen": fen, "depth": 5,
+                                                     "multipv": 3, "skill_level": 20}))
+                frames = [s async for s in pool.stream(lease, 0, request)]
+                final = json.loads(frames[-1].splitlines()[1][6:])
+                assert chess.Board(fen).parse_uci(final["bestMoveUci"])
+                assert all(line["score"]["value"] * sign > 0 for line in final["lines"])
+                assert all((line["wdl"]["win"] - line["wdl"]["loss"]) * sign > 0 for line in final["lines"])
         finally:
             await pool.release(lease, "bot")
         assert worker._engine is None

@@ -35,7 +35,7 @@ $env:CHESSLENS_BENCHMARK_AGENT = 'Codex'
 node tests/benchmarks/smoke-unified-review.mjs 'C:/Program Files/Google/Chrome/Application/chrome.exe' http://127.0.0.1:5196
 ```
 
-The runner uses separate Chrome profiles for the native and WASM scenarios, the short Phase 5 promotion/checkmate PGN and the normal Game Review controls. It records the four combinations, restore, cancellation and a forced transport failure after native results arrive. Its v2 JSONL uses observed native SSE search acknowledgements, native PIDs and actual WASM worker messages. This is a correctness smoke. For performance comparisons, see [Phase 6B](NATIVE_STOCKFISH_PHASE6B.md). Play Bot remains on its existing WASM path pending clock and strength calibration.
+The runner uses separate Chrome profiles for the native and WASM scenarios, the short Phase 5 promotion/checkmate PGN and the normal Game Review controls. It records the four combinations, restore, cancellation and a forced transport failure after native results arrive. Its v2 JSONL uses observed native SSE search acknowledgements, native PIDs and actual WASM worker messages. This is a correctness smoke. For performance comparisons, see [Phase 6B](NATIVE_STOCKFISH_PHASE6B.md). Phase 6D adds a separate [opt-in native Play Bot session](NATIVE_PLAY_BOT.md).
 
 ## Integration verification
 

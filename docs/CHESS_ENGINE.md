@@ -173,17 +173,17 @@ export interface EvalResult {
 
 ## 5. Humanized Bot Engine V2 (Play vs Stockfish)
 
-The **Play vs Stockfish** feature (`apps/web/src/features/play-bot/`) uses Stockfish 19 Lite exclusively for move generation and evaluation, layered with deterministic humanization:
+The **Play vs Stockfish** feature (`apps/web/src/features/play-bot/`) defaults to Stockfish 19 WASM Lite. An opt-in [native desktop session](NATIVE_PLAY_BOT.md) shares the same V2 move selection and timing rules:
 
 1. **Strength Calibration (No Double-Weakening):**
    - `1320–3189` Elo: Uses Stockfish native `UCI_LimitStrength = true` with `UCI_Elo` and `Skill Level = 20`. `MultiPV = 3` is used for complexity detection, and personality tie-breaking (`<= 12 cp`) runs only when Stockfish itself picked `PV1`—handicapped moves (`bestmove !== PV1`) are always preserved verbatim.
    - `< 1320` Elo: Uses empirically calibrated `depth = 1` + weighted MultiPV sampling (`5–10` candidates, calibrated `maxDropCp`) so `400 < 800 < 1200 < 1320 < 1600` scales monotonically.
-   - `3190+` Elo: Full Stockfish 19 Lite strength (`Skill Level = 20`, `depth = 18`).
+   - `3190+` Elo: Unrestricted strength for the selected build (`Skill Level = 20`, `depth = 18`).
 2. **Position Complexity Detection (`complexity.ts`):**
    - Classifies every position into `forced`, `obvious_recapture`, `familiar_opening`, `quiet`, `tactical`, or `critical` using MultiPV eval gaps (`PV1 - PV2`), mate threats, checks/captures, king safety heuristics, legal-move count, and game phase (`opening`, `middlegame`, `endgame`).
 3. **Dynamic Clock Budgeting (`clockBudget.ts`):**
    - Estimates remaining moves, reserves an execution/render buffer (`140–220 ms`), and scales per-move budget by position complexity and time-control category (`bullet`, `blitz`, `rapid`, `untimed`).
-   - Passes `movetimeMs` into `StockfishWasmAdapter` (`go depth <d> movetime <ms>`) so searches are strictly bounded by available clock budget.
+   - Both adapters receive `go depth <d> movetime <ms>` limits. The match clock checks actual elapsed time before a move can commit.
 4. **Personalities & Thinking Speeds (`candidateSelection.ts`, `constants.ts`):**
    - **Personalities:** `balanced`, `aggressive`, `defensive`, `tactical`, and `positional` (affecting opening preferences, narrow-tolerance tie-breaking, and thinking rhythm).
    - **Thinking Speeds:** `human` (default), `fast` (`~0.42x`), and `instant` (`0 ms` artificial delay), all abortable on quit, resign, takeback, or restart.

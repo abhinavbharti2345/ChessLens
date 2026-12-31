@@ -5,7 +5,7 @@ import { createTelemetry } from '../../../tools/benchmark-monitor/adapters/telem
 const [chrome, origin] = process.argv.slice(2);
 assert(chrome && /^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
 const log = createTelemetry({ benchmark: 'Play Bot Chrome lifecycle', benchmarkType: 'bot_calibration',
-  agent: 'Codex', phase: 'Phase 6D', total: 6 });
+  agent: 'Codex', phase: 'Phase 6D', total: 8 });
 let active;
 const start = (caseId, variant) => {
   active = { caseId, variant };
@@ -170,6 +170,28 @@ try {
       await window.wait(() => window.bot().status === 'setup' && window.released === 5, 'navigation release');
     });
     done();
+    for (const [index, backend] of ['native', 'wasm'].entries()) {
+      start(7 + index, backend + '-flag');
+      await page.navigate(origin + '/play');
+      await page.evaluate(setup);
+      const flag = await page.evaluate(async backend => {
+        const { useEngineStore } = await import('/src/features/evaluation/store/useEngineStore.ts');
+        const state = window.bot();
+        state.setBackend(backend);
+        state.startMatch('b', 3200, 'bullet_1_0', { thinkingSpeed: 'instant' });
+        const live = useEngineStore.getState();
+        await live.analyzeFen(window.board().getCurrentFen());
+        if (useEngineStore.getState().status !== 'idle') throw new Error('Live analysis competed with Play Bot');
+        state.tickClock(59999);
+        await window.wait(() => window.bot().status === 'finished', 'flag');
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const { whiteTimeMs, result, resultReason, isBotThinking } = window.bot();
+        return { whiteTimeMs, result, resultReason, isBotThinking, plies: window.board().mainlineMoves.length };
+      }, [backend]);
+      assert.deepEqual(flag, { whiteTimeMs: 0, result: '0-1', resultReason: 'White ran out of time',
+        isBotThinking: false, plies: 0 });
+      done({ completed_plies: 0, remaining_ms: 0 });
+    }
   });
   log.runDone();
 } catch (error) {

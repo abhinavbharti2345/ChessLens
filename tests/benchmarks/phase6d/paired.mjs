@@ -22,14 +22,20 @@ for (const speed of ['human', 'fast']) {
   }
 }
 const previous = existsSync(output) ? readFileSync(output, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
-const completed = new Set(previous.map(r => r.caseId));
+const completed = new Set(previous.filter(r => r.moves.length > 0 && (r.capped || r.result)).map(r => r.caseId));
 const log = createTelemetry({ benchmark: 'Chrome Play Bot paired games', benchmarkType: 'bot_calibration',
-  phase: 'Phase 6D', total: pairs.length * 2 - completed.size, agent: 'Codex' });
+  phase: 'Phase 6D', total: pairs.length * 2 - completed.size, agent: 'Codex',
+  runId: 'phase6d-' + Date.now() });
 const free = () => Math.round(freemem() / 1048576);
 let current;
 const emit = (name, data) => log.emit(name, { ...current, ...data });
 
 async function prepare() {
+  const deadline = performance.now() + 15000;
+  while (!document.querySelector('#bot-speed-select')) {
+    if (performance.now() > deadline) throw new Error('Play Bot setup did not mount');
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
   const { usePlayBotStore } = await import('/src/features/play-bot/store/usePlayBotStore.ts');
   const { useBoardStore } = await import('/src/features/chessboard/store/useBoardStore.ts');
   const { createEngineAdapter } = await import('/src/features/evaluation/services/engineAdapterFactory.ts');
@@ -96,6 +102,7 @@ async function play(pair, backend) {
       }
     }
     const final = bot.getState();
+    if (final.status === 'setup' || !moves().length) throw new Error('The match was interrupted before completion.');
     if (final.error || final.fallbackReason || final.activeBackend !== backend) {
       throw new Error(final.error || final.fallbackReason || 'Unexpected engine');
     }
@@ -114,7 +121,7 @@ function telemetry(event) {
     const opponent = type === 'opponent';
     const viaApi = native && !opponent;
     const config = { engine: opponent ? 'WASM ST reference' : current.variant,
-      source: viaApi ? 'native' : 'wasm-st', threads: 1, workers: 1,
+      source: viaApi ? 'native' : opponent ? 'wasm-st' : 'wasm-mt', threads: 1, workers: 1,
       depth: options.depth, multipv: options.multipv, hash_mb: 32 };
     emit('component_start', { component: viaApi ? 'fastapi' : 'stockfish', status, fen, config,
       from: 'orchestrator', to: viaApi ? 'fastapi' : 'stockfish', message: config.engine + ' · ' + type,
@@ -156,6 +163,7 @@ try {
         log.caseStart({ ...current, config: { engine: current.variant, source: backend, elo: pair.elo },
           metrics: { completed_plies: 0 } });
         const game = await page.evaluate(play, [pair, backend], 300000);
+        assert(game.moves.length && (game.result || game.capped));
         const row = { caseId, pair: i + 1, ...pair, browser, backend, before, after: free(), ...game };
         appendFileSync(output, JSON.stringify(row) + '\n');
         log.caseDone({ ...current, metrics: { completed_plies: game.moves.length, latency_ms: game.duration },
