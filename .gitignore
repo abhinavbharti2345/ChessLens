@@ -37,3 +37,16 @@ test-results/
 
 # Graphify generated knowledge graph
 graphify-out/
+
+# Local worktrees, generated launchers and machine-specific benchmark inputs
+/.worktrees/
+/tools/benchmark-monitor/ChessLens-Benchmark-Monitor.exe
+/tools/benchmark-monitor/runs/*.jsonl
+!/tools/benchmark-monitor/runs/epr_calibration-20261231T065821Z-982cb1.jsonl
+!/tools/benchmark-monitor/runs/epr_calibration-20261231T065822Z-3a5e27.jsonl
+*.local.json
+/tests/benchmarks/epr/dev_pool_candidates.jsonl
+/tests/benchmarks/epr/dev_raw.pgn
+/tests/benchmarks/epr/expanded_candidates.jsonl
+/tests/benchmarks/epr/position_cache_*.jsonl
+/tests/benchmarks/epr/expanded_games_features.jsonl
