@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { Square } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import { scoreToSideWinProbability } from '@chesslens/analysis-core';
+import { normalizeFen } from '@chesslens/chess-core';
 import {
   computeEngineResourcePlan,
   engineResourceCoordinator,
@@ -133,6 +134,42 @@ export const useEngineStore = create<EngineState>((set, get) => ({
     }
     const controller = new AbortController();
     currentAbortController = controller;
+
+    // Resolve checkmate and stalemate immediately without spinning Stockfish.
+    try {
+      const board = new Chess(fen);
+      if (board.isCheckmate() || board.isStalemate()) {
+        const sideToMove: Side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+        const terminalScore = board.isCheckmate()
+          ? { type: 'mate' as const, value: sideToMove === 'w' ? -1 : 1, isCheckmate: true }
+          : { type: 'cp' as const, value: 0 };
+        const terminalLine: PrincipalVariation = {
+          multipv: 1,
+          depth: 0,
+          score: terminalScore,
+          pvUci: [],
+          pvSan: [],
+          nodes: 0,
+          nps: 0,
+        };
+        const terminalEval: EvalResult = {
+          fen,
+          normalizedFen: normalizeFen(fen),
+          depth: 0,
+          lines: [terminalLine],
+          bestMoveUci: '',
+          bestMoveSan: '',
+          timestamp: Date.now(),
+          source: 'wasm-st',
+        };
+        set({ activeFen: fen, error: null, status: 'idle', currentEval: terminalEval, liveLines: [terminalLine] });
+        if (showArrows) useBoardStore.getState().setArrows([]);
+        currentAbortController = null;
+        return;
+      }
+    } catch {
+      // Fall through to standard analysis error handling for invalid FENs.
+    }
 
     const { depth, multipv, hashMb, engineVariant, powerMode } = useSettingsStore.getState();
     const caps = get().capabilities;

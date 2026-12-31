@@ -26,6 +26,9 @@ const PracticePage = lazy(() =>
 const OpeningExplorerPage = lazy(() =>
   import('@/pages/OpeningExplorer').then((m) => ({ default: m.OpeningExplorerPage }))
 );
+const GuidePage = lazy(() =>
+  import('@/pages/Guide').then((m) => ({ default: m.GuidePage }))
+);
 const SettingsPage = lazy(() =>
   import('@/pages/Settings').then((m) => ({ default: m.SettingsPage }))
 );
@@ -50,6 +53,7 @@ export function AppRouter() {
             <Route path="/coach" element={<Navigate to="/analysis" replace />} />
             <Route path="/trainer" element={<PracticePage />} />
             <Route path="/openings" element={<OpeningExplorerPage />} />
+            <Route path="/guide" element={<GuidePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -185,15 +185,18 @@ export function GameReviewPage() {
       return;
     }
 
-    if (isHintActive && hintLevel === 4 && currentEval?.fen === currentFen && currentEval.bestMoveUci.length >= 4) {
-      setArrows([
-        {
-          from: currentEval.bestMoveUci.slice(0, 2) as Square,
-          to: currentEval.bestMoveUci.slice(2, 4) as Square,
-          color: 'rgba(52, 211, 153, 0.92)',
-        },
-      ]);
-      return;
+    if (isHintActive && hintLevel === 4) {
+      const latestEval = useEngineStore.getState().currentEval;
+      if (latestEval?.fen === currentFen && latestEval.bestMoveUci.length >= 4) {
+        setArrows([
+          {
+            from: latestEval.bestMoveUci.slice(0, 2) as Square,
+            to: latestEval.bestMoveUci.slice(2, 4) as Square,
+            color: 'rgba(52, 211, 153, 0.92)',
+          },
+        ]);
+        return;
+      }
     }
 
     void analyzeFen(currentFen, { showArrows: true, backend: playbackBackend, history: playbackHistory });
@@ -209,7 +212,6 @@ export function GameReviewPage() {
     isHintHidingAnswers,
     isHintActive,
     hintLevel,
-    currentEval,
     analyzeFen,
     setArrows,
   ]);
@@ -299,34 +301,74 @@ export function GameReviewPage() {
   if (isAnalyzing) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <Card className="w-full max-w-2xl space-y-6 bg-[#21201d] p-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <SearchCode className="h-6 w-6 text-accentPrimary" />
-              <h1 className="text-xl font-bold text-white">{stage}</h1>
+        <Card className="w-full max-w-2xl space-y-5 bg-[#21201d] p-6 sm:p-8">
+          {/* Header & Matchup */}
+          <div className="space-y-2 border-b border-borderSubtle pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <SearchCode className="h-5 w-5 shrink-0 text-accentPrimary" />
+                <h1 className="text-lg font-bold text-white sm:text-xl">{stage ?? 'Analyzing positions'}</h1>
+              </div>
+              <span className="font-mono text-base font-bold text-accentPrimary tabular-nums">
+                {progress}%
+              </span>
             </div>
-            <span className="font-mono text-base font-bold text-accentPrimary">{progress}%</span>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-textPrimary">
+              <span className="font-semibold">
+                {game.whiteName}
+                {game.whiteElo !== undefined ? ` (${game.whiteElo})` : ''}
+              </span>
+              <span className="text-xs text-textSecondary">vs</span>
+              <span className="font-semibold">
+                {game.blackName}
+                {game.blackElo !== undefined ? ` (${game.blackElo})` : ''}
+              </span>
+            </div>
           </div>
 
-          <div className="text-base text-textSecondary">
-            {game.whiteName} vs {game.blackName} · {reviewLabel}
+          {/* Engine Details */}
+          <div className="flex flex-wrap items-center gap-2 rounded-control border border-borderSubtle bg-[#262522] px-3.5 py-2.5 text-xs text-textSecondary">
+            <span className="font-mono text-textPrimary">{reviewLabel}</span>
+            {positions && provenance?.mode === 'adaptive' && (
+              <span className="rounded bg-accentPrimary/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-accentSecondary">
+                Pass {positions.pass}
+              </span>
+            )}
           </div>
-          {positions && (
-            <p className="text-sm text-textSecondary tabular-nums">
-              {provenance?.mode === 'adaptive' && `Pass ${positions.pass} · `}
-              {positions.completed} of {positions.total} positions evaluated
-            </p>
-          )}
-          {notice && <p role="status" className="text-sm text-textSecondary">{notice}</p>}
 
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#161512]">
+          {/* Progress */}
+          <div className="space-y-2.5">
             <div
-              className="h-full bg-accentPrimary transition-all duration-200"
-              style={{ width: `${progress}%` }}
-            />
+              role="progressbar"
+              aria-label="Game review progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              className="h-2.5 w-full overflow-hidden rounded-full bg-[#161512]"
+            >
+              <div
+                className="h-full bg-accentPrimary transition-all duration-200"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-textSecondary tabular-nums">
+              <span>
+                {positions
+                  ? `${positions.completed} of ${positions.total} positions evaluated`
+                  : stage === 'Classifying moves'
+                    ? 'Classifying played moves…'
+                    : stage === 'Releasing engines'
+                      ? 'Cleaning up engine workers…'
+                      : stage === 'Saving review'
+                        ? 'Saving review and puzzles locally…'
+                        : 'Preparing analysis…'}
+              </span>
+              {notice && <span role="status" className="text-textSecondary">{notice}</span>}
+            </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end border-t border-borderSubtle pt-4">
             <Button
               size="sm"
               variant="secondary"

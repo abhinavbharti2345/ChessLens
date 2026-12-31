@@ -17,6 +17,7 @@ const NAV_ITEMS: Array<{ to: string; label: string; kind: SidebarIconKind }> = [
   { to: '/library', label: 'Games', kind: 'games' },
   { to: '/trainer', label: 'Puzzles', kind: 'puzzles' },
   { to: '/openings', label: 'Explore', kind: 'explore' },
+  { to: '/guide', label: 'Guide', kind: 'guide' },
   { to: '/settings', label: 'Settings', kind: 'settings' },
 ];
 

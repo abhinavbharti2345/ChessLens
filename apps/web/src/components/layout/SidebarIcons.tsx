@@ -7,6 +7,7 @@ export type SidebarIconKind =
   | 'games'
   | 'puzzles'
   | 'explore'
+  | 'guide'
   | 'settings';
 
 export function SidebarIcon({ kind }: { kind: SidebarIconKind }) {
@@ -189,6 +190,35 @@ export function SidebarIcon({ kind }: { kind: SidebarIconKind }) {
           <circle cx="12" cy="14.5" r="2.2" fill="#111827" />
           <circle cx="20" cy="14.5" r="2.2" fill="#111827" />
           <rect x="11" y="19" width="10" height="2.2" rx="1.1" fill="#111827" />
+        </svg>
+      );
+
+    case 'guide':
+      return (
+        <svg viewBox="0 0 32 32" className="h-7 w-7 shrink-0 drop-shadow">
+          <defs>
+            <linearGradient id="cl-guide" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#94a3b8" />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M6 7.5a3 3 0 0 1 3-3h6.5a2.5 2.5 0 0 1 2.5 2.5v18.5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2z"
+            fill="url(#cl-guide)"
+            stroke="#cbd5e1"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M26 7.5a3 3 0 0 0-3-3h-6.5a2.5 2.5 0 0 0-2.5 2.5v18.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"
+            fill="#27323f"
+            stroke="#94a3b8"
+            strokeWidth="1.2"
+          />
+          <line x1="16" y1="7" x2="16" y2="25" stroke="#e2e8f0" strokeWidth="1.2" strokeOpacity="0.6" />
+          <line x1="9" y1="11" x2="13.5" y2="11" stroke="#e2e8f0" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="9" y1="15" x2="13.5" y2="15" stroke="#e2e8f0" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.7" />
+          <line x1="18.5" y1="11" x2="23" y2="11" stroke="#96bc4b" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="18.5" y1="15" x2="22" y2="15" stroke="#cbd5e1" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.7" />
         </svg>
       );
 

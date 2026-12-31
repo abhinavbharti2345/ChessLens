@@ -15,6 +15,23 @@ export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean })
     : source ? `Stockfish WASM ${engineVariant === 'lite' ? 'Lite' : 'Full'}` : 'Stockfish';
 
   const displayDepth = liveLines[0]?.depth ?? currentEval?.depth ?? 0;
+  const topScore = liveLines[0]?.score ?? currentEval?.lines[0]?.score;
+  const isCheckmate = Boolean(topScore?.type === 'mate' && topScore.isCheckmate);
+  const isTerminalStalemate =
+    !isCheckmate &&
+    status !== 'analyzing' &&
+    status !== 'initializing' &&
+    liveLines.length === 1 &&
+    liveLines[0]?.depth === 0 &&
+    liveLines[0]?.pvUci.length === 0 &&
+    topScore?.type === 'cp' &&
+    topScore.value === 0;
+  const isTerminal = isCheckmate || isTerminalStalemate;
+  const terminalLabel = isCheckmate
+    ? topScore!.value > 0
+      ? 'Checkmate — White wins (1-0)'
+      : 'Checkmate — Black wins (0-1)'
+    : 'Stalemate — Draw (½-½)';
 
   return (
     <div className="space-y-2 rounded-control border border-borderSubtle bg-[#21201d] p-2.5">
@@ -23,12 +40,14 @@ export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean })
           <Cpu className="h-3.5 w-3.5 text-accentPrimary" />
           <span className="font-semibold text-white">Analysis</span>
           <span className="text-[11px] text-textSecondary font-mono">
-            depth={status === 'analyzing' ? `${displayDepth}/${targetDepth}` : displayDepth || targetDepth} | {engineLabel}
+            {isTerminal
+              ? `terminal | ${engineLabel}`
+              : `depth=${status === 'analyzing' ? `${displayDepth}/${targetDepth}` : displayDepth || targetDepth} | ${engineLabel}`}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {source === 'wasm-st' && <span className="text-[10px] font-mono text-textSecondary">1T</span>}
+          {source === 'wasm-st' && !isTerminal && <span className="text-[10px] font-mono text-textSecondary">1T</span>}
           <Button
             size="sm"
             variant="ghost"
@@ -47,6 +66,13 @@ export function EngineLinesPanel({ hideLines = false }: { hideLines?: boolean })
         <p className="text-xs italic text-textSecondary">
           Engine lines hidden during Hint Mode (advance to Reveal to view).
         </p>
+      ) : isTerminal ? (
+        <div className="flex items-center gap-2 rounded-[3px] border border-borderSubtle/60 bg-[#262522] px-2 py-1.5 text-xs">
+          <span className="shrink-0 rounded-[3px] bg-[#403d39] px-1.5 py-0.5 font-mono text-[11px] font-bold text-white tabular-nums">
+            {isCheckmate ? (topScore!.value > 0 ? '1-0' : '0-1') : '½-½'}
+          </span>
+          <span className="text-textPrimary">{terminalLabel}</span>
+        </div>
       ) : liveLines.length === 0 ? (
         <p className="text-xs text-textSecondary">
           {status === 'initializing'

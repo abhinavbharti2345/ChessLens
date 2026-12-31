@@ -31,9 +31,34 @@ interface SettingsState {
   setSkillLevel: (level: SkillLevel) => void;
 }
 
+const POWER_MODE_KEY = 'chesslens.powerMode.v1';
+const VALID_POWER_MODES = new Set<EnginePowerMode>(['eco', 'balanced', 'performance', 'maximum']);
+
+function readPersistedPowerMode(): EnginePowerMode {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(POWER_MODE_KEY) : null;
+    if (raw && VALID_POWER_MODES.has(raw as EnginePowerMode)) {
+      return raw as EnginePowerMode;
+    }
+  } catch {
+    // Ignore storage access errors (private browsing / restricted environments)
+  }
+  return 'balanced';
+}
+
+function writePersistedPowerMode(mode: EnginePowerMode): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(POWER_MODE_KEY, mode);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export const useSettingsStore = create<SettingsState>((set) => ({
   preset: 'standard',
-  powerMode: 'balanced',
+  powerMode: readPersistedPowerMode(),
   engineVariant: 'lite',
   analysisMode: 'fixed',
   reviewBackend: 'wasm',
@@ -52,7 +77,10 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       multipv: ENGINE_PRESETS[preset].multipv,
       hashMb: ENGINE_PRESETS[preset].hashMb,
     }),
-  setPowerMode: (powerMode) => set({ powerMode }),
+  setPowerMode: (powerMode) => {
+    writePersistedPowerMode(powerMode);
+    set({ powerMode });
+  },
   setEngineVariant: (engineVariant) => set({ engineVariant }),
   setAnalysisMode: (analysisMode) => set({ analysisMode }),
   setReviewBackend: (reviewBackend) => set({ reviewBackend }),

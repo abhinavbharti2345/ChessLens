@@ -1,4 +1,6 @@
-import { Clock, Cpu, Info, Play, Sparkles, Zap } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Clock, Cpu, Info, Play, Sparkles, X, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ADAPTIVE_ANALYSIS_DEFAULTS, ENGINE_PRESETS } from '@chesslens/shared-config';
 import type { AnalysisMode, EngineVariant, PerformancePreset } from '@chesslens/shared-types';
 import type { EngineBackend, EnginePowerMode } from '@chesslens/engine-core';
@@ -53,7 +55,57 @@ export function ReviewSetupCard({
   onStartReview,
   onCancel,
 }: ReviewSetupCardProps) {
-  const effectiveDepth = ENGINE_PRESETS[preset === 'custom' ? 'standard' : preset].depth;
+  const presetConfig = ENGINE_PRESETS[preset === 'custom' ? 'standard' : preset];
+  const effectiveDepth = presetConfig.depth;
+  const reviewMultipv = Math.min(presetConfig.multipv, 2);
+  const pass1Depth = ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH;
+  const pass1Multipv = ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_MULTIPV;
+  const minTwoPassDepth = ADAPTIVE_ANALYSIS_DEFAULTS.MIN_TARGET_DEPTH_FOR_TWO_PASS;
+  const isTwoPassActive = effectiveDepth >= minTwoPassDepth;
+
+  const [openStrategyInfo, setOpenStrategyInfo] = useState<'fixed' | 'adaptive' | null>(null);
+  const strategyContainerRef = useRef<HTMLDivElement | null>(null);
+  const fixedInfoBtnRef = useRef<HTMLButtonElement | null>(null);
+  const adaptiveInfoBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!openStrategyInfo) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        strategyContainerRef.current &&
+        event.target instanceof Node &&
+        !strategyContainerRef.current.contains(event.target)
+      ) {
+        setOpenStrategyInfo(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        const trigger =
+          openStrategyInfo === 'fixed' ? fixedInfoBtnRef.current : adaptiveInfoBtnRef.current;
+        setOpenStrategyInfo(null);
+        trigger?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openStrategyInfo]);
+
+  const closeStrategyInfo = () => {
+    const trigger =
+      openStrategyInfo === 'fixed' ? fixedInfoBtnRef.current : adaptiveInfoBtnRef.current;
+    setOpenStrategyInfo(null);
+    trigger?.focus();
+  };
+
   const estimate = estimateReviewTime({
     plyCount,
     preset,
@@ -198,39 +250,212 @@ export function ReviewSetupCard({
               </span>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => onChangeAnalysisMode('fixed')}
+          <div
+            ref={strategyContainerRef}
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+          >
+            {/* Fixed Depth Option */}
+            <div
               className={cn(
-                'rounded-control border px-3.5 py-2.5 text-left transition-colors',
+                'relative flex items-start justify-between gap-2 rounded-control border px-3.5 py-2.5 transition-colors',
                 analysisMode === 'fixed'
                   ? 'border-accentPrimary bg-accentPrimary/15 text-white'
                   : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
               )}
             >
-              <div className="text-sm font-semibold">Fixed Depth (Default)</div>
-              <div className="text-[11px] text-textSecondary">Every position at d={effectiveDepth}</div>
-            </button>
+              <button
+                type="button"
+                aria-pressed={analysisMode === 'fixed'}
+                onClick={() => onChangeAnalysisMode('fixed')}
+                className="flex-1 rounded-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary"
+              >
+                <div className="text-sm font-semibold">Fixed Depth (Default)</div>
+                <div className="text-[11px] text-textSecondary">
+                  Every position at d={effectiveDepth}
+                </div>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onChangeAnalysisMode('adaptive')}
+              <button
+                ref={fixedInfoBtnRef}
+                type="button"
+                aria-label="Info about Fixed Depth strategy"
+                aria-expanded={openStrategyInfo === 'fixed'}
+                aria-controls="strategy-info-fixed"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setOpenStrategyInfo((current) => (current === 'fixed' ? null : 'fixed'));
+                }}
+                className={cn(
+                  'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary',
+                  openStrategyInfo === 'fixed'
+                    ? 'bg-white/15 text-white'
+                    : 'text-textSecondary hover:bg-white/10 hover:text-white'
+                )}
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {openStrategyInfo === 'fixed' && (
+                <div
+                  id="strategy-info-fixed"
+                  role="dialog"
+                  aria-label="Fixed Depth review strategy details"
+                  className="absolute left-0 top-full z-40 mt-2 w-full rounded-control border border-borderSubtle bg-[#181715] p-3.5 text-xs leading-relaxed text-textPrimary shadow-xl sm:w-80"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white">Fixed Depth (Default)</span>
+                    <button
+                      type="button"
+                      aria-label="Close Fixed Depth info"
+                      onClick={closeStrategyInfo}
+                      className="rounded p-0.5 text-textSecondary hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <dl className="space-y-2 text-[11px] text-textSecondary">
+                    <div>
+                      <dt className="font-semibold text-white">How it works</dt>
+                      <dd>
+                        Evaluates every required non-book, non-forced position once at the selected
+                        target depth.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">Trade-offs</dt>
+                      <dd>
+                        Consistent depth across the entire game makes evaluations predictable to
+                        compare. Quiet positions use the same depth as tactical ones, so higher
+                        presets take longer.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">When to use</dt>
+                      <dd>Best default for repeatable reviews and comparing different games.</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">Configured depth</dt>
+                      <dd className="font-mono text-textPrimary">
+                        1 pass · d={effectiveDepth} · MultiPV {reviewMultipv}
+                      </dd>
+                    </div>
+                  </dl>
+                  <Link
+                    to="/guide#strategy-fixed"
+                    onClick={() => setOpenStrategyInfo(null)}
+                    className="mt-3 inline-flex items-center text-[11px] font-medium text-accentSecondary hover:text-white hover:underline focus:outline-none focus-visible:underline"
+                  >
+                    Read more in Guide →
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Adaptive Two-Pass Option */}
+            <div
               className={cn(
-                'rounded-control border px-3.5 py-2.5 text-left transition-colors',
+                'relative flex items-start justify-between gap-2 rounded-control border px-3.5 py-2.5 transition-colors',
                 analysisMode === 'adaptive'
                   ? 'border-accentPrimary bg-accentPrimary/15 text-white'
                   : 'border-borderSubtle bg-[#262522] text-textSecondary hover:text-white'
               )}
             >
-              <div className="flex items-center gap-1.5 text-sm font-semibold">
-                <span>Adaptive Two-Pass</span>
-                <Sparkles className="h-3.5 w-3.5 text-accentPrimary" />
-              </div>
-              <div className="text-[11px] text-textSecondary">
-                Pass 1 d={ADAPTIVE_ANALYSIS_DEFAULTS.PASS1_DEPTH} • Pass 2 verify d={effectiveDepth}
-              </div>
-            </button>
+              <button
+                type="button"
+                aria-pressed={analysisMode === 'adaptive'}
+                onClick={() => onChangeAnalysisMode('adaptive')}
+                className="flex-1 rounded-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary"
+              >
+                <div className="flex items-center gap-1.5 text-sm font-semibold">
+                  <span>Adaptive Two-Pass</span>
+                  <Sparkles className="h-3.5 w-3.5 text-accentPrimary" />
+                </div>
+                <div className="text-[11px] text-textSecondary">
+                  Pass 1 d={pass1Depth} • Pass 2 verify d={effectiveDepth}
+                </div>
+              </button>
+
+              <button
+                ref={adaptiveInfoBtnRef}
+                type="button"
+                aria-label="Info about Adaptive Two-Pass strategy"
+                aria-expanded={openStrategyInfo === 'adaptive'}
+                aria-controls="strategy-info-adaptive"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setOpenStrategyInfo((current) => (current === 'adaptive' ? null : 'adaptive'));
+                }}
+                className={cn(
+                  'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary',
+                  openStrategyInfo === 'adaptive'
+                    ? 'bg-white/15 text-white'
+                    : 'text-textSecondary hover:bg-white/10 hover:text-white'
+                )}
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {openStrategyInfo === 'adaptive' && (
+                <div
+                  id="strategy-info-adaptive"
+                  role="dialog"
+                  aria-label="Adaptive Two-Pass review strategy details"
+                  className="absolute left-0 top-full z-40 mt-2 w-full rounded-control border border-borderSubtle bg-[#181715] p-3.5 text-xs leading-relaxed text-textPrimary shadow-xl sm:left-auto sm:right-0 sm:w-[22rem]"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white">Adaptive Two-Pass</span>
+                    <button
+                      type="button"
+                      aria-label="Close Adaptive Two-Pass info"
+                      onClick={closeStrategyInfo}
+                      className="rounded p-0.5 text-textSecondary hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accentPrimary"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <dl className="space-y-2 text-[11px] text-textSecondary">
+                    <div>
+                      <dt className="font-semibold text-white">How it works</dt>
+                      <dd>
+                        Pass 1 scans required positions first, then Pass 2 re-evaluates flagged
+                        critical positions (blunders, sacrifices, missed mates, tactical instability,
+                        and close thresholds) at your target depth.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">Trade-offs</dt>
+                      <dd>
+                        Can reduce search work on quiet games, while sharp games trigger more Pass 2
+                        verification. Runtime varies with game complexity, and unflagged quiet moves
+                        stay at Pass 1 depth.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">When to use</dt>
+                      <dd>
+                        Opt in on longer Standard, Deep, or Maximum reviews to focus deeper search
+                        effort on critical moments.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-white">Configured depths</dt>
+                      <dd className="font-mono text-textPrimary">
+                        {isTwoPassActive
+                          ? `Pass 1 d=${pass1Depth} (MultiPV ${pass1Multipv}) · Pass 2 d=${effectiveDepth} (MultiPV ${reviewMultipv})`
+                          : `Pass 1 d=${pass1Depth} (MultiPV ${pass1Multipv}) only (Quick < d=${minTwoPassDepth})`}
+                      </dd>
+                    </div>
+                  </dl>
+                  <Link
+                    to="/guide#strategy-adaptive"
+                    onClick={() => setOpenStrategyInfo(null)}
+                    className="mt-3 inline-flex items-center text-[11px] font-medium text-accentSecondary hover:text-white hover:underline focus:outline-none focus-visible:underline"
+                  >
+                    Read more in Guide →
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

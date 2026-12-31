@@ -604,4 +604,54 @@ describe('analysis-core', () => {
       })
     ).toBe('best');
   });
+
+  it('classifies alternate mate-in-1 checkmate as best while delaying M1 remains inaccuracy', () => {
+    // Alternate M1 (e.g., Black plays 63... Qeg2# when engine preferred 63... Qgg2#)
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 30,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -1 },
+        evalAfter: { type: 'mate', value: -1, isCheckmate: true },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('best');
+
+    // White alternate M1
+    expect(
+      classifyMove({
+        side: 'w',
+        isBook: false,
+        legalMoveCount: 30,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: 1 },
+        evalAfter: { type: 'mate', value: 1, isCheckmate: true },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('best');
+
+    // Non-mating delay from M1 to M2 still classifies as inaccuracy
+    expect(
+      classifyMove({
+        side: 'b',
+        isBook: false,
+        legalMoveCount: 30,
+        isBestMove: false,
+        winProbLoss: 0,
+        centipawnLoss: 0,
+        evalBefore: { type: 'mate', value: -1 },
+        evalAfter: { type: 'mate', value: -2 },
+        winProbBefore: 100,
+        winProbAfter: 100,
+      })
+    ).toBe('inaccuracy');
+  });
 });

@@ -191,11 +191,13 @@ export function classifyMove(params: {
     }
 
     // Delaying an available forced mate (never classify a non-best delayed forced mate as 'best')
+    // Alternate mate-in-one moves that actually deliver checkmate are strictly tied for optimal ('best').
     if (isMateForSide(evalBefore, side) && isMateForSide(evalAfter, side) && !params.isBestMove) {
+      if (evalAfter.type === 'mate' && evalAfter.isCheckmate) return 'best';
       return classifyAttackingMateDelay(
         Math.abs(evalBefore.value),
         Math.abs(evalAfter.value),
-        Boolean(evalAfter.type === 'mate' && evalAfter.isCheckmate)
+        false
       );
     }
 
