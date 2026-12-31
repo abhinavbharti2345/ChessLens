@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STANDARD_START_FEN } from '@chesslens/chess-core';
 import type { AnalyzedPly } from '@chesslens/shared-types';
+import { db } from '@/database/db';
 import {
   classifyPuzzleDifficulty,
+  deletePuzzle,
+  deletePuzzlesForGame,
   extractMistakePuzzles,
 } from '@/database/puzzleRepository';
 
@@ -82,5 +85,29 @@ describe('puzzleRepository.extractMistakePuzzles', () => {
     );
     expect(puzzles).toHaveLength(3);
     expect(puzzles.map((p) => p.difficulty)).toEqual(['easy', 'medium', 'hard']);
+  });
+});
+
+describe('puzzleRepository delete helpers', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('deletes a single created puzzle or all puzzles for a game', async () => {
+    const deleteSpy = vi.spyOn(db.puzzles, 'delete').mockResolvedValue(undefined);
+    const whereDeleteSpy = vi.fn().mockResolvedValue(3);
+    const equalsSpy = vi.fn().mockReturnValue({ delete: whereDeleteSpy });
+    const whereSpy = vi.spyOn(db.puzzles, 'where').mockReturnValue({
+      equals: equalsSpy,
+    } as unknown as ReturnType<typeof db.puzzles.where>);
+
+    await deletePuzzle(42);
+    expect(deleteSpy).toHaveBeenCalledWith(42);
+
+    const deletedCount = await deletePuzzlesForGame(10);
+    expect(whereSpy).toHaveBeenCalledWith('gameId');
+    expect(equalsSpy).toHaveBeenCalledWith(10);
+    expect(whereDeleteSpy).toHaveBeenCalledTimes(1);
+    expect(deletedCount).toBe(3);
   });
 });

@@ -141,3 +141,17 @@ export async function markPuzzleAttempt(id: number, solved: boolean): Promise<vo
     nextReviewAt: Date.now() + intervalMs,
   });
 }
+
+/**
+ * Delete a single mistake puzzle by its IndexedDB primary key.
+ */
+export async function deletePuzzle(id: number): Promise<void> {
+  await db.puzzles.delete(id);
+}
+
+/**
+ * Delete all mistake puzzles created for a given reviewed game.
+ */
+export async function deletePuzzlesForGame(gameId: number): Promise<number> {
+  return db.puzzles.where('gameId').equals(gameId).delete();
+}

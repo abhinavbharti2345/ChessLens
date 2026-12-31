@@ -11,6 +11,7 @@ import {
   Play,
   RotateCcw,
   Swords,
+  Trash2,
 } from 'lucide-react';
 import { executeMove, isPromotionMove } from '@chesslens/chess-core';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +22,8 @@ import type {
   StoredGameRecord,
 } from '@/database/db';
 import {
+  deletePuzzle,
+  deletePuzzlesForGame,
   inferPuzzleDifficulty,
   listPuzzlesWithGames,
   markPuzzleAttempt,
@@ -52,6 +55,10 @@ export function PracticePage() {
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [feedback, setFeedback] = useState<'idle' | 'solved' | 'wrong'>('idle');
   const [loading, setLoading] = useState(true);
+  const [confirmDeleteGameId, setConfirmDeleteGameId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadPuzzles = async (onlyDue = dueOnly) => {
     setLoading(true);
@@ -60,6 +67,8 @@ export function PracticePage() {
       limit: 200,
     });
     setPuzzles(loaded);
+    setConfirmDeleteGameId(null);
+    setConfirmDeleteId(null);
     setGamesById(loadedGames);
     setIndex(0);
     setHintLevel(0);
@@ -136,6 +145,62 @@ export function PracticePage() {
     setIndex(0);
     setHintLevel(0);
     setFeedback('idle');
+    setConfirmDeleteGameId(null);
+    setConfirmDeleteId(null);
+    setDeleteError(null);
+  };
+
+  const handleDeleteGamePuzzles = async (gameId: number) => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deletePuzzlesForGame(gameId);
+      setPuzzles((prev) => prev.filter((p) => p.gameId !== gameId));
+      setConfirmDeleteGameId(null);
+    } catch {
+      setDeleteError('Unable to delete these puzzles. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleDeleteCurrentPuzzle = async (puzzleId: number) => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deletePuzzle(puzzleId);
+    } catch {
+      setDeleteError('Unable to delete this puzzle. Please try again.');
+      return;
+    } finally {
+      setDeleting(false);
+    }
+    const nextAll = puzzles.filter((p) => p.id !== puzzleId);
+    setPuzzles(nextAll);
+    setConfirmDeleteId(null);
+    setHintLevel(0);
+    setFeedback('idle');
+
+    const remainingInSelection = nextAll.filter((p) => {
+      if (selectedGame !== null && selectedGame !== 'all' && p.gameId !== selectedGame) return false;
+      if (difficultyFilter !== 'all' && inferPuzzleDifficulty(p) !== difficultyFilter) return false;
+      return true;
+    });
+
+    if (remainingInSelection.length === 0) {
+      const remainingForGame =
+        selectedGame !== null && selectedGame !== 'all'
+          ? nextAll.filter((p) => p.gameId === selectedGame)
+          : nextAll;
+      if (remainingForGame.length === 0) {
+        setSelectedGame(null);
+      } else {
+        setDifficultyFilter('all');
+        setIndex(0);
+      }
+    } else if (index >= remainingInSelection.length) {
+      setIndex(remainingInSelection.length - 1);
+    }
   };
 
   if (loading) {
@@ -180,6 +245,7 @@ export function PracticePage() {
   if (selectedGame === null) {
     return (
       <div className="mx-auto max-w-4xl space-y-5 py-2">
+        {deleteError && <p role="alert" className="text-classification-blunder">{deleteError}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
@@ -311,6 +377,44 @@ export function PracticePage() {
                       <span>Open ({grp.total})</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </Button>
+
+                    {confirmDeleteGameId === grp.gameId ? (
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => void handleDeleteGamePuzzles(grp.gameId)}
+                          className="rounded-control border border-classification-blunder bg-classification-blunder/15 px-2.5 py-1 text-[11px] font-semibold text-classification-blunder hover:bg-classification-blunder/25"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => setConfirmDeleteGameId(null)}
+                          className="rounded-control px-2 py-1 text-[11px] text-textSecondary hover:text-white"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Delete puzzles for game ${grp.gameId}`}
+                        title="Delete puzzles for this game"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteError(null);
+                          setConfirmDeleteGameId(grp.gameId);
+                        }}
+                        className="rounded-control p-1.5 text-textSecondary transition-colors hover:bg-classification-blunder/15 hover:text-classification-blunder"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -359,6 +463,8 @@ export function PracticePage() {
   };
 
   const handleNext = () => {
+    setConfirmDeleteId(null);
+    setDeleteError(null);
     if (index + 1 < filteredPuzzles.length) {
       setIndex(index + 1);
     } else {
@@ -424,14 +530,51 @@ export function PracticePage() {
             )}
           </div>
           {current && (
-            <span className="font-mono text-xs text-textSecondary tabular-nums">
-              {index + 1} / {filteredPuzzles.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-textSecondary tabular-nums">
+                {index + 1} / {filteredPuzzles.length}
+              </span>
+              {current.id !== undefined &&
+                (confirmDeleteId === current.id ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteCurrentPuzzle(current.id!)}
+                      className="rounded border border-classification-blunder bg-classification-blunder/15 px-2 py-0.5 text-[11px] font-semibold text-classification-blunder hover:bg-classification-blunder/25"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="rounded px-1.5 py-0.5 text-[11px] text-textSecondary hover:text-white"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Delete current puzzle"
+                    title="Delete this puzzle"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setConfirmDeleteId(current.id!);
+                    }}
+                    className="rounded p-1 text-textSecondary transition-colors hover:bg-classification-blunder/15 hover:text-classification-blunder"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+            </div>
           )}
         </div>
 
         {/* Filter & Puzzle Body */}
         <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
+          {deleteError && <p role="alert" className="text-classification-blunder">{deleteError}</p>}
           {/* Difficulty Segmented Bar */}
           <div className="grid grid-cols-4 rounded-lg bg-[#181715] p-1">
             {(['all', 'easy', 'medium', 'hard'] as const).map((lvl) => (
@@ -439,6 +582,8 @@ export function PracticePage() {
                 key={lvl}
                 type="button"
                 onClick={() => {
+                  setConfirmDeleteId(null);
+                  setDeleteError(null);
                   setDifficultyFilter(lvl);
                   setIndex(0);
                   setHintLevel(0);
